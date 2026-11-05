@@ -1,0 +1,16 @@
+# Normalize line endings: LF in the repo, regardless of OS.
+# (The previously pending README/.gitignore diffs were line-ending/whitespace-only noise.)
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.sln text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.docx binary
