@@ -1,0 +1,120 @@
+# CI quality gates (Constitution IV.8, V.7, V.8).
+# Every job except `perf` is required for merge; configure required checks in branch protection.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  quality:
+    name: Format, lint, typecheck, contracts, unit, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Format check
+        run: pnpm format:check
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Contracts drift check (generated code matches canonical-schema.v1)
+        run: pnpm contracts:check
+      - name: Unit and contract tests with coverage
+        run: pnpm -r --if-present test -- --coverage
+      - name: Build
+        run: pnpm build
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: apps/web/coverage
+          if-no-files-found: ignore
+
+  e2e:
+    name: E2E + accessibility (Playwright, axe-core)
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Playwright browsers
+        run: pnpm --filter web exec playwright install --with-deps chromium firefox
+      - name: Run e2e and accessibility tests
+        run: pnpm --filter web e2e
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          if-no-files-found: ignore
+
+  perf:
+    name: Performance (report-only)
+    runs-on: ubuntu-latest
+    needs: quality
+    # Report-only: targets are defined for a developer laptop (spec Assumptions), so CI runners
+    # record evidence but do not block merges.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Playwright browsers
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Run performance suite
+        run: pnpm --filter web perf
+      - name: Upload perf.json
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf
+          path: apps/web/test-results/perf.json
+          if-no-files-found: warn
+
+  security:
+    name: Dependency scans
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: pnpm audit (high and critical)
+        run: pnpm audit --audit-level high
+      - name: OSV scanner
+        uses: google/osv-scanner-action/osv-scanner-action@v2.0.2
+        with:
+          scan-args: |-
+            --lockfile=pnpm-lock.yaml

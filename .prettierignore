@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+pnpm-lock.yaml
+**/generated/
+# Spec Kit artifacts and governance docs are hand-formatted Markdown (tables, line wraps).
+.specify/
+.claude/
+specs/
+*.md

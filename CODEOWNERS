@@ -1,0 +1,11 @@
+# Ownership per Constitution II.1. Each path's owners review and approve changes to it.
+# TODO(owner): replace @REPLACE-WITH-OWNER-HANDLE with the project owner's real GitHub user or team
+# once the repository is hosted on GitHub. GitHub ignores lines whose owner does not exist.
+
+*                         @REPLACE-WITH-OWNER-HANDLE
+
+/apps/web/                @REPLACE-WITH-OWNER-HANDLE
+/packages/contracts/      @REPLACE-WITH-OWNER-HANDLE
+/packages/design-tokens/  @REPLACE-WITH-OWNER-HANDLE
+/docs/adr/                @REPLACE-WITH-OWNER-HANDLE
+/.specify/memory/         @REPLACE-WITH-OWNER-HANDLE
