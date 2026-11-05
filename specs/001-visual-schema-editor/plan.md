@@ -55,7 +55,7 @@ target, not a hard limit); ~6 user stories, 3 workspace packages
 | I.1 | spec, plan, tasks before code | PASS | spec.md done; this plan; tasks via `/speckit-tasks` before any code |
 | I.2 | Requirement IDs traced | PASS | Tasks, PRs, tests MUST cite FR-/SC-/US- IDs; spec has PRD traceability table |
 | I.3 | `/speckit-analyze` before implement | PENDING | Run after `/speckit-tasks` |
-| I.4 | Deviations → ADR | PASS | ADR-0001 (frontend stack & canonical model) to be written in `docs/adr/` as first task |
+| I.4 | Deviations → ADR | PASS | ADR-0001 (frontend stack, canonical model, and the decision to run semantic validation in TypeScript now with Python parity in 003 enforced by shared fixtures) written in `docs/adr/` as first task |
 | II.1–3 | Ownership; no cross-imports | PASS | `apps/web` imports only `packages/contracts` (+ generated code) and `packages/design-tokens`; `CODEOWNERS` added |
 | II.4 | Gateway has no business logic | N/A | No gateway in this feature |
 | III.1 | Versioned REST APIs | N/A | No REST API; file format versioned via `formatVersion: 1` and `$id …/v1` |
@@ -76,7 +76,7 @@ target, not a hard limit); ~6 user stories, 3 workspace packages
 | VI.1, 4, 5 | TS strict, ESLint+Prettier, Conventional Commits, docs | PASS | Root ESLint/Prettier config; TSDoc on exported domain functions |
 | VII.1–3 | Health endpoints, JSON logs, OTel | N/A | Applies to services; `apps/web` is a static SPA with no server process. Revisit when a server is introduced |
 | VII.4 | README documents env vars/commands | PASS | `apps/web/README.md` |
-| VIII.1–2 | WCAG 2.2 AA; non-drag alternatives | PASS | axe in e2e; keyboard commands + forms for every essential action (FR-090) |
+| VIII.1–2 | WCAG 2.2 AA; non-drag alternatives | PASS | axe in e2e; keyboard commands + forms for every essential action (FR-090); canvas is one Tab stop; single-key shortcuts focus-scoped and switchable (FR-093, WCAG 2.1.4) |
 | VIII.3 | Design tokens; no hard-coded colors | PASS | `packages/design-tokens` → CSS variables + Tailwind `@theme`; ESLint rule bans color literals and arbitrary color classes in `apps/web/src` |
 | VIII.4 | Cardinality never contradicts constraints | PASS | Cardinality is a pure derived function; no stored or user-set value exists |
 | IX.1 | No new infra without ADR | PASS | No infrastructure components; only libraries |
@@ -98,6 +98,7 @@ specs/001-visual-schema-editor/
 │   ├── canonical-schema-v1.md   # File format contract (normative summary of the JSON Schema)
 │   ├── serialization.md         # Canonical byte-level serialization rules
 │   ├── validation-rules.md      # Semantic rule catalog with stable issue codes
+│   ├── naming.md                # Derived constraint/index names + keyword list (shared with 003)
 │   └── ui-commands.md           # Keyboard/command contract for essential actions
 └── tasks.md             # Phase 2 (/speckit-tasks)
 ```
@@ -120,6 +121,8 @@ packages/contracts/
 │   ├── invalid-structure/*.json                        # must be rejected by schema validation
 │   ├── semantic/*.json + *.expected.json               # valid structure, expected issue codes
 │   └── perf/large-100t-1000c.json                      # performance fixture
+├── fixtures/naming/*.json                              # expected derived constraint/index names
+├── naming/postgresql-17-reserved-keywords.json         # pinned keyword list (V004)
 ├── generated/ts/                                       # generated: types + standalone validator
 ├── scripts/generate.ts                                 # codegen (json-schema-to-typescript, Ajv standalone)
 └── tests/fixtures.contract.test.ts
@@ -152,6 +155,21 @@ only contracts and generated code to be shared; the Python engine shares the **f
 ## Complexity Tracking
 
 No violations requiring justification.
+
+## Plan Review Amendments (2026-11-05)
+
+Applied after architecture review; spec updated accordingly (Clarifications › Plan review).
+
+1. Unique indexes count as FK targets and for 1:1 cardinality; FK target match is by column set
+   (spec FR-040/041/051, V061, R14).
+2. Default-name algorithm and reserved-keyword list moved into contracts with fixtures
+   (`contracts/naming.md`, R13).
+3. `viewport.zoom` (float) replaced by integer `zoomPercent`; v1 files contain integers only.
+4. Table positions snapped when a move ends, not at save; serializer asserts instead of rounding.
+5. Single-key shortcuts focus-scoped and switchable; canvas is a single Tab stop with arrow-key
+   navigation and F6 region cycling (FR-093, US-6).
+6. View-only changes do not mark the model dirty (FR-087).
+7. pnpm installed per user via npm, not `corepack enable` (R12).
 
 ## Post-Design Constitution Re-check
 

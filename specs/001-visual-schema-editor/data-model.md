@@ -79,30 +79,29 @@ change, never reused (FR-004). All cross-references use IDs (FR-045).
 | `childTableId` | TableId | |
 | `childColumnIds` | ColumnId[] ≥ 1 | Ordered; belong to child table |
 | `parentTableId` | TableId | May equal child (self-reference) |
-| `parentColumnIds` | ColumnId[] ≥ 1 | Same length (V060); exactly a PK or UQ column list of parent, same order (V061); pairwise same base type (V062) |
+| `parentColumnIds` | ColumnId[] ≥ 1 | Same length (V060); same column **set** as the parent's PK, a UQ, or a unique index (order-insensitive, as in PostgreSQL); pairing follows the given order (V061); pairwise same base type (V062) |
 | `onDelete` / `onUpdate` | enum `NO ACTION`(default) `RESTRICT` `CASCADE` `SET NULL` `SET DEFAULT` | `SET NULL` needs nullable child cols (V063); `SET DEFAULT` needs defaults on all child cols (V064) |
 
 ### Layout
 
 | Field | Type | Notes |
 |---|---|---|
-| `tables` | object `{ [TableId]: { x: int, y: int } }` | Keys sorted; integers snapped to 16 px grid |
-| `viewport` | `{ x: int, y: int, zoom: number }` | zoom rounded to 2 decimals, range 0.1–4 |
+| `tables` | object `{ [TableId]: { x: int, y: int } }` | Keys sorted; integer multiples of 16 — snapped **when a move ends** (drag stop, keyboard step, auto-layout), so the model always holds the saved value |
+| `viewport` | `{ x: int, y: int, zoomPercent: int }` | `zoomPercent` 10–400 (integer, so no float rounding differences between engines); view changes do not mark the model dirty (FR-087) |
 
 Layout entries for missing tables are ignored on load and dropped on next save; tables without a
 layout entry are auto-placed (no overlap) on load.
 
 ## Default names (FR-033, FR-036)
 
-Generated at serialization time **only when `name` is null**, and shown in the UI:
-- PK: `<table>_pkey`
-- UQ: `<table>_<col1>[_<col2>…]_key`
-- IDX: `<table>_<col1>[_<col2>…]_idx`
-- FK: `<childTable>_<col1>[_<col2>…]_fkey`
+When a constraint, index, or FK has `name: null`, a default name is **derived** — for display now,
+and for DDL in feature 003. It is never written to the file, so renaming a table updates it.
+Pattern summary (PostgreSQL-style): PK `<table>_pkey`, UQ `<table>_<cols>_key`, IDX
+`<table>_<cols>_idx`, FK `<childTable>_<cols>_fkey`.
 
-(Matches PostgreSQL's conventions.) Truncation to 63 bytes and collision suffixes `1`, `2`, … are
-applied in ID order so results are deterministic. Stored `name` stays `null` so renaming the
-table updates the display name; the generated name is **not** written to the file.
+The **normative algorithm** (column joining, 63-byte truncation, collision suffixes, processing
+order) lives in [contracts/naming.md](contracts/naming.md) and is backed by shared fixtures, because
+the Python engine must derive identical names.
 
 ## Derived (never stored)
 
@@ -113,7 +112,8 @@ table updates the display name; the generated name is **not** written to the fil
 - **Validation issues**: `{ code, severity, message, target: { kind, id }, tableId }` computed by
   the rule engine after each command; ordered by severity (error first), then `tableId`, then code,
   then `target.id`.
-- **Dirty state**: model revision counter vs. last saved revision.
+- **Dirty state**: model revision counter vs. last saved revision. Viewport-only changes do not
+  increment it (FR-087).
 
 ## State transitions (commands)
 
@@ -126,6 +126,8 @@ Every change is a named command applied to an immutable model (new revision). Ca
 - **setIdentity(true)** → rejected in the UI unless integer type; clears `default` and sets
   `nullable=false`.
 - **changeDataType** → keeps FKs; incompatibility surfaces as V062 (Edge Cases).
-- **moveTable / autoLayout / setViewport** → layout only; schema object identity unchanged.
+- **moveTable / autoLayout** → layout only; positions snapped to the 16 px grid as the command
+  completes; schema object identity unchanged.
+- **setViewport** → layout only; does not change the dirty state.
 - **createForeignKey** → blocked (not just flagged) when V060/V061/V062 would fail (FR-041); later
   edits that break these leave the FK in place with an error.

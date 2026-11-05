@@ -6,10 +6,10 @@ Details live in [data-model.md](data-model.md) and [contracts/](contracts/).
 ## Prerequisites
 
 - Node.js 24 LTS
-- pnpm 10 via Corepack — pnpm is **not** installed on the primary machine yet:
+- pnpm 10 — not installed on the primary machine yet. Install per user (no admin rights):
 
   ```bash
-  corepack enable
+  npm.cmd install -g pnpm
   ```
 
 - Chromium-based browser for full save behavior; Firefox/Safari exercise the fallback.
@@ -63,7 +63,11 @@ Properties panel (right), validation status badge reading "Valid".
    output. Open a `.json` with `"formatVersion": 2` → refused, current model unchanged.
 5. **Layout separation (US-5)**: Save, drag a table, save again → only `layout` section differs.
    `Shift+L` → no overlapping tables.
-6. **Keyboard only (US-6)**: Repeat 1–4 without a mouse, using `Tab`, arrows, `R`, `Enter`.
+6. **Keyboard only (US-6)**: Repeat 1–4 without a mouse, using `Tab`/`F6` to reach the canvas, arrows
+   to move between tables, `Shift+Arrow` to move a table, `R`, `Enter`. Confirm one `Tab` leaves the
+   canvas, and that `T` typed in a name field inserts a letter instead of creating a table.
+7. **View is not a change (FR-087)**: Open a saved file, pan and zoom, then open another file → no
+   unsaved-changes warning.
 
 ## Evidence for the PR (Constitution V.8, X.1)
 

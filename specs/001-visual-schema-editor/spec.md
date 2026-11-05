@@ -19,6 +19,13 @@
 - Q: Is undo/redo part of MVP 1? → A: No; it is recorded as a known limitation.
 - Q: Are basic indexes (product FR-008) in scope for this feature? → A: Yes; single- and multi-column indexes, optionally unique, using the default (B-tree) method only (FR-034 to FR-037).
 
+### Plan review 2026-11-05
+
+- Q: Do unique indexes count like unique constraints? → A: Yes, as in PostgreSQL: a unique index can be the target of a foreign key and makes a covered foreign key 1:1 (FR-040, FR-041, FR-051).
+- Q: Must foreign-key parent columns match the key's column order? → A: No; as in PostgreSQL they must form the same column set as the parent's key; child and parent columns are paired in the order the user gives.
+- Q: Does panning or zooming make the model "unsaved"? → A: No; the view is saved with the model but view-only changes do not trigger unsaved-change warnings (FR-087).
+- Q: How are single-key shortcuts made accessible? → A: They work only while the canvas has focus and can be turned off (FR-093, WCAG 2.1.4). The canvas is one Tab stop; arrow keys move between tables and Shift+arrow keys move the selected table (US-6).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Design tables and columns on a canvas (Priority: P1)
@@ -90,9 +97,9 @@ foreign key `order.customer_id → customer.id`; verify a 1:N edge. Then add a u
 4. **Given** `order.customer_id` of type `text` and `customer.id` of type `integer`, **When** the
    user tries to create a foreign key between them, **Then** the action is blocked with a message
    explaining the types are incompatible.
-5. **Given** a target column that is not covered by a primary key or unique constraint, **When**
-   the user tries to reference it, **Then** the action is blocked with a message explaining that a
-   foreign key must reference a primary key or unique constraint.
+5. **Given** a target column that is not covered by a primary key, unique constraint, or unique
+   index, **When** the user tries to reference it, **Then** the action is blocked with a message
+   explaining that a foreign key must reference a primary key or unique constraint/index.
 6. **Given** a foreign key, **When** the user sets ON DELETE to `CASCADE` and ON UPDATE to
    `NO ACTION`, **Then** those actions are shown in the Properties panel and saved with the model.
 7. **Given** the user wants a many-to-many link, **When** they look for a direct N:M option,
@@ -211,10 +218,11 @@ the file — without using a pointing device.
 2. **Given** a selected child table, **When** the user opens the "add relationship" form from the
    keyboard and chooses the source columns, target table, and target columns from lists, **Then**
    the same foreign key is created as by drag-and-drop.
-3. **Given** a selected table, **When** the user presses arrow keys, **Then** the table moves by one
-   grid step per press (larger step with a modifier key).
-4. **Given** focus on the canvas, **When** the user presses Tab / Shift+Tab, **Then** focus moves
-   between tables in a predictable order with a visible focus indicator.
+3. **Given** a selected table, **When** the user presses Shift+arrow keys, **Then** the table moves by
+   one grid step per press (larger step with an additional modifier key).
+4. **Given** focus on the canvas, **When** the user presses arrow keys, **Then** focus moves between
+   tables in a predictable order with a visible focus indicator; the canvas is a single Tab stop, so
+   Tab / Shift+Tab leave it in one keystroke, and F6 / Shift+F6 cycle between the editor's panels.
 
 ---
 
@@ -238,8 +246,10 @@ the file — without using a pointing device.
   a loop edge.
 - Multiple foreign keys between the same two tables are each drawn as separate, distinguishable
   edges.
-- Composite foreign keys must have the same number of columns as the referenced key, in matching
-  order with compatible types.
+- Composite foreign keys must have the same number of columns as the referenced key; the parent
+  columns must form exactly the column set of the parent's primary key, a unique constraint, or a
+  unique index (in any order, as in PostgreSQL); child and parent columns are paired in the order
+  given and each pair must have compatible types.
 - ON DELETE `SET NULL` on a not-nullable foreign-key column raises a validation error.
 - ON DELETE or ON UPDATE `SET DEFAULT` when any child column of the foreign key has no default
   raises a validation error.
@@ -325,11 +335,11 @@ the file — without using a pointing device.
 **Relationships (foreign keys)**
 
 - **FR-040**: Users MUST be able to create a foreign key from one or more columns in a child table to
-  the same number of columns forming the primary key or a unique constraint in a parent table
-  (which may be the same table).
+  the same number of columns forming the column set of the primary key, a unique constraint, or a
+  unique index in a parent table (which may be the same table).
 - **FR-041**: Foreign-key creation MUST be blocked when column counts differ, when paired column
-  types are incompatible, or when the target columns are not covered by a primary key or unique
-  constraint; the user MUST be told why.
+  types are incompatible, or when the target columns are not exactly the column set of a primary
+  key, unique constraint, or unique index; the user MUST be told why.
 - **FR-042**: Column types are compatible when they are the same base type; lengths and precisions
   need not match (see Assumptions).
 - **FR-043**: Users MUST be able to set ON DELETE and ON UPDATE to `NO ACTION` (default),
@@ -344,7 +354,8 @@ the file — without using a pointing device.
 
 - **FR-050**: Each foreign key MUST be drawn as an edge between its child and parent tables.
 - **FR-051**: Cardinality MUST be derived solely from constraints: 1:1 when the child's foreign-key
-  columns are exactly covered by the child's primary key or a unique constraint; otherwise 1:N.
+  columns form exactly the column set of the child's primary key, a unique constraint, or a unique
+  index; otherwise 1:N.
 - **FR-052**: The parent end MUST be shown as optional when any foreign-key column is nullable and
   mandatory otherwise.
 - **FR-053**: Users MUST NOT be able to set cardinality directly; the displayed cardinality MUST
@@ -384,6 +395,8 @@ the file — without using a pointing device.
   message and MUST leave the current model unchanged.
 - **FR-085**: The editor MUST warn before discarding unsaved changes (new model, open file, closing
   the page).
+- **FR-087**: Changing only the view (pan, zoom) MUST NOT count as an unsaved change; the current
+  view is written with the next save.
 - **FR-086**: The file format MUST conform to the project's canonical schema model so that later
   features can consume it.
 
@@ -396,6 +409,8 @@ the file — without using a pointing device.
 - **FR-091**: The interface MUST meet WCAG 2.2 AA, including visible focus indicators, sufficient
   contrast, and screen-reader labels for tables, columns, relationships, and validation issues.
 - **FR-092**: Keyboard shortcuts MUST be discoverable from within the editor.
+- **FR-093**: Single-character shortcuts MUST be active only while the canvas has focus (never while
+  typing in a field) and MUST be possible to turn off (WCAG 2.1.4).
 
 ### Key Entities
 
@@ -457,7 +472,7 @@ collisions.
 | PRD-FR-007 Relations | FR-050 – FR-054 | Full |
 | PRD-FR-008 Indexes | FR-034 – FR-037 | Full (B-tree, column-list indexes only) |
 | PRD-FR-009 Validation | FR-070 – FR-073, US-4 | Full for model rules; SQL-level checks belong to the schema-engine feature |
-| PRD-FR-012 Import/export | FR-080 – FR-086, US-3 | Partial: canonical JSON round-trip only; SQL import and SVG/PNG export are deferred |
+| PRD-FR-012 Import/export | FR-080 – FR-087, US-3 | Partial: canonical JSON round-trip only; SQL import and SVG/PNG export are deferred |
 | PRD-FR-001, -010, -011, -013 – -016 | — | Out of scope for this feature |
 
 ## Assumptions

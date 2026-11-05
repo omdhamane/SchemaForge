@@ -15,8 +15,8 @@ Issue shape (in-memory, never saved):
 | SF-V001 | error | table | Table name duplicates another table name (case-insensitive) — reported on every table in the group except the lowest ID | FR-011 |
 | SF-V002 | error | table/column/constraint/index/fk | Name is empty (after trim) — not applicable to `null` constraint names | Edge Cases |
 | SF-V003 | error | same | Name longer than 63 UTF-8 bytes (for null names: generated name is truncated, never flagged) | Edge Cases |
-| SF-V004 | warning | same | Name requires quoting (not `^[a-z_][a-z0-9_$]*$`) or is a PostgreSQL reserved keyword | Edge Cases |
-| SF-V005 | error | constraint/index/fk | Explicit name collides (case-insensitive) with another constraint, index, or FK name model-wide, including generated names | FR-036 |
+| SF-V004 | warning | same | Name requires quoting (not `^[a-z_][a-z0-9_$]*$`) or is a reserved keyword in the pinned list `packages/contracts/naming/postgresql-17-reserved-keywords.json` (see [naming.md](naming.md)) | Edge Cases |
+| SF-V005 | error | constraint/index/fk | Explicit name collides (case-insensitive) with another constraint, index, or FK name model-wide, including generated names derived per [naming.md](naming.md) | FR-036 |
 
 ## Tables and columns
 
@@ -65,7 +65,7 @@ Anything else (casts `::`, operators, other functions, unquoted words) → V040.
 | Code | Sev | Target | Rule | Spec |
 |---|---|---|---|---|
 | SF-V060 | error | fk | Child and parent column counts differ | FR-041 |
-| SF-V061 | error | fk | Parent columns are not exactly (same order) the parent's PK or one of its UQ column lists | FR-040/041, Edge Cases |
+| SF-V061 | error | fk | Parent columns are not exactly the column **set** (order-insensitive) of the parent's PK, one of its UQ constraints, or one of its unique indexes | FR-040/041, Edge Cases |
 | SF-V062 | error | fk | A child/parent column pair has different base types (`numeric` ≡ `decimal`) | FR-041/042 |
 | SF-V063 | error | fk | `SET NULL` action while any child column is NOT NULL | Edge Cases |
 | SF-V064 | error | fk | `SET DEFAULT` action while any child column has no default | FR-046 |

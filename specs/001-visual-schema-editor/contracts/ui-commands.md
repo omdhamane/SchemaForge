@@ -6,6 +6,15 @@ visible control (Modeling Tools panel, Properties panel, header), (b) the comman
 Shortcuts are shown in the shortcuts dialog (`?`) and in control tooltips/aria-keyshortcuts.
 Shortcuts that would clash with text entry are inactive while focus is in an input.
 
+**Single-character shortcuts** (`T`, `C`, `R`, `+`, `-`, `0`, `?`) are active **only while the
+canvas has focus**, and can be turned off with `settings.singleKeyShortcuts` (WCAG 2.1.4,
+FR-093). Modifier-based shortcuts and the command palette always remain available.
+
+**Focus model**: the canvas is a **single Tab stop** (roving tabindex). Inside it, arrow keys move
+focus between tables; `Shift+Arrow` moves the focused table. `Tab`/`Shift+Tab` always leave the
+canvas in one keystroke, and `F6`/`Shift+F6` cycle between regions (header, Modeling Tools, canvas,
+Properties, issues list).
+
 | Command ID | Action | Shortcut | Non-drag path | Spec |
 |---|---|---|---|---|
 | `model.new` | New model (guarded if dirty) | `Ctrl/Cmd+Alt+N` | Header menu | FR-002, FR-085 |
@@ -15,7 +24,7 @@ Shortcuts that would clash with text entry are inactive while focus is in an inp
 | `table.create` | Create table, select + focus its name field | `T` | Modeling Tools button | FR-010/012 |
 | `table.rename` | Rename selected table | `F2` | Properties name field | FR-010/011 |
 | `table.delete` | Delete selected table (confirm) | `Delete` | Properties / context menu | FR-013 |
-| `table.move` | Move selected table one grid step | Arrow keys (`Shift` = 4 steps) | Properties X/Y fields | FR-061 |
+| `table.move` | Move selected table one grid step | `Shift+Arrow` (`Ctrl/Cmd+Shift+Arrow` = 4 steps) | Properties X/Y fields | FR-061 |
 | `column.add` | Add column to selected table, focus its name | `C` | Properties "Add column" | FR-020 |
 | `column.edit` | Edit name/type/length/precision/scale/nullable/default/identity | — | Properties column row | FR-021–024 |
 | `column.reorder` | Move column up/down | `Alt+↑ / Alt+↓` | Properties up/down buttons | FR-020 |
@@ -25,7 +34,9 @@ Shortcuts that would clash with text entry are inactive while focus is in an inp
 | `index.add/edit/delete` | Manage indexes | — | Properties "Indexes" section | FR-034–037 |
 | `fk.create` | Create FK via form: child columns → parent table → parent key → actions | `R` | Modeling Tools "Relationship" (also drag handle-to-handle) | FR-040–043 |
 | `fk.edit/delete` | Edit/delete selected FK | `Delete` on selected edge | Properties (FK selected via table's relationship list) | FR-044 |
-| `canvas.focusNext/Prev` | Move focus between tables (stable order: name, then ID) | `Tab` / `Shift+Tab` | — | US-6 #4 |
+| `canvas.focusNext/Prev` | Move focus between tables (stable order: name, then ID) | `→`/`↓` next, `←`/`↑` previous, `Home`/`End` first/last (canvas focused) | Table list in command palette | US-6 #4 |
+| `region.next/prev` | Move focus to the next/previous editor region | `F6` / `Shift+F6` | `Tab` | US-6 #4 |
+| `settings.singleKeyShortcuts` | Turn single-character shortcuts on/off (session setting) | — | Shortcuts dialog toggle | FR-093 |
 | `canvas.pan` | Pan the view | `Ctrl/Cmd+Arrow` (canvas focused) | Scrollbars/minimap | FR-060 |
 | `canvas.zoomIn/Out/Reset` | Zoom | `+` / `-` / `0` | Zoom buttons | FR-060 |
 | `canvas.fitView` | Fit all tables | `Shift+1` | Zoom controls | FR-060 |
@@ -36,6 +47,7 @@ Shortcuts that would clash with text entry are inactive while focus is in an inp
 
 ## Accessibility requirements per surface
 
+- Canvas: one Tab stop; the focused table holds `tabindex="0"`, all others `-1`.
 - Canvas tables: `role="group"` with accessible name "Table customer, 4 columns, primary key id";
   columns listed as a list; relationships exposed in each table's Properties "Relationships" list
   and announced as "order.customer_id references customer.id, one-to-many, mandatory".

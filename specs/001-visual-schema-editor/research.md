@@ -43,7 +43,7 @@ remains. Each entry: **Decision / Rationale / Alternatives considered**.
 - **Decision**: Canonical form = object keys sorted lexicographically by UTF-16 code unit, arrays
   in their defined order (see `contracts/serialization.md`), 2-space indent, `\n` line endings,
   trailing newline, UTF-8 without BOM, no escaping of non-ASCII, integers only (positions snapped
-  to integer pixels). Element arrays whose order has no meaning (tables, uniques, indexes, foreign
+  to integer pixels). Element arrays whose order has no meaning (tables, uniques, indexes, foreign Zoom is stored as integer `zoomPercent`, so the file contains no floats.
   keys) are sorted by ID; arrays whose order has meaning (columns, key column lists) keep user
   order. Layout positions are an object keyed by table ID.
 - **Rationale**: FR-082/083 byte-identical round-trip. Sorted keys + this whitespace profile is
@@ -82,7 +82,7 @@ remains. Each entry: **Decision / Rationale / Alternatives considered**.
 
 - **Decision**: elkjs `layered` algorithm (direction RIGHT, orthogonal routing off — React Flow
   draws edges) run in a dedicated Web Worker; node sizes come from measured React Flow node
-  dimensions; results snapped to the 16 px grid. Layout is one command (positions replaced
+  dimensions; results snapped to the 16 px grid. All moves (drag stop, keyboard step, auto-layout) snap when they complete, so the model never holds an unsnapped position. Layout is one command (positions replaced
   atomically).
 - **Rationale**: SC-005 (≤ 2 s, 0 overlaps) without blocking the UI thread; layered layout places
   related tables near each other (US-5 #3).
@@ -106,11 +106,13 @@ remains. Each entry: **Decision / Rationale / Alternatives considered**.
 - **Decision**: All essential actions are **commands** with IDs (see `contracts/ui-commands.md`)
   reachable from toolbar buttons, a command palette (Ctrl/Cmd+K), and shortcuts; relationship
   creation has a form (child columns → parent table → parent key) equivalent to drag-connect.
-  Tables are focusable (roving tabindex in a stable order: by name), arrow keys move by one grid
-  step (Shift = 4 steps). shadcn/ui (Radix) supplies accessible dialogs, menus, and selects. A
+  The canvas is a single Tab stop (roving tabindex); arrow keys move focus between tables in a
+  stable order (name, then ID), `Shift+Arrow` moves the table one grid step
+  (`Ctrl/Cmd+Shift+Arrow` = 4), F6 cycles regions. Single-character shortcuts work only while the
+  canvas is focused and can be turned off (WCAG 2.1.4). shadcn/ui (Radix) supplies accessible dialogs, menus, and selects. A
   shortcuts dialog (`?`) satisfies FR-092. axe-core runs in every e2e spec plus a dedicated a11y
   spec; keyboard-only e2e spec covers US-6.
-- **Rationale**: FR-090–092, Constitution VIII.1–2, WCAG 2.2 (2.1.1 Keyboard, 2.5.7 Dragging
+- **Rationale**: FR-090–092, Constitution VIII.1–2, WCAG 2.2 (2.1.1 Keyboard, 2.1.4 Character Key Shortcuts, 2.5.7 Dragging
   Movements, 2.4.11 Focus Not Obscured).
 - **Alternatives**: Drag-only with tooltips (non-compliant).
 
@@ -150,7 +152,29 @@ remains. Each entry: **Decision / Rationale / Alternatives considered**.
 
 ## R12. Toolchain
 
-- **Decision**: Node 24 LTS, pnpm 10 via Corepack (`corepack enable`), pnpm workspaces
-  (`apps/*`, `packages/*`). pnpm is not currently installed on the primary machine; quickstart
-  includes `corepack enable`.
+- **Decision**: Node 24 LTS, pnpm 10 installed per user with `npm.cmd install -g pnpm`, pnpm
+  workspaces (`apps/*`, `packages/*`). `corepack enable` is **not** used: on Windows it writes into
+  `C:\Program Files\nodejs` and needs administrator rights. pnpm version pinned via the root
+  `packageManager` field.
 - **Rationale**: README prerequisites; no Docker needed (Article X amendment in effect).
+
+## R13. Shared naming rules and keyword list (review addition)
+
+- **Decision**: The default-name algorithm and the PostgreSQL reserved-keyword list are **contracts**
+  in `packages/contracts/naming/` (`contracts/naming.md`, `postgresql-17-reserved-keywords.json`,
+  `fixtures/naming/`), not app code. The keyword list is pinned to PostgreSQL 17 (Appendix C,
+  categories "reserved" and "reserved (can be function or type)") and changes only with a contract
+  version bump.
+- **Rationale**: Both are rules the Python engine (003) must reproduce exactly (V004, V005, and the
+  constraint names it will emit in DDL). Rules that two engines share belong in contracts with
+  fixtures (Constitution III.2–3).
+- **Alternatives**: Keep in `apps/web/src/domain` (rejected: hidden, unshared rule); reproduce
+  PostgreSQL's internal `ChooseRelationName` exactly (rejected: complex; feature 003 will emit
+  explicit names in DDL, so exact PostgreSQL parity is unnecessary).
+
+## R14. Unique indexes and FK targets (review addition)
+
+- **Decision**: Unique indexes behave like unique constraints for FK targets and cardinality; FK
+  target matching is by column **set**, as in PostgreSQL.
+- **Rationale**: Consistent rules (previously unique indexes counted for 1:1 but could not be FK
+  targets) and fidelity to what PostgreSQL accepts. Spec FR-040/041/051 amended.

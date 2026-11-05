@@ -26,7 +26,8 @@
    semantically). Constraint/index/FK `name`: `string | null`.
 8. `default`: `string | null`, `maxLength: 1000`.
 9. Layout: `tables` is an object whose property names match the table-ID pattern and whose values
-   are `{ x: integer, y: integer }`; `viewport` is `{ x: integer, y: integer, zoom: number 0.1–4 }`.
+   are `{ x: integer, y: integer }`; `viewport` is `{ x: integer, y: integer, zoomPercent: integer 10–400 }`. Every number in the
+   file is an integer.
 10. File size limit (10 MB) is enforced by the editor before parsing, not by the schema.
 
 **Not structural** (deliberately semantic, so WIP files open): referential integrity of IDs,
@@ -43,7 +44,7 @@ uniqueness of names and IDs, type/length applicability, FK compatibility. See
     "tables": {
       "tbl_01JC8Q4Z6N7Y5V3K2M1H0G9F8E": { "x": 96, "y": 64 }
     },
-    "viewport": { "x": 0, "y": 0, "zoom": 1 }
+    "viewport": { "x": 0, "y": 0, "zoomPercent": 100 }
   },
   "schema": {
     "foreignKeys": [],
@@ -90,6 +91,7 @@ Directory `packages/contracts/fixtures/canonical-schema/v1/`:
 | `invalid-structure/` | Fails structural validation (file refused) |
 | `semantic/NAME.json` + `NAME.expected.json` | Passes structural validation; semantic engine reports exactly the issues in `expected` (`[{ "code", "targetId" }]`, order-insensitive) |
 | `perf/` | Valid; used for performance measurements only |
+| `../../naming/` (`fixtures/naming/*.json`) | Each case gives a model and the expected derived name for every unnamed PK/UQ/IDX/FK; both engines must match exactly (see [naming.md](naming.md)) |
 
 Minimum fixture set: every rule in validation-rules.md has ≥ 1 semantic fixture; every
 structural rule above has ≥ 1 invalid-structure fixture; valid fixtures cover composite PK,
