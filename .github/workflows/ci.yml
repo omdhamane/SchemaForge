@@ -1,5 +1,8 @@
 # CI quality gates (Constitution IV.8, V.7, V.8).
 # Every job except `perf` is required for merge; configure required checks in branch protection.
+# The `container` job (feature 002) is one of them: it lints, builds and scans the web image,
+# checks reproducibility, and runs the e2e and accessibility suites against the container
+# (FR-020, FR-021). See infra/compose/README.md#ci.
 name: CI
 
 on:
@@ -72,6 +75,87 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report
           if-no-files-found: ignore
+
+  container:
+    name: Container (lint, build, scan, reproducibility, e2e against Compose)
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint Dockerfile (hadolint)
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: apps/web/Dockerfile
+          config: .hadolint.yaml
+      - name: Validate compose.yaml
+        run: docker compose config -q
+      - name: Build image
+        run: docker compose build
+      - name: Scan image (report, SARIF)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IGNOREFILE: .trivyignore.yaml
+        with:
+          image-ref: schemaforge/web:local
+          format: sarif
+          output: trivy-results.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+      - name: Scan image (gate on high/critical with a fix)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IGNOREFILE: .trivyignore.yaml
+          TRIVY_SKIP_DB_UPDATE: "true"
+        with:
+          image-ref: schemaforge/web:local
+          format: table
+          output: trivy-results.txt
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Show scan report
+        if: always()
+        run: cat trivy-results.txt || true
+      - name: Check reproducibility (identical /srv files)
+        run: node infra/compose/check-reproducible.mjs
+      - name: Start the stack
+        run: docker compose up -d --wait
+      - name: Install Playwright browsers
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Run e2e and accessibility tests against the container
+        run: pnpm --filter web e2e:container
+      - name: Check access log format
+        run: node infra/compose/check-access-log.mjs
+      - name: Collect container logs
+        if: always()
+        run: docker compose logs --no-color > compose-logs.txt || true
+      - name: Upload Playwright report (container)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-container
+          path: apps/web/playwright-report-container
+          if-no-files-found: ignore
+      - name: Upload scan reports and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-evidence
+          path: |
+            trivy-results.sarif
+            trivy-results.txt
+            compose-logs.txt
+          if-no-files-found: ignore
+      - name: Stop the stack
+        if: always()
+        run: docker compose down
 
   perf:
     name: Performance (report-only)

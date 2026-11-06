@@ -305,7 +305,7 @@ vulnerable base, a stale lockfile) and see it fail (spec US-3).
 
 ### Tests for User Story 3 (write first, must fail)
 
-- [ ] T033 [P] [US3] Create infra/compose/check-access-log.mjs (Node 24, no dependencies). It
+- [X] T033 [P] [US3] Create infra/compose/check-access-log.mjs (Node 24, no dependencies). It
   reads `docker compose logs --no-color --no-log-prefix web`, keeps lines whose `logger` starts
   with `http.log.access`, and fails if:
   - any line isn't JSON
@@ -314,7 +314,7 @@ vulnerable base, a stale lockfile) and see it fail (spec US-3).
   - any line has `request.headers` or `resp_headers`
   - there are no access lines at all
   Confirm it fails against a container started with the T016 Caddyfile (no log block).
-- [ ] T034 [P] [US3] Create infra/compose/check-reproducible.mjs. Given an already built image tag
+- [X] T034 [P] [US3] Create infra/compose/check-reproducible.mjs. Given an already built image tag
   (default `schemaforge/web:local`), it builds the same commit once more with
   `docker build --no-cache -f apps/web/Dockerfile -t schemaforge/web:repro .`, lists
   `sha256sum` of every file under `/srv` in both (by running `find /srv -type f -exec sha256sum
@@ -323,7 +323,7 @@ vulnerable base, a stale lockfile) and see it fail (spec US-3).
   two keeps the CI job shorter (analysis P1).
 ### Implementation for User Story 3
 
-- [ ] T035 [US3] Add a `container` job to .github/workflows/ci.yml (`needs: quality`, runs on
+- [X] T035 [US3] Add a `container` job to .github/workflows/ci.yml (`needs: quality`, runs on
   `ubuntu-latest`). Steps:
   1. checkout; set up pnpm and Node 24; `pnpm install --frozen-lockfile`
   2. `docker compose build`
@@ -338,7 +338,7 @@ vulnerable base, a stale lockfile) and see it fail (spec US-3).
   9. always: upload the Playwright report, the Trivy reports and `docker compose logs`
   10. always: `docker compose down`
   Update the header comment: the job is a required check (FR-020, FR-021; research R8, R10).
-- [ ] T035a [US3] Add linting to the start of the `container` job in .github/workflows/ci.yml
+- [X] T035a [US3] Add linting to the start of the `container` job in .github/workflows/ci.yml
   (analysis A1): `hadolint/hadolint-action` pinned to a commit SHA for apps/web/Dockerfile,
   with a new .hadolint.yaml (failure threshold `warning`, no ignores), and
   `docker compose config -q` to validate compose.yaml. Fix any findings.
