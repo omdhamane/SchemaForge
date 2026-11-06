@@ -9,9 +9,12 @@
  * - `nodesFocusable` / `edgesFocusable` off: per-element tab stops would break the single-Tab-stop
  *   model; the focused table holds the only tab stop (roving tabindex, T095 adds navigation).
  * Connecting (T065): dragging handle-to-handle opens the Create Relationship form prefilled; the
- * edge is only created by that form. Dragging tables is enabled by US5 (T090).
+ * edge is only created by that form.
+ * Arranging (T090): dragging shows positions locally and commits one snapped `moveTable` on drag
+ * stop; the viewport is committed (rounded, integer zoomPercent) on `onMoveEnd` only, never per
+ * frame. The canvas registers a controller so commands can zoom, pan, fit, and auto-layout.
  */
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
   BackgroundVariant,
@@ -19,9 +22,13 @@ import {
   ReactFlowProvider,
   type EdgeMouseHandler,
   type EdgeTypes,
+  type NodeChange,
   type NodeMouseHandler,
   type NodeTypes,
   type OnConnect,
+  type OnMove,
+  type OnNodeDrag,
+  type XYPosition,
   useReactFlow,
 } from "@xyflow/react";
 import {
@@ -30,10 +37,14 @@ import {
   type RelationshipFlowEdge,
   type TableFlowNode,
 } from "@/app/canvasSelectors";
+import { setCanvasController } from "@/app/canvasController";
+import { createWorkerLayoutClient } from "@/app/layoutClient";
 import { useEditor, useEditorStoreApi } from "@/app/store";
 import { uiStore, useUi } from "@/app/ui";
-import { estimateTableSize } from "@/domain/layout/placement";
+import { estimateTableSize, modelBounds } from "@/domain/layout/placement";
+import { autoLayoutApply, moveTable, setViewport } from "@/domain/commands/layoutCommands";
 import { findTable } from "@/domain/model";
+import { CanvasControls } from "./CanvasControls";
 import { RelationshipEdge, RelationshipMarkers } from "./RelationshipEdge";
 import { TableNode } from "./TableNode";
 
@@ -54,7 +65,11 @@ const ARIA_LABELS = {
   "node.a11yDescription.keyboardDisabled":
     "Table on the schema canvas. Press F6 to move between editor regions.",
   "edge.a11yDescription.default": "Relationship between two tables.",
+  "minimap.ariaLabel": "Overview of the schema canvas",
 };
+
+/** Screen pixels moved by one keyboard pan step (Ctrl/Cmd+Arrow). */
+export const PAN_STEP = 96;
 
 function SchemaCanvasInner() {
   const store = useEditorStoreApi();
@@ -62,7 +77,21 @@ function SchemaCanvasInner() {
   const selection = useEditor((s) => s.selection);
   const focusedTableId = useEditor((s) => s.focusedTableId);
 
-  const nodes = selectNodes(model, selection, focusedTableId);
+  const derivedNodes = selectNodes(model, selection, focusedTableId);
+
+  // While a drag is in progress, show the dragged positions locally; the model changes only on
+  // drag stop (one snapped moveTable per table), so a drag is one undoable-sized change.
+  const [dragPositions, setDragPositions] = useState<Record<string, XYPosition>>({});
+  const nodes = useMemo(
+    () =>
+      Object.keys(dragPositions).length === 0
+        ? derivedNodes
+        : derivedNodes.map((n) => {
+            const dragged = dragPositions[n.id];
+            return dragged ? { ...n, position: dragged } : n;
+          }),
+    [derivedNodes, dragPositions],
+  );
   const edges = selectEdges(model, selection);
   const hasTables = nodes.length > 0;
 
@@ -122,6 +151,70 @@ function SchemaCanvasInner() {
     });
   }, [reveal, flow, store]);
 
+  const onNodesChange = useCallback((changes: NodeChange<TableFlowNode>[]) => {
+    const moved: Record<string, XYPosition> = {};
+    for (const change of changes) {
+      if (change.type === "position" && change.dragging && change.position) {
+        moved[change.id] = change.position;
+      }
+    }
+    if (Object.keys(moved).length > 0) setDragPositions((d) => ({ ...d, ...moved }));
+  }, []);
+
+  const onNodeDragStop: OnNodeDrag<TableFlowNode> = useCallback(
+    (_event, _node, dragged) => {
+      for (const n of dragged) store.getState().dispatch(moveTable(n.id, n.position));
+      setDragPositions({});
+    },
+    [store],
+  );
+
+  // FR-087: commit the view once the movement ends; view-only, so it never makes the model dirty.
+  const commitViewport = useCallback(
+    (vp: { x: number; y: number; zoom: number }) =>
+      store.getState().dispatch(setViewport({ x: vp.x, y: vp.y, zoomPercent: vp.zoom * 100 })),
+    [store],
+  );
+  const onMoveEnd: OnMove = useCallback((_event, vp) => commitViewport(vp), [commitViewport]);
+
+  // Controller for registered commands and Modeling Tools (T091).
+  const layoutClient = useMemo(() => createWorkerLayoutClient(), []);
+  useEffect(() => () => layoutClient.dispose(), [layoutClient]);
+  useEffect(() => {
+    const settle = () => commitViewport(flow.getViewport());
+    const measuredSizes = () =>
+      new Map(
+        flow
+          .getNodes()
+          .filter((n) => n.measured?.width && n.measured?.height)
+          .map((n) => [n.id, { width: n.measured!.width!, height: n.measured!.height! }] as const),
+      );
+    // React Flow's fitView only counts measured nodes, and off-screen tables are never rendered
+    // (onlyRenderVisibleElements), so fit to the bounds of every table in the model instead.
+    const fitAll = () => {
+      const bounds = modelBounds(store.getState().model, measuredSizes());
+      if (bounds) void flow.fitBounds(bounds, { padding: 0.1, duration: 0 }).then(settle);
+    };
+    setCanvasController({
+      zoomIn: () => void flow.zoomIn({ duration: 0 }).then(settle),
+      zoomOut: () => void flow.zoomOut({ duration: 0 }).then(settle),
+      zoomReset: () => void flow.zoomTo(1, { duration: 0 }).then(settle),
+      fitView: fitAll,
+      panBy: (dx, dy) => {
+        const vp = flow.getViewport();
+        void flow
+          .setViewport({ x: vp.x + dx, y: vp.y + dy, zoom: vp.zoom }, { duration: 0 })
+          .then(settle);
+      },
+      autoLayout: async () => {
+        const positions = await layoutClient.layout(store.getState().model, measuredSizes());
+        store.getState().dispatch(autoLayoutApply(positions));
+        requestAnimationFrame(fitAll);
+      },
+    });
+    return () => setCanvasController(null);
+  }, [flow, store, layoutClient, commitViewport]);
+
   const onNodeClick: NodeMouseHandler<TableFlowNode> = useCallback(
     (_event, node) => {
       store.getState().select({ kind: "table", id: node.id });
@@ -171,15 +264,19 @@ function SchemaCanvasInner() {
         ariaLabelConfig={ARIA_LABELS}
         nodesFocusable={false}
         edgesFocusable={false}
-        nodesDraggable={false}
+        nodesDraggable
         nodesConnectable
         elementsSelectable={false}
+        onNodesChange={onNodesChange}
+        onNodeDragStop={onNodeDragStop}
+        onMoveEnd={onMoveEnd}
         onNodeClick={onNodeClick}
         onEdgeClick={onEdgeClick}
         onConnect={onConnect}
         onPaneClick={() => store.getState().select(null)}
       >
         <Background variant={BackgroundVariant.Dots} gap={GRID_SIZE} size={1.5} />
+        <CanvasControls />
       </ReactFlow>
     </div>
   );

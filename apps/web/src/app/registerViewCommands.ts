@@ -1,12 +1,27 @@
 /**
  * View commands (T084, contracts/ui-commands.md): validation.openPanel (Ctrl/Cmd+Shift+M) opens
  * the issues panel and focuses the first issue (or the panel); validation.focusIssue (Enter on an
- * issue) activates the focused issue. US5 (T091) adds the canvas view commands here.
+ * issue) activates the focused issue.
+ *
+ * Canvas commands (T091): layout.auto (Shift+L), canvas.zoomIn/Out/Reset (+ or =, -, 0),
+ * canvas.fitView (Shift+1), canvas.pan (Ctrl/Cmd+Arrow). Character shortcuts work only while the
+ * canvas has focus (shortcuts.ts); buttons in Modeling Tools and the canvas controls run the same
+ * commands from anywhere.
  */
 import type { CommandRegistry } from "./commands";
+import { getCanvasController } from "./canvasController";
 import { createFocusIssue } from "./focusIssue";
 import type { EditorStore } from "./store";
 import type { UiStore } from "./ui";
+
+/** Screen pixels per keyboard pan step. */
+const PAN_STEP = 96;
+const PAN: Record<string, [number, number]> = {
+  "Mod+ArrowLeft": [PAN_STEP, 0],
+  "Mod+ArrowRight": [-PAN_STEP, 0],
+  "Mod+ArrowUp": [0, PAN_STEP],
+  "Mod+ArrowDown": [0, -PAN_STEP],
+};
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
@@ -23,6 +38,7 @@ export function registerViewCommands(
   ui: UiStore,
 ): () => void {
   const focusIssue = createFocusIssue(editor, ui);
+  const hasCanvas = () => getCanvasController() !== null;
   const offs = [
     registry.register({
       id: "validation.openPanel",
@@ -51,6 +67,61 @@ export function registerViewCommands(
         const index = focusedIssueIndex();
         const issue = index === null ? undefined : editor.getState().issues[index];
         if (issue) void focusIssue(issue);
+      },
+    }),
+    registry.register({
+      id: "layout.auto",
+      title: "Auto-layout",
+      shortcuts: ["Shift+L"],
+      scope: "global",
+      isEnabled: hasCanvas,
+      run: () => {
+        getCanvasController()
+          ?.autoLayout()
+          .catch((error: unknown) => console.error(error));
+      },
+    }),
+    registry.register({
+      id: "canvas.zoomIn",
+      title: "Zoom in",
+      shortcuts: ["+", "="],
+      scope: "canvas",
+      isEnabled: hasCanvas,
+      run: () => getCanvasController()?.zoomIn(),
+    }),
+    registry.register({
+      id: "canvas.zoomOut",
+      title: "Zoom out",
+      shortcuts: ["-"],
+      scope: "canvas",
+      isEnabled: hasCanvas,
+      run: () => getCanvasController()?.zoomOut(),
+    }),
+    registry.register({
+      id: "canvas.zoomReset",
+      title: "Reset zoom to 100%",
+      shortcuts: ["0"],
+      scope: "canvas",
+      isEnabled: hasCanvas,
+      run: () => getCanvasController()?.zoomReset(),
+    }),
+    registry.register({
+      id: "canvas.fitView",
+      title: "Fit view",
+      shortcuts: ["Shift+1"],
+      scope: "canvas",
+      isEnabled: hasCanvas,
+      run: () => getCanvasController()?.fitView(),
+    }),
+    registry.register({
+      id: "canvas.pan",
+      title: "Pan the view",
+      shortcuts: Object.keys(PAN),
+      scope: "canvas",
+      isEnabled: hasCanvas,
+      run: (context) => {
+        const [dx, dy] = PAN[context?.shortcut ?? ""] ?? [0, 0];
+        getCanvasController()?.panBy(dx, dy);
       },
     }),
   ];

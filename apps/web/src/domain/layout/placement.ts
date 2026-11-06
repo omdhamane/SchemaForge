@@ -55,3 +55,30 @@ export function findFreePosition(model: Model, table: Table): TablePosition {
     if (!occupied.some((other) => intersects(rect, other))) return candidate;
   }
 }
+
+/**
+ * Bounding box of every positioned table, using measured sizes when known and estimates otherwise.
+ * Used to fit the view to all tables, including ones that have never been rendered (and so never
+ * measured) because they were off screen. Null when no table has a position.
+ */
+export function modelBounds(
+  model: Model,
+  sizes?: ReadonlyMap<string, { width: number; height: number }>,
+): { x: number; y: number; width: number; height: number } | null {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const table of model.schema.tables) {
+    const position = model.layout.tables[table.id];
+    if (!position) continue;
+    const size = sizes?.get(table.id) ?? estimateTableSize(table);
+    minX = Math.min(minX, position.x);
+    minY = Math.min(minY, position.y);
+    maxX = Math.max(maxX, position.x + size.width);
+    maxY = Math.max(maxY, position.y + size.height);
+  }
+  return Number.isFinite(minX)
+    ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
+    : null;
+}

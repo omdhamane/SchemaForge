@@ -384,21 +384,21 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ### Tests for User Story 5 (write first, must fail)
 
-- [ ] T085 [P] [US5] Write apps/web/tests/unit/domain/layoutCommands.test.ts:
+- [X] T085 [P] [US5] Write apps/web/tests/unit/domain/layoutCommands.test.ts:
   - `moveTable` snaps to 16 px **when the move ends**
   - `autoLayout` replaces positions atomically, snapped
   - `setViewport` clamps `zoomPercent` to 10–400 integers and is view-only (not dirty)
   - the schema object is referentially unchanged by every layout command
   - (FR-061–FR-063, FR-087)
-- [ ] T086 [P] [US5] Write apps/web/tests/unit/app/layoutClient.test.ts with a stubbed worker. Results map to snapped positions with zero overlapping bounding boxes; an empty model or a single table is a no-op (Edge Cases, FR-062)
-- [ ] T087 [P] [US5] Write the e2e spec apps/web/tests/e2e/us5-canvas.spec.ts covering US-5 acceptance scenarios 1–5, including saving before and after a drag and diffing so that only `layout` changes, plus `expectNoA11yViolations`
+- [X] T086 [P] [US5] Write apps/web/tests/unit/app/layoutClient.test.ts with a stubbed worker. Results map to snapped positions with zero overlapping bounding boxes; an empty model or a single table is a no-op (Edge Cases, FR-062)
+- [X] T087 [P] [US5] Write the e2e spec apps/web/tests/e2e/us5-canvas.spec.ts covering US-5 acceptance scenarios 1–5, including saving before and after a drag and diffing so that only `layout` changes, plus `expectNoA11yViolations`
 
 ### Implementation for User Story 5
 
-- [ ] T088 [US5] Implement `moveTable`, `autoLayoutApply` and `setViewport` (`viewOnly: true`) in apps/web/src/domain/commands/layoutCommands.ts (FR-061, FR-063, FR-087)
-- [ ] T089 [US5] Implement the elk layout worker (`layered` algorithm, direction RIGHT, node sizes from measured React Flow dimensions, spacing ≥ 48 px) in apps/web/src/workers/layout.worker.ts, and the promise-based client with grid snapping in apps/web/src/app/layoutClient.ts (R7, SC-005)
-- [ ] T090 [US5] Wire drag (commit the snapped position on drag stop only), pan/zoom syncing to `setViewport` on `onMoveEnd` only (not every frame; rounding x/y and zoom to the integer `zoomPercent`), zoom/fit controls, and a minimap in apps/web/src/components/canvas/SchemaCanvas.tsx and apps/web/src/components/canvas/CanvasControls.tsx (FR-060, FR-061)
-- [ ] T091 [US5] Register `layout.auto` (`Shift+L`), `canvas.zoomIn/Out/Reset` (`+`/`-`/`0`, canvas scope), `canvas.fitView` (`Shift+1`) and `canvas.pan` (`Ctrl/Cmd+Arrow`), and wire the Modeling Tools "Auto-layout" button, in apps/web/src/app/registerViewCommands.ts
+- [X] T088 [US5] Implement `moveTable`, `autoLayoutApply` and `setViewport` (`viewOnly: true`) in apps/web/src/domain/commands/layoutCommands.ts (FR-061, FR-063, FR-087)
+- [X] T089 [US5] Implement the elk layout worker (`layered` algorithm, direction RIGHT, node sizes from measured React Flow dimensions, spacing ≥ 48 px) in apps/web/src/workers/layout.worker.ts, and the promise-based client with grid snapping in apps/web/src/app/layoutClient.ts (R7, SC-005)
+- [X] T090 [US5] Wire drag (commit the snapped position on drag stop only), pan/zoom syncing to `setViewport` on `onMoveEnd` only (not every frame; rounding x/y and zoom to the integer `zoomPercent`), zoom/fit controls, and a minimap in apps/web/src/components/canvas/SchemaCanvas.tsx and apps/web/src/components/canvas/CanvasControls.tsx (FR-060, FR-061)
+- [X] T091 [US5] Register `layout.auto` (`Shift+L`), `canvas.zoomIn/Out/Reset` (`+`/`-`/`0`, canvas scope), `canvas.fitView` (`Shift+1`) and `canvas.pan` (`Ctrl/Cmd+Arrow`), and wire the Modeling Tools "Auto-layout" button, in apps/web/src/app/registerViewCommands.ts
 
 **Checkpoint**: US5 works independently; layout and schema separation verified by e2e.
 

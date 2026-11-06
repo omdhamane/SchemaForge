@@ -98,6 +98,17 @@
 .react-flow {
   --xy-background-color: var(--color-canvas);
   --xy-background-pattern-dots-color-default: var(--color-sf-input-border);
+  --xy-minimap-background-color-default: var(--color-surface);
+  --xy-minimap-mask-background-color-default: color-mix(
+    in srgb,
+    var(--color-sf-surface-muted) 70%,
+    transparent
+  );
+  --xy-minimap-mask-stroke-color-default: var(--color-sf-input-border);
+}
+
+.sf-minimap-node {
+  fill: var(--color-sf-navy);
 }
 
 @layer base {

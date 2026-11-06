@@ -67,3 +67,76 @@ describe("validation.focusIssue", () => {
     expect(local.list()).toEqual([]);
   });
 });
+
+describe("canvas commands (T091)", () => {
+  it("register the shortcuts from contracts/ui-commands.md with the right scope", () => {
+    const shortcuts = (id: Parameters<CommandRegistry["get"]>[0]) => [
+      registry.get(id)?.shortcuts,
+      registry.get(id)?.scope,
+    ];
+    expect(shortcuts("layout.auto")).toEqual([["Shift+L"], "global"]);
+    expect(shortcuts("canvas.zoomIn")).toEqual([["+", "="], "canvas"]);
+    expect(shortcuts("canvas.zoomOut")).toEqual([["-"], "canvas"]);
+    expect(shortcuts("canvas.zoomReset")).toEqual([["0"], "canvas"]);
+    expect(shortcuts("canvas.fitView")).toEqual([["Shift+1"], "canvas"]);
+    expect(shortcuts("canvas.pan")).toEqual([
+      ["Mod+ArrowLeft", "Mod+ArrowRight", "Mod+ArrowUp", "Mod+ArrowDown"],
+      "canvas",
+    ]);
+  });
+
+  it("are disabled without a mounted canvas, and drive the canvas controller when one is mounted", async () => {
+    const { setCanvasController } = await import("@/app/canvasController");
+    expect(registry.run("canvas.fitView")).toBe(false);
+    const calls: string[] = [];
+    setCanvasController({
+      zoomIn: () => calls.push("in"),
+      zoomOut: () => calls.push("out"),
+      zoomReset: () => calls.push("reset"),
+      fitView: () => calls.push("fit"),
+      panBy: (dx, dy) => calls.push(`pan ${dx} ${dy}`),
+      autoLayout: async () => void calls.push("layout"),
+    });
+    for (const id of [
+      "canvas.zoomIn",
+      "canvas.zoomOut",
+      "canvas.zoomReset",
+      "canvas.fitView",
+      "layout.auto",
+    ] as const) {
+      expect(registry.run(id)).toBe(true);
+    }
+    registry.get("canvas.pan")!.run({ shortcut: "Mod+ArrowLeft" });
+    registry.get("canvas.pan")!.run({ shortcut: "Mod+ArrowDown" });
+    registry.get("canvas.pan")!.run({});
+    expect(calls).toEqual([
+      "in",
+      "out",
+      "reset",
+      "fit",
+      "layout",
+      "pan 96 0",
+      "pan 0 -96",
+      "pan 0 0",
+    ]);
+    setCanvasController(null);
+  });
+
+  it("logs a failed auto-layout instead of throwing", async () => {
+    const { setCanvasController } = await import("@/app/canvasController");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    setCanvasController({
+      zoomIn() {},
+      zoomOut() {},
+      zoomReset() {},
+      fitView() {},
+      panBy() {},
+      autoLayout: () => Promise.reject(new Error("elk")),
+    });
+    registry.run("layout.auto");
+    await frame();
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+    setCanvasController(null);
+  });
+});
