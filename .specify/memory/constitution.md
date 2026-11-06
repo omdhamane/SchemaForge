@@ -1,6 +1,19 @@
 <!--
 Sync Impact Report
 ==================
+Version change: 1.0.1 → 1.0.2 (PATCH, 2026-11-06)
+- Article VII: added item 5, which defines "service" for this article and scopes item 3
+  (OpenTelemetry). Edge components that only serve static files meet items 1 and 2, and are exempt
+  from item 3 until the stack has a telemetry collector; the feature that adds the collector brings
+  them under item 3.
+- Rationale for PATCH: clarifies the scope of an existing principle; no principle is added,
+  removed, or redefined for any component with business logic or an API.
+- Trigger: /speckit-analyze of feature 002 (finding C1) found that an ADR cannot set aside a MUST.
+- ADR: docs/adr/0005-scope-observability-to-services.md.
+- Templates: no change needed (plan/spec/tasks templates do not restate Article VII).
+
+Previous change
+---------------
 Version change: 1.0.0 → 1.0.1 (PATCH, 2026-11-06)
 - Removed the Article X temporary Docker amendment. Its own expiry condition is met: Docker Desktop
   4.98 (Engine 29.9.2, Compose v5.6.1) is installed on the primary development machine.
@@ -145,6 +158,11 @@ audit the system.
    redacted.
 3. Every service MUST emit OpenTelemetry traces and metrics.
 4. Every service MUST document its environment variables and migration commands in its README.
+5. *Scope.* In this article, a **service** is a component with business logic or an API (the API
+   gateway, the domain services, the schema engine, and the sandbox orchestrator and workers).
+   Edge components that only serve static files MUST meet items 1 and 2. They are exempt from
+   item 3 until the stack has a telemetry collector; the feature that adds the collector MUST
+   bring them under item 3.
 
 ### VIII. User Experience & Accessibility
 
@@ -184,4 +202,4 @@ A task or feature is done only when:
 - `/speckit-analyze` and code review MUST check compliance with this constitution.
 - Project owner: Om Dhamane.
 
-**Version**: 1.0.1 | **Ratified**: 2026-11-05 | **Last Amended**: 2026-11-06
+**Version**: 1.0.2 | **Ratified**: 2026-11-05 | **Last Amended**: 2026-11-06
