@@ -5,6 +5,11 @@ engine (feature 003) MUST report the same `{ code, targetId }` set for every fix
 `packages/contracts/fixtures/canonical-schema/v1/semantic/`. Messages are engine-specific and not
 part of the contract. Codes are never reused; retired codes are marked *retired*.
 
+**Trimming** (used by SF-V002 and the default grammar) removes only leading and trailing ASCII
+whitespace: space, `\t`, `\n`, `\r`. It is NOT JavaScript `String.prototype.trim()` or Python
+`str.strip()`, because those disagree (U+FEFF, U+001C–U+001F, U+0085). Engines use an explicit
+helper, for example the regex `^[ \t\n\r]+|[ \t\n\r]+$`.
+
 Issue shape (in-memory, never saved):
 `{ code: "SF-Vnnn", severity: "error" | "warning", targetKind, targetId, tableId, message }`
 

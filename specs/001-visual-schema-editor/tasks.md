@@ -224,6 +224,10 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 **Independent Test**: With `customer(id PK)` and `order(id PK, customer_id)`, create FK `order.customer_id → customer.id` → 1:N. Add a UQ on `order.customer_id` → 1:1. A junction table `order_product` shows two 1:N edges (spec US-2).
 
+### Phase 3 review follow-ups (do first)
+
+- [ ] T054a [US1] Replace every `String.prototype.trim()` in apps/web/src/domain (helpers.ts, defaults.ts, validation/rules/names.ts) with a shared `trimAscii()` in apps/web/src/domain/text.ts that strips only space, `\t`, `\n`, `\r`, per the "Trimming" rule in contracts/validation-rules.md (JS `trim()` and Python `strip()` disagree on U+FEFF, U+001C–U+001F, U+0085). Add unit tests, the semantic fixtures `v002-name-only-bom.json` (a name of U+FEFF is not blank, so it gets SF-V004 and not SF-V002) and `v040-default-with-nel.json` (U+0085 + `NULL` gets SF-V040), and an ESLint `no-restricted-properties` rule banning `.trim` in `apps/web/src/domain/**`
+
 ### Tests for User Story 2 (write first, must fail)
 
 - [ ] T055 [P] [US2] Write apps/web/tests/unit/domain/cardinality.test.ts:
