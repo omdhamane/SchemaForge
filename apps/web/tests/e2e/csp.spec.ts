@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { contentSecurityPolicy } from "../../security/policy";
 import { expectNoA11yViolations } from "./support/a11y";
 import { installFsAccessFake, stageFile } from "./support/fsAccessFake";
 
@@ -42,6 +43,8 @@ test("production build ships the strict CSP meta tag", async ({ page }) => {
   expect(csp).toContain("object-src 'none'");
   expect(csp).not.toContain("unsafe-eval");
   expect(csp).not.toContain("unsafe-inline");
+  // Feature 002 T023: the meta tag is derived from the single policy source.
+  expect(csp).toBe(contentSecurityPolicy("meta"));
 });
 
 test("server sends the CSP header, so workers are covered too", async ({ request }) => {

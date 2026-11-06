@@ -20,6 +20,13 @@ services:
       retries: 3
       start_period: 5s
     restart: unless-stopped
+    # Least privilege (FR-011 – FR-013): non-root, read-only root filesystem, no capabilities, no
+    # privilege escalation. Only /tmp is writable, and it is discarded when the container stops.
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=16m,mode=1777"]
     networks:
       - edge
 

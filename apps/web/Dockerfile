@@ -35,5 +35,9 @@ FROM ${CADDY_IMAGE} AS runtime
 COPY --from=build /app/apps/web/dist /srv
 COPY apps/web/deploy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/security-headers.caddy /etc/caddy/security-headers.caddy
+# Least privilege (FR-011, FR-012): an unprivileged user, and Caddy's state in /tmp, which Compose
+# mounts as a tmpfs because the root filesystem is read-only. Port 8080 needs no capability.
+ENV XDG_DATA_HOME=/tmp/caddy-data XDG_CONFIG_HOME=/tmp/caddy-config
+USER 10001:10001
 EXPOSE 8080
 # Default command from the base image: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile

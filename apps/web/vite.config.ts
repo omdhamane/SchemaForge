@@ -2,24 +2,14 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { contentSecurityPolicy, securityHeaders } from "./security/policy";
 
-/**
- * Strict Content-Security-Policy (research R1/R8, Constitution IV.8). No `unsafe-eval`:
- * the file validator is precompiled (Ajv standalone) and elkjs runs in a worker without `eval`.
+/*
+ * Strict Content-Security-Policy and security headers (research R1/R8, Constitution IV.8). No
+ * `unsafe-eval`: the file validator is precompiled (Ajv standalone) and elkjs runs in a worker
+ * without `eval`. The values live in one place, apps/web/security/policy.json (feature 002,
+ * FR-006); the build's meta tag, the preview server and the web container all derive from it.
  */
-export const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "worker-src 'self' blob:",
-  "style-src 'self'",
-  "img-src 'self' data:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'none'",
-].join("; ");
-
 const CSP_MARKER = "<!-- SCHEMAFORGE_CSP -->";
 
 /**
@@ -27,7 +17,7 @@ const CSP_MARKER = "<!-- SCHEMAFORGE_CSP -->";
  * tags for HMR, which `style-src 'self'` would block, so dev runs without the policy and the
  * policy is verified against `vite preview` by tests/e2e/csp.spec.ts (T012).
  */
-function contentSecurityPolicy(): Plugin {
+function cspMetaTag(): Plugin {
   return {
     name: "schemaforge-csp",
     transformIndexHtml: {
@@ -35,7 +25,7 @@ function contentSecurityPolicy(): Plugin {
       handler(html, ctx) {
         const isBuild = ctx.server === undefined;
         const tag = isBuild
-          ? `<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}" />`
+          ? `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy("meta")}" />`
           : "";
         return html.replace(CSP_MARKER, tag);
       },
@@ -44,7 +34,7 @@ function contentSecurityPolicy(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), contentSecurityPolicy()],
+  plugins: [react(), tailwindcss(), cspMetaTag()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
@@ -59,12 +49,10 @@ export default defineConfig({
     format: "es",
   },
   // A CSP <meta> tag does not apply to Web Workers; workers get their policy from the HTTP
-  // header of the worker script. Production hosting MUST send this header too. `vite preview`
-  // sends it so e2e tests (tests/e2e/csp.spec.ts) run the elk worker under the real policy.
+  // header of the worker script. `vite preview` sends the full header set, like the web container
+  // (infra/compose), so e2e tests run the elk worker under the real policy (FR-007).
   preview: {
-    headers: {
-      "Content-Security-Policy": CONTENT_SECURITY_POLICY,
-    },
+    headers: securityHeaders(),
   },
   build: {
     target: "es2022",

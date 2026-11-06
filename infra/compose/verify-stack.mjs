@@ -7,9 +7,10 @@
  *
  * The first check runs before all others (T021a): on Windows, Docker Desktop can publish the
  * editor's port even when another program already listens on it, so the container looks healthy
- * while the browser reaches the other program. Later stories add the runtime hardening and
- * network checks (T025, T039, T043a).
+ * while the browser reaches the other program. Then the runtime hardening and port binding of the
+ * `web` container (T025). Later stories add the network and health-timing checks (T039, T043a).
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -58,10 +59,57 @@ async function checkPortIdentity(port) {
   return true;
 }
 
+/** Runs a docker CLI command in the repository root (the Compose project) and returns stdout. */
+function docker(...args) {
+  return execFileSync("docker", args, { cwd: REPO_ROOT, encoding: "utf8" }).trim();
+}
+
+/** The web container's runtime restrictions (FR-011 – FR-013) and loopback-only port (FR-004). */
+function checkRuntime() {
+  const id = docker("compose", "ps", "-q", "web");
+  if (!id) {
+    report(false, "web container is running", "docker compose ps shows no web container");
+    return;
+  }
+  const [info] = JSON.parse(docker("inspect", id));
+  const user = info.Config.User ?? "";
+  report(
+    user !== "" && !/^(0|root)(:|$)/.test(user),
+    "runs as a non-root user (FR-011)",
+    `user "${user || "(image default: root)"}"`,
+  );
+  report(info.HostConfig.ReadonlyRootfs === true, "root filesystem is read-only (FR-012)");
+  const capDrop = info.HostConfig.CapDrop ?? [];
+  report(
+    capDrop.map((c) => c.toUpperCase()).includes("ALL"),
+    "all Linux capabilities dropped (FR-013)",
+    `CapDrop ${JSON.stringify(capDrop)}`,
+  );
+  const securityOpt = info.HostConfig.SecurityOpt ?? [];
+  report(
+    securityOpt.some((o) => /^no-new-privileges(:true)?$/.test(o)),
+    "privilege escalation disabled (FR-013)",
+    `SecurityOpt ${JSON.stringify(securityOpt)}`,
+  );
+  const mounts = info.Mounts ?? [];
+  report(
+    !mounts.some((m) => m.Type === "bind" || /docker\.sock/.test(m.Source ?? "")),
+    "no host directories or Docker socket mounted (FR-013)",
+    mounts.length ? JSON.stringify(mounts.map((m) => `${m.Type}:${m.Destination}`)) : "",
+  );
+  const bindings = info.NetworkSettings.Ports?.["8080/tcp"] ?? [];
+  report(
+    bindings.length > 0 && bindings.every((b) => b.HostIp === "127.0.0.1"),
+    "published only on 127.0.0.1 (FR-004)",
+    JSON.stringify(bindings.map((b) => `${b.HostIp}:${b.HostPort}`)),
+  );
+}
+
 const port = webPort();
 if (!(await checkPortIdentity(port))) {
   // The remaining checks would only measure the other program.
   process.exit(1);
 }
+checkRuntime();
 
 process.exit(failures === 0 ? 0 : 1);

@@ -2,7 +2,10 @@
  * T007 — the security policy source (feature 002, FR-006, FR-007;
  * specs/002-local-compose-stack/contracts/security-policy-source.md).
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { REPO_ROOT } from "../../support/paths";
 import policy from "../../../security/policy.json" with { type: "json" };
 import {
   contentSecurityPolicy,
@@ -95,5 +98,75 @@ describe("renderCaddySnippet", () => {
 
   it("rejects values that would break out of the quoted Caddyfile token", () => {
     expect(snippet).not.toMatch(/"[^"\n]*"[^"\n]*"/);
+  });
+});
+
+/** The body of the first `<header> {` block in a Caddyfile, found by brace matching. */
+function blockBody(text: string, header: string): string {
+  const start = text.indexOf(`${header} {`);
+  if (start === -1) throw new Error(`No "${header} {" block`);
+  let depth = 0;
+  for (let i = text.indexOf("{", start); i < text.length; i++) {
+    if (text[i] === "{") depth++;
+    else if (text[i] === "}" && --depth === 0) return text.slice(text.indexOf("{", start) + 1, i);
+  }
+  throw new Error(`Unclosed "${header}" block`);
+}
+
+/** Lines at the top level of a block body (not inside nested blocks). */
+function topLevelLines(body: string): string[] {
+  let depth = 0;
+  const lines: string[] = [];
+  for (const line of body.split("\n")) {
+    if (depth === 0) lines.push(line.trim());
+    depth += (line.match(/\{/g) ?? []).length - (line.match(/\}/g) ?? []).length;
+  }
+  return lines;
+}
+
+/** T024 — the web container's Caddyfile imports the generated snippet where it must. */
+function caddyfileImportsSnippet(caddyfile: string): string[] {
+  const problems: string[] = [];
+  if (!/^import security-headers\.caddy$/m.test(caddyfile)) {
+    problems.push("the generated snippet file is not imported");
+  }
+  const site = blockBody(caddyfile, ":8080");
+  if (!topLevelLines(site).includes("import security_headers")) {
+    problems.push("the :8080 site block does not import security_headers");
+  }
+  if (!topLevelLines(blockBody(site, "handle_errors")).includes("import security_headers")) {
+    problems.push("handle_errors does not import security_headers");
+  }
+  return problems;
+}
+
+describe("apps/web/deploy/Caddyfile", () => {
+  // Normalize CRLF from Windows checkouts so line anchors work.
+  const caddyfile = readFileSync(resolve(REPO_ROOT, "apps/web/deploy/Caddyfile"), "utf8").replace(
+    /\r\n/g,
+    "\n",
+  );
+
+  it("imports the generated snippet in the site block and in handle_errors (T024)", () => {
+    expect(caddyfileImportsSnippet(caddyfile)).toEqual([]);
+  });
+
+  it("would catch a removed import (negative check)", () => {
+    const withoutSite = caddyfile.replace(/^(\t)import security_headers$/m, "$1# removed");
+    expect(caddyfileImportsSnippet(withoutSite)).toContain(
+      "the :8080 site block does not import security_headers",
+    );
+    const lines = caddyfile.split("\n");
+    const last = lines.map((l) => l.trim()).lastIndexOf("import security_headers");
+    lines[last] = "# removed";
+    expect(caddyfileImportsSnippet(lines.join("\n"))).toContain(
+      "handle_errors does not import security_headers",
+    );
+  });
+
+  it("sets no security header by hand (they come only from the snippet)", () => {
+    for (const name of Object.keys(securityHeaders())) {
+      expect(caddyfile).not.toMatch(new RegExp(`^\\s*header\\s+${name}\\b`, "m"));
+    }
   });
 });

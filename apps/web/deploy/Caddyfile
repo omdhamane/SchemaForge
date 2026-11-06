@@ -13,6 +13,29 @@ import security-headers.caddy
 	root * /srv
 	import security_headers
 
+	# Correlation ID (FR-015, Constitution VII.2): keep a well-formed incoming X-Request-ID,
+	# otherwise generate one; echo it back and log it as correlationId.
+	map {http.request.header.X-Request-ID} {cid} {
+		~^([A-Za-z0-9._-]{1,64})$ "${1}"
+		default "{http.request.uuid}"
+	}
+	header X-Request-ID {cid}
+
+	# Access log: one JSON line per request on stdout, without query strings or headers.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp \?.*$ ""
+				request>headers delete
+				resp_headers delete
+				request>remote_port delete
+			}
+		}
+	}
+	log_append correlationId {cid}
+
 	# The "service" field identifies this container, so tools can tell it apart from another
 	# program answering on the same host port (T021a).
 	handle /health/live {

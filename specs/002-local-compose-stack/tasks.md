@@ -225,7 +225,7 @@ filesystem and privileges; try to connect from another machine (spec US-2).
 
 ### Tests for User Story 2 (write first, must fail)
 
-- [ ] T022 [P] [US2] Write apps/web/tests/e2e/security-headers.spec.ts, per
+- [X] T022 [P] [US2] Write apps/web/tests/e2e/security-headers.spec.ts, per
   contracts/http-surface.md#headers-on-every-response. Import `securityHeaders()` from
   apps/web/security/policy.ts. For `/`, a hashed script and the layout worker script (read their
   URLs from the page), and `/does-not-exist`, assert:
@@ -237,15 +237,15 @@ filesystem and privileges; try to connect from another machine (spec US-2).
   - a request with `X-Request-ID: <script>` gets a UUID back
   - the 404 body has no server name or version (FR-010)
   Confirm it fails against both the preview server and the container.
-- [ ] T023 [P] [US2] Extend apps/web/tests/e2e/csp.spec.ts: the served page's CSP meta tag must
+- [X] T023 [P] [US2] Extend apps/web/tests/e2e/csp.spec.ts: the served page's CSP meta tag must
   equal `contentSecurityPolicy("meta")` exactly. Keep its existing checks. It passes
   before and after T026 (a regression guard: today's constant already equals the meta form); the
   failing-first check for this place is T031 step 3.
-- [ ] T024 [P] [US2] Extend apps/web/tests/unit/security/policy.test.ts. Read
+- [X] T024 [P] [US2] Extend apps/web/tests/unit/security/policy.test.ts. Read
   apps/web/deploy/Caddyfile and assert `import security_headers` appears inside the `:8080` site
   block and inside `handle_errors` (contracts/security-policy-source.md#drift-checks). It passes after T016a and must fail if
   either import is removed (check by deleting one in a scratch copy).
-- [ ] T025 [P] [US2] Create infra/compose/verify-stack.mjs (Node 24, no dependencies, exit
+- [X] T025 [P] [US2] Create infra/compose/verify-stack.mjs (Node 24, no dependencies, exit
   code 1 on any failure, one PASS/FAIL line per check) with the runtime and port checks from
   contracts/compose-stack.md#verification:
   - `docker inspect` of the `web` container shows a user that isn't `0`, `ReadonlyRootfs`
@@ -255,14 +255,14 @@ filesystem and privileges; try to connect from another machine (spec US-2).
 
 ### Implementation for User Story 2
 
-- [ ] T026 [US2] Switch apps/web/vite.config.ts to the policy module: the meta tag uses
+- [X] T026 [US2] Switch apps/web/vite.config.ts to the policy module: the meta tag uses
   `contentSecurityPolicy("meta")`, and `preview.headers` uses `securityHeaders()`. Remove the
   local `CONTENT_SECURITY_POLICY` constant. Keep the `CSP_MARKER` mechanism. Update its doc
   comment to point to apps/web/security/policy.json. T023 passes against the preview.
-- [ ] T027 [US2] Confirm the snippet from T016a covers every response: run T022 and T024 against a
+- [X] T027 [US2] Confirm the snippet from T016a covers every response: run T022 and T024 against a
   rebuilt container, and fix gaps in apps/web/deploy/Caddyfile (e.g. a `handle` block that
   bypasses the import) until both pass.
-- [ ] T028 [US2] Add correlation IDs and JSON access logs to apps/web/deploy/Caddyfile (research
+- [X] T028 [US2] Add correlation IDs and JSON access logs to apps/web/deploy/Caddyfile (research
   R5; contracts/http-surface.md#access-log-stdout):
   - `map {http.request.header.X-Request-ID} {cid}` with `~^([A-Za-z0-9._-]{1,64})$ "${1}"` and
     `default "{http.request.uuid}"`
@@ -270,16 +270,16 @@ filesystem and privileges; try to connect from another machine (spec US-2).
   - `log` to stdout with `format filter`, `wrap json`, fields `request>uri regexp \?.*$ ""`,
     `request>headers delete`, `resp_headers delete`, `request>remote_port delete`
   - `log_append correlationId {cid}`
-- [ ] T029 [US2] Harden the runtime (FR-011 – FR-013; contracts/compose-stack.md#web-this-feature):
+- [X] T029 [US2] Harden the runtime (FR-011 – FR-013; contracts/compose-stack.md#web-this-feature):
   - in apps/web/Dockerfile's runtime stage, set `ENV XDG_DATA_HOME=/tmp/caddy-data
     XDG_CONFIG_HOME=/tmp/caddy-config` and `USER 10001:10001`
   - in compose.yaml's `web`, add `user: "10001:10001"`, `read_only: true`, `cap_drop: [ALL]`,
     `security_opt: ["no-new-privileges:true"]`, `tmpfs: ["/tmp:size=16m,mode=1777"]`
   Rebuild and confirm the container is healthy.
-- [ ] T030 [US2] Run `docker compose up --build -d --wait`, `node infra/compose/verify-stack.mjs`,
+- [X] T030 [US2] Run `docker compose up --build -d --wait`, `node infra/compose/verify-stack.mjs`,
   `pnpm --filter web e2e:container` and `pnpm --filter web e2e`. T022, T023
   and T025 pass against the container, and the preview run stays green in Chromium and Firefox.
-- [ ] T031 [US2] Run the drift check from quickstart.md#security-headers-and-policy-user-story-2
+- [X] T031 [US2] Run the drift check from quickstart.md#security-headers-and-policy-user-story-2
   (SC-004), one attempt per place:
   1. Change a value in policy.json without rebuilding → security-headers.spec.ts fails against
      the container and names the header.
