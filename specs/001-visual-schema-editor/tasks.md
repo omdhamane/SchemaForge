@@ -292,7 +292,7 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ### Tests for User Story 3 (write first, must fail)
 
-- [ ] T068 [P] [US3] Write apps/web/tests/unit/domain/serialize.test.ts against contracts/serialization.md:
+- [X] T068 [P] [US3] Write apps/web/tests/unit/domain/serialize.test.ts against contracts/serialization.md:
   - keys sorted by UTF-16 code unit
   - 2-space indent, `\n` line endings, exactly one trailing `\n`, no BOM, non-ASCII written literally
   - all numbers integers
@@ -302,8 +302,8 @@ cites the requirement IDs it satisfies (Constitution I.2).
   - derived names not written
   - the serializer **throws** if a table position is not a multiple of 16
   - byte-equality against every `fx/valid/*.json` golden file (FR-082)
-- [ ] T069 [P] [US3] Write the property-based round-trip test apps/web/tests/unit/domain/roundtrip.test.ts with `fast-check`: `serialize(parse(serialize(m))) === serialize(m)` for random models, including WIP-invalid ones and element IDs (FR-083, SC-002)
-- [ ] T070 [P] [US3] Write apps/web/tests/unit/domain/safeParse.test.ts as negative security tests:
+- [X] T069 [P] [US3] Write the property-based round-trip test apps/web/tests/unit/domain/roundtrip.test.ts with `fast-check`: `serialize(parse(serialize(m))) === serialize(m)` for random models, including WIP-invalid ones and element IDs (FR-083, SC-002)
+- [X] T070 [P] [US3] Write apps/web/tests/unit/domain/safeParse.test.ts as negative security tests:
   - a file > 10 MB is refused before parsing
   - malformed JSON is refused
   - `__proto__`, `constructor` and `prototype` keys are dropped and do not pollute `Object.prototype`
@@ -312,14 +312,14 @@ cites the requirement IDs it satisfies (Constitution I.2).
   - layout entries for unknown tables are ignored
   - tables without a layout entry are auto-placed without overlap
   - (FR-084, V.6, IV.8)
-- [ ] T071 [P] [US3] Write apps/web/tests/unit/app/fileService.test.ts with mocked `showSaveFilePicker`/`showOpenFilePicker`:
+- [X] T071 [P] [US3] Write apps/web/tests/unit/app/fileService.test.ts with mocked `showSaveFilePicker`/`showOpenFilePicker`:
   - Save reuses the handle; Save As always prompts
   - the fallback uses Blob + `<a download>` and `<input type=file>`
   - the extension is `.schemaforge.json`
   - a failed open leaves the store unchanged
   - `isDirty` clears after save
   - view-only changes never set `isDirty` (FR-080, FR-084, FR-085, FR-087)
-- [ ] T072 [P] [US3] Write the e2e spec apps/web/tests/e2e/us3-save-open.spec.ts:
+- [X] T072 [P] [US3] Write the e2e spec apps/web/tests/e2e/us3-save-open.spec.ts:
   - US-3 acceptance scenarios 1–6 in Chromium (File System Access) and Firefox (fallback)
   - the unsaved-change guard on new/open/close
   - opening a file then pan/zoom then opening another file → no warning (FR-087)
@@ -327,17 +327,17 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ### Implementation for User Story 3
 
-- [ ] T073 [US3] Implement the canonical serializer `serialize(model) → string` (deep key sort, element order rules, assertion on 16 px multiples, `viewport.x/y` integer rounding, dropping orphan layout entries) in apps/web/src/domain/serialization/serialize.ts (FR-081, FR-082)
-- [ ] T074 [US3] Implement `safeParse(bytes) → { ok: true, model } | { ok: false, message }` in apps/web/src/domain/serialization/parse.ts:
+- [X] T073 [US3] Implement the canonical serializer `serialize(model) → string` (deep key sort, element order rules, assertion on 16 px multiples, `viewport.x/y` integer rounding, dropping orphan layout entries) in apps/web/src/domain/serialization/serialize.ts (FR-081, FR-082)
+- [X] T074 [US3] Implement `safeParse(bytes) → { ok: true, model } | { ok: false, message }` in apps/web/src/domain/serialization/parse.ts:
   - 10 MB cap
   - `JSON.parse` with a reviver that drops `__proto__`, `constructor`, `prototype`
   - the generated standalone validator
   - the `formatVersion` check
   - layout reconciliation via placement.ts
   - (FR-083, FR-084, R8)
-- [ ] T075 [US3] Implement the `FileService` interface with `FsAccessFileService` and `FallbackFileService` and runtime feature detection, in apps/web/src/app/fileService/fileService.ts, apps/web/src/app/fileService/fsAccess.ts, apps/web/src/app/fileService/fallback.ts (FR-080, R8)
-- [ ] T076 [US3] Implement the unsaved-change guard for `model.new`, `model.open` and page close (`beforeunload`), driven by `revision` vs `savedRevision` and ignoring view-only commands, in apps/web/src/app/unsavedGuard.ts and apps/web/src/components/dialogs/UnsavedChangesDialog.tsx (FR-085, FR-087)
-- [ ] T077 [US3] After `load()` (open or new), apply the loaded `layout.viewport` to React Flow through its instance (`setViewport`), because `defaultViewport` in SchemaCanvas is read only on mount (Phase 2 review). Register `model.new` (`Ctrl/Cmd+Alt+N`), `model.open` (`Ctrl/Cmd+O`), `model.save` (`Ctrl/Cmd+S`) and `model.saveAs` (`Ctrl/Cmd+Shift+S`), wire the header Save/Open buttons and menu, and show open errors in an alert dialog, in apps/web/src/app/registerFileCommands.ts and apps/web/src/components/shell/Header.tsx (FR-002, FR-080, FR-084)
+- [X] T075 [US3] Implement the `FileService` interface with `FsAccessFileService` and `FallbackFileService` and runtime feature detection, in apps/web/src/app/fileService/fileService.ts, apps/web/src/app/fileService/fsAccess.ts, apps/web/src/app/fileService/fallback.ts (FR-080, R8)
+- [X] T076 [US3] Implement the unsaved-change guard for `model.new`, `model.open` and page close (`beforeunload`), driven by `revision` vs `savedRevision` and ignoring view-only commands, in apps/web/src/app/unsavedGuard.ts and apps/web/src/components/dialogs/UnsavedChangesDialog.tsx (FR-085, FR-087)
+- [X] T077 [US3] After `load()` (open or new), apply the loaded `layout.viewport` to React Flow through its instance (`setViewport`), because `defaultViewport` in SchemaCanvas is read only on mount (Phase 2 review). Register `model.new` (`Ctrl/Cmd+Alt+N`), `model.open` (`Ctrl/Cmd+O`), `model.save` (`Ctrl/Cmd+S`) and `model.saveAs` (`Ctrl/Cmd+Shift+S`), wire the header Save/Open buttons and menu, and show open errors in an alert dialog, in apps/web/src/app/registerFileCommands.ts and apps/web/src/components/shell/Header.tsx (FR-002, FR-080, FR-084)
 
 **Checkpoint**: All P1 stories pass independently. SC-002 round-trip holds across all fixtures.
 

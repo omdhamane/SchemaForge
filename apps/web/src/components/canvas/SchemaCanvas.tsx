@@ -69,6 +69,16 @@ function SchemaCanvasInner() {
   const { x, y, zoomPercent } = model.layout.viewport;
   const defaultViewport = useMemo(() => ({ x, y, zoom: zoomPercent / 100 }), [x, y, zoomPercent]);
 
+  // T077: defaultViewport is read only on mount, so after every load() (new model, opened file)
+  // apply the loaded viewport through the React Flow instance.
+  const loadId = useEditor((s) => s.loadId);
+  const flowForViewport = useReactFlow();
+  useEffect(() => {
+    if (loadId === 0) return;
+    const { x, y, zoomPercent } = store.getState().model.layout.viewport;
+    void flowForViewport.setViewport({ x, y, zoom: zoomPercent / 100 }, { duration: 0 });
+  }, [loadId, flowForViewport, store]);
+
   // Keep the focused table on screen (new tables, keyboard focus): pan without changing zoom when
   // it is not fully visible (US-1 #1, WCAG 2.4.11 Focus Not Obscured).
   const flow = useReactFlow();

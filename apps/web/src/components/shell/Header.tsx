@@ -1,13 +1,83 @@
 /**
- * Navy application header (T031, FR-001): product name, Open/Save, validation status, help.
- * Open/Save/help run registered commands; they are disabled until their story registers them
- * (T077 file commands, T097 shortcuts dialog).
+ * Navy application header (T031, T077, FR-001): product name, Open/Save, the File menu (New,
+ * Open, Save, Save as) with shortcuts, the current file name and unsaved state, validation status,
+ * and help. Buttons run registered commands and are disabled until a command is registered.
  */
-import { CircleHelp, FolderOpen, Save } from "lucide-react";
+import { ChevronDown, CircleHelp, FolderOpen, Save } from "lucide-react";
 import type { ReactNode } from "react";
+import { useStore } from "zustand";
 import { commandRegistry, type CommandId } from "@/app/commands";
-import { useEditor } from "@/app/store";
+import { detectPlatform, formatShortcut } from "@/app/shortcuts";
+import { selectIsDirty, useEditor } from "@/app/store";
+import { uiStore } from "@/app/ui";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { summarize } from "@/domain/validation/engine";
+
+const FILE_MENU: Array<{ command: CommandId; label: string }> = [
+  { command: "model.new", label: "New model" },
+  { command: "model.open", label: "Open…" },
+  { command: "model.save", label: "Save" },
+  { command: "model.saveAs", label: "Save as…" },
+];
+
+const headerButtonClass = [
+  "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium",
+  "text-header-foreground hover:bg-header-hover",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring-on-dark",
+  "disabled:cursor-not-allowed disabled:opacity-60",
+].join(" ");
+
+function FileMenu() {
+  const platform = detectPlatform();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger aria-label="File menu" className={headerButtonClass}>
+        File
+        <ChevronDown aria-hidden="true" className="size-3.5" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-52">
+        {FILE_MENU.map(({ command, label }) => {
+          const shortcut = commandRegistry.get(command)?.shortcuts[0];
+          return (
+            <DropdownMenuItem
+              key={command}
+              disabled={commandRegistry.get(command) === undefined}
+              onSelect={() => commandRegistry.run(command)}
+            >
+              {label}
+              {shortcut ? (
+                <DropdownMenuShortcut>{formatShortcut(shortcut, platform)}</DropdownMenuShortcut>
+              ) : null}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function DocumentName() {
+  const fileName = useStore(uiStore, (s) => s.fileName);
+  const dirty = useEditor(selectIsDirty);
+  return (
+    <p className="flex min-w-0 items-center gap-2 text-sm">
+      <span className="truncate" title={fileName ?? "untitled.schemaforge.json"}>
+        {fileName ?? "untitled.schemaforge.json"}
+      </span>
+      {dirty ? (
+        <span className="shrink-0 rounded bg-header-hover px-1.5 py-0.5 text-xs">
+          Unsaved changes
+        </span>
+      ) : null}
+    </p>
+  );
+}
 
 function HeaderButton({
   command,
@@ -27,12 +97,7 @@ function HeaderButton({
       aria-label={iconOnly ? label : undefined}
       disabled={!available}
       onClick={() => commandRegistry.run(command)}
-      className={[
-        "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium",
-        "text-header-foreground hover:bg-header-hover",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring-on-dark",
-        "disabled:cursor-not-allowed disabled:opacity-60",
-      ].join(" ")}
+      className={headerButtonClass}
     >
       {icon}
       {iconOnly ? null : label}
@@ -56,6 +121,7 @@ export function Header() {
       </h1>
 
       <nav aria-label="File" className="flex items-center gap-1">
+        <FileMenu />
         <HeaderButton
           command="model.open"
           label="Open"
@@ -67,6 +133,8 @@ export function Header() {
           icon={<Save aria-hidden="true" className="size-4" />}
         />
       </nav>
+
+      <DocumentName />
 
       <div className="ml-auto flex items-center gap-3">
         {/* T082 turns this into the button that opens the issues list. */}

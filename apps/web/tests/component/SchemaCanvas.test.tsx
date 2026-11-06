@@ -189,3 +189,20 @@ describe("relationship edges (T063)", () => {
     );
   });
 });
+
+describe("applying the loaded viewport (T077)", () => {
+  it("sets React Flow's viewport from the model after load(), not only on mount", async () => {
+    const store = renderCanvas(emptyModel());
+    const transform = () =>
+      document.querySelector<HTMLElement>(".react-flow__viewport")?.style.transform ?? "";
+    const base = twoTables();
+    const opened = deepFreeze({
+      ...base,
+      layout: { ...base.layout, viewport: { x: 120, y: -40, zoomPercent: 150 } },
+    });
+    act(() => store.getState().load(opened));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(transform()).toContain("translate(120px, -40px)");
+    expect(transform()).toContain("scale(1.5)");
+  });
+});

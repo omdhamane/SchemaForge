@@ -28,6 +28,8 @@ export interface EditorState {
   selection: Selection | null;
   /** Table holding the canvas's roving tab stop (ui-commands.md focus model). */
   focusedTableId: string | null;
+  /** Increments on every load() (new model, opened file) so the canvas can apply the viewport. */
+  loadId: number;
   dispatch(command: Command): ApplyResult;
   select(selection: Selection | null): void;
   setFocusedTable(tableId: string | null): void;
@@ -60,6 +62,7 @@ export function createEditorStore(options: EditorStoreOptions = {}): EditorStore
     issues: engine.validate(initial),
     selection: null,
     focusedTableId: null,
+    loadId: 0,
 
     dispatch(command) {
       const { model, revision } = get();
@@ -91,6 +94,7 @@ export function createEditorStore(options: EditorStoreOptions = {}): EditorStore
         issues: engine.validate(model),
         selection: null,
         focusedTableId: null,
+        loadId: get().loadId + 1,
       });
     },
 

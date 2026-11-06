@@ -22,8 +22,24 @@ export interface RelationshipRequest {
   returnFocus: HTMLElement | null;
 }
 
+export interface AlertRequest {
+  title: string;
+  message: string;
+}
+
 export interface UiState {
   confirm: ConfirmRequest | null;
+  /** Error alert, e.g. a file that cannot be opened (FR-084). */
+  alert: AlertRequest | null;
+  openAlert(alert: AlertRequest): void;
+  closeAlert(): void;
+  /** Pending "Discard unsaved changes?" question; resolved with the user's answer (FR-085). */
+  unsaved: { resolve(discard: boolean): void } | null;
+  askDiscard(): Promise<boolean>;
+  answerDiscard(discard: boolean): void;
+  /** Name of the open file, or null for a new, never-saved model. */
+  fileName: string | null;
+  setFileName(name: string | null): void;
   /** Open Create Relationship form, if any (T064). */
   relationship: RelationshipRequest | null;
   openRelationship(init: { childTableId?: string | null; parentTableId?: string | null }): void;
@@ -35,8 +51,23 @@ export interface UiState {
 export type UiStore = StoreApi<UiState>;
 
 export function createUiStore(): UiStore {
-  return createStore<UiState>()((set) => ({
+  return createStore<UiState>()((set, get) => ({
     confirm: null,
+    alert: null,
+    openAlert: (alert) => set({ alert }),
+    closeAlert: () => set({ alert: null }),
+    unsaved: null,
+    askDiscard: () =>
+      new Promise<boolean>((resolve) => {
+        get().unsaved?.resolve(false);
+        set({ unsaved: { resolve } });
+      }),
+    answerDiscard: (discard) => {
+      get().unsaved?.resolve(discard);
+      set({ unsaved: null });
+    },
+    fileName: null,
+    setFileName: (fileName) => set({ fileName }),
     relationship: null,
     openRelationship: (init) =>
       set({

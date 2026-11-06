@@ -10,12 +10,12 @@ describe("trimAscii", () => {
   });
 
   it.each([
-    ["U+FEFF (BOM)", "﻿"],
+    ["U+FEFF (BOM)", "\uFEFF"],
     ["U+0085 (NEL)", "\u0085"],
     ["U+001C", "\u001C"],
     ["U+001F", "\u001F"],
-    ["U+00A0 (no-break space)", " "],
-    ["U+2003 (em space)", " "],
+    ["U+00A0 (no-break space)", "\u00A0"],
+    ["U+2003 (em space)", "\u2003"],
     ["U+000B (vertical tab)", "\u000B"],
     ["U+000C (form feed)", "\u000C"],
   ])("keeps %s, which String.prototype.trim and Python str.strip disagree on", (_label, ch) => {
@@ -33,8 +33,8 @@ describe("isBlankAscii", () => {
   it("is true only for empty or ASCII-whitespace-only text", () => {
     expect(isBlankAscii("")).toBe(true);
     expect(isBlankAscii(" \t\r\n")).toBe(true);
-    expect(isBlankAscii("﻿")).toBe(false);
-    expect(isBlankAscii(" ")).toBe(false);
+    expect(isBlankAscii("\uFEFF")).toBe(false);
+    expect(isBlankAscii("\u00A0")).toBe(false);
     expect(isBlankAscii(" a ")).toBe(false);
   });
 });
