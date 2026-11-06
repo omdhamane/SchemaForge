@@ -204,6 +204,15 @@ build on `127.0.0.1:8080`; one command stops it.
 
 ---
 
+### Phase 3 review follow-up (port hijack on Windows)
+
+- [ ] T021a [US1] Detect when another program answers on the editor's port. **Found on the primary Windows machine**: an EnterpriseDB web service ("Server is up and running", link to enterprisedb.com) already listens on port 8080. Docker Desktop still bound `127.0.0.1:8080` without an error, `docker compose up --wait` reported the container healthy (its health check runs inside the container), but connections to `http://127.0.0.1:8080` reached the EDB service, so 57 of 58 container e2e tests failed waiting for the editor. The spec's edge case "port already in use: the start command fails" assumed Docker would refuse the bind; on Windows it does not always. Do:
+  1. `/health/live` returns a stable identifying body (e.g. `{"status":"ok","service":"schemaforge-web"}`); assert it in health.spec.ts.
+  2. Add a Playwright `globalSetup` to apps/web/playwright.container.config.ts that requests `/health/live` once and aborts the run within 10 s with: "Port <port> on 127.0.0.1 is answered by another program, not SchemaForge. Set SF_WEB_PORT in .env (see infra/compose/README.md)."
+  3. Have `infra/compose/verify-stack.mjs` (T025) make the same check first.
+  4. Add a troubleshooting entry to infra/compose/README.md: how to find the program (`netstat -ano | findstr :8080`, then `tasklist /FI "PID eq <pid>"`) and how to choose another port with `SF_WEB_PORT`.
+  5. Update the spec's "Port already in use" edge case to describe this Windows behaviour.
+
 ## Phase 4: User Story 2 - Served with the production security policy (Priority: P1)
 
 **Goal**: every response carries the policy and security headers from the single source, the
