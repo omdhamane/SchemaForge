@@ -1,6 +1,18 @@
 <!--
 Sync Impact Report
 ==================
+Version change: 1.0.0 → 1.0.1 (PATCH, 2026-11-06)
+- Removed the Article X temporary Docker amendment. Its own expiry condition is met: Docker Desktop
+  4.98 (Engine 29.9.2, Compose v5.6.1) is installed on the primary development machine.
+  Item X.7 ("runs in the local Docker Compose environment") now applies to every feature without
+  exception. Features verified natively under the amendment (001-visual-schema-editor) keep their
+  tracked "Compose verification pending" item until they run in Compose; it MUST be cleared before
+  the MVP 1 release, as the amendment required.
+- Rationale for PATCH: no principle is added, removed, or redefined; a time-limited clause expired.
+- ADR: docs/adr/0004-retire-docker-amendment.md.
+
+Previous change
+---------------
 Version change: template (unversioned) → 1.0.0
 Source: docs/governance/constitution-draft.md (Draft v0.1), adopted in full.
 
@@ -31,7 +43,7 @@ Editorial changes (no semantic change):
 
 Follow-up TODOs:
 - docs/governance/constitution-draft.md deleted after verification.
-- Track expiry of the Article X temporary Docker amendment.
+- Track expiry of the Article X temporary Docker amendment. (Done in 1.0.1.)
 -->
 
 # SchemaForge Constitution
@@ -162,12 +174,6 @@ A task or feature is done only when:
 6. Documentation is updated.
 7. It runs in the local Docker Compose environment.
 
-> **Temporary amendment (Phase 0–early Phase 1):** Docker is not yet available on the primary
-> development machine. Until it is, item 7 is satisfied by running natively, and each affected
-> feature carries a tracked **"Compose verification pending"** item. This amendment expires when
-> Docker (or an approved alternative) is installed; all pending items MUST then be cleared
-> before MVP 1 release.
-
 ## Governance
 
 - This constitution supersedes conflicting practices, plans, or agent instructions.
@@ -178,4 +184,4 @@ A task or feature is done only when:
 - `/speckit-analyze` and code review MUST check compliance with this constitution.
 - Project owner: Om Dhamane.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-05 | **Last Amended**: 2026-11-05
+**Version**: 1.0.1 | **Ratified**: 2026-11-05 | **Last Amended**: 2026-11-06
