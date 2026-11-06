@@ -1,6 +1,7 @@
 /** Shared helpers for model commands: immutable table updates and name rules. */
 import type { CommandOutcome } from "./core";
 import type { Model, Table } from "../model";
+import { isBlankAscii } from "../text";
 
 export const ok = (model: Model): CommandOutcome => ({ ok: true, model });
 export const reject = (reason: string): CommandOutcome => ({ ok: false, reason });
@@ -12,7 +13,7 @@ export const sameName = (a: string, b: string): boolean => lower(a) === lower(b)
 /** Optional constraint/index names: blank means "use the derived name" (null). */
 export function normalizeOptionalName(name: string | null | undefined): string | null {
   if (name === null || name === undefined) return null;
-  return name.trim() === "" ? null : name;
+  return isBlankAscii(name) ? null : name;
 }
 
 /** Returns a model with one table replaced, or undefined if the table does not exist. */

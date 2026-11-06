@@ -5,6 +5,7 @@
 import reservedKeywords from "contracts/naming/postgresql-17-reserved-keywords.json";
 import type { Model } from "../../model";
 import { MAX_IDENTIFIER_BYTES, utf8ByteLength } from "../../naming";
+import { isBlankAscii } from "../../text";
 import type { Rule, RuleHit, TargetKind } from "../engine";
 
 const RESERVED: ReadonlySet<string> = new Set(reservedKeywords);
@@ -72,7 +73,7 @@ function namedElements(model: Model): NamedElement[] {
   return out;
 }
 
-const isBlank = (name: string) => name.trim() === "";
+const isBlank = (name: string) => isBlankAscii(name);
 const isTooLong = (name: string) => utf8ByteLength(name) > MAX_IDENTIFIER_BYTES;
 const hit = (e: NamedElement, message: string): RuleHit => ({
   targetKind: e.targetKind,

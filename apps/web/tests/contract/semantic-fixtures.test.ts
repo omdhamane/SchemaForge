@@ -40,7 +40,6 @@ describe("valid fixtures produce zero issues", () => {
 
 describe("semantic fixtures produce exactly the expected issues", () => {
   const names = fixtures("semantic");
-  it.skipIf(names.length > 0)("no semantic fixtures yet (added by T039, T057)", () => {});
 
   it.each(names)("semantic/%s", (name) => {
     const model = readJson<Model>(join(FIXTURES_DIR, "semantic", name));
@@ -68,10 +67,8 @@ describe("rule coverage", () => {
     expect(catalogCodes.length).toBeGreaterThan(20);
   });
 
-  // Expected to fail until US1 (T039) and US2 (T057) add a fixture for every code. Written with
-  // `it.fails` so the suite stays green meanwhile (Constitution V.7); once every code is covered
-  // this turns red, and it must be changed to a plain `it` (planned with T057).
-  it.fails("every code in contracts/validation-rules.md has ≥ 1 semantic fixture", () => {
+  // Every rule code in the catalog must have at least one semantic fixture (Constitution V.4).
+  it("every code in contracts/validation-rules.md has ≥ 1 semantic fixture", () => {
     const missing = catalogCodes.filter((code) => !coveredCodes.has(code));
     expect(missing).toEqual([]);
   });

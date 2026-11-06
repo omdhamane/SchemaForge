@@ -3,13 +3,15 @@
  * T066 adds the relationship editor.
  */
 import { useEditor } from "@/app/store";
-import { findTable } from "@/domain/model";
+import { findForeignKey, findTable } from "@/domain/model";
+import { ForeignKeyProperties } from "./ForeignKeyProperties";
 import { TableProperties } from "./TableProperties";
 
 export function PropertiesPanel() {
   const selection = useEditor((s) => s.selection);
   const model = useEditor((s) => s.model);
   const table = selection?.kind === "table" ? findTable(model, selection.id) : undefined;
+  const fk = selection?.kind === "foreignKey" ? findForeignKey(model, selection.id) : undefined;
 
   return (
     <aside
@@ -26,6 +28,13 @@ export function PropertiesPanel() {
       </h2>
       {table ? (
         <TableProperties key={table.id} table={table} />
+      ) : fk ? (
+        <section aria-labelledby="fk-heading" className="flex flex-col gap-2">
+          <h3 id="fk-heading" className="text-sm font-semibold text-ink">
+            Relationship
+          </h3>
+          <ForeignKeyProperties fk={fk} />
+        </section>
       ) : (
         <p className="text-sm text-muted-foreground">
           Select a table on the canvas to edit its properties.

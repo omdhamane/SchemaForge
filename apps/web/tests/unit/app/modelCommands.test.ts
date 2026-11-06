@@ -251,3 +251,81 @@ describe("UI store and focus helpers", () => {
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, "table_1".length]);
   });
 });
+
+describe("relationship commands (T067)", () => {
+  /** customer(id PK) and orders(id, customer_id) with orders.customer_id → customer.id. */
+  async function withRelationship() {
+    const customer = seed("customer", ["id"]);
+    s().dispatch(setPrimaryKey(customer, [table().columns[0]!.id]));
+    const orders = seed("orders", ["id", "customer_id"]);
+    const { createForeignKey } = await import("@/domain/commands/fkCommands");
+    const customerId = s().model.schema.tables[0]!.columns[0]!.id;
+    s().dispatch(
+      createForeignKey({
+        childTableId: orders,
+        childColumnIds: [table().columns[1]!.id],
+        parentTableId: customer,
+        parentColumnIds: [customerId],
+      }),
+    );
+    return { customer, orders, fkId: s().model.schema.foreignKeys[0]!.id };
+  }
+
+  it("fk.create opens the relationship form with the selected table as child", () => {
+    const id = seed("orders", ["id"]);
+    s().select({ kind: "table", id });
+    expect(registry.run("fk.create")).toBe(true);
+    expect(ui.getState().relationship).toMatchObject({ childTableId: id, parentTableId: null });
+    ui.getState().closeRelationship();
+    expect(ui.getState().relationship).toBeNull();
+  });
+
+  it("fk.create works with no table selected (child chosen in the form)", () => {
+    expect(registry.run("fk.create")).toBe(true);
+    expect(ui.getState().relationship?.childTableId).toBeNull();
+  });
+
+  it("fk.delete deletes the relationship focused in Properties", async () => {
+    const { fkId } = await withRelationship();
+    document.body.innerHTML = `<div data-fk-id="${fkId}"><button id="b">x</button></div>`;
+    (document.getElementById("b") as HTMLElement).focus();
+    expect(registry.run("fk.delete")).toBe(true);
+    expect(s().model.schema.foreignKeys).toEqual([]);
+  });
+
+  it("fk.delete deletes the selected edge only while the canvas has focus, and clears the selection", async () => {
+    const { fkId } = await withRelationship();
+    s().select({ kind: "foreignKey", id: fkId });
+    document.body.innerHTML = `<input id="outside" /><main data-region="canvas"><div id="c" tabindex="0"></div></main>`;
+    (document.getElementById("outside") as HTMLElement).focus();
+    expect(registry.run("fk.delete")).toBe(false);
+    (document.getElementById("c") as HTMLElement).focus();
+    expect(registry.run("fk.delete")).toBe(true);
+    expect(s().model.schema.foreignKeys).toEqual([]);
+    expect(s().selection).toBeNull();
+  });
+
+  it("fk.edit focuses the relationship's On delete field", async () => {
+    const { fkId } = await withRelationship();
+    expect(registry.run("fk.edit")).toBe(false);
+    s().select({ kind: "foreignKey", id: fkId });
+    document.body.innerHTML = `<select id="fk-on-delete-${fkId}"></select>`;
+    expect(registry.run("fk.edit")).toBe(true);
+    expect(document.activeElement?.id).toBe(`fk-on-delete-${fkId}`);
+  });
+
+  it("Delete prefers the selected relationship over the focused table", async () => {
+    const { fkId, orders } = await withRelationship();
+    s().select({ kind: "foreignKey", id: fkId });
+    document.body.innerHTML = `<main data-region="canvas"><div data-table-id="${orders}" tabindex="0"></div></main>`;
+    (document.querySelector("[data-table-id]") as HTMLElement).focus();
+    const { createShortcutDispatcher } = await import("@/app/shortcuts");
+    const { createSettingsStore } = await import("@/app/settings");
+    const dispatcher = createShortcutDispatcher({ registry, settings: createSettingsStore() });
+    const event = new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true });
+    Object.defineProperty(event, "target", { value: document.activeElement });
+    expect(dispatcher.handleKeyDown(event)).toBe(true);
+    expect(s().model.schema.foreignKeys).toEqual([]);
+    expect(s().model.schema.tables.map((t) => t.name)).toEqual(["customer", "orders"]);
+  });
+});

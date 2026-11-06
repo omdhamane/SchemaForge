@@ -12,6 +12,7 @@ import {
   deleteColumnImpact,
   moveColumn,
 } from "@/domain/commands/columnCommands";
+import { deleteForeignKey } from "@/domain/commands/fkCommands";
 import { deleteIndex, deleteUniqueConstraint } from "@/domain/commands/keyCommands";
 import {
   createTable,
@@ -19,7 +20,7 @@ import {
   deleteTableImpact,
   renameTable,
 } from "@/domain/commands/tableCommands";
-import { findTable, type Model } from "@/domain/model";
+import { findForeignKey, findTable, type Model } from "@/domain/model";
 import { deriveNames, displayName } from "@/domain/naming";
 
 export interface ModelActions {
@@ -148,6 +149,18 @@ function focusedElementId(attribute: string): string | null {
   return element?.getAttribute(attribute) ?? null;
 }
 
+/** Foreign key targeted by fk.edit/fk.delete: focused in Properties, else selected on the canvas. */
+function targetForeignKeyId(editor: EditorStore): string | null {
+  const { selection, model } = editor.getState();
+  const focused = focusedElementId("data-fk-id");
+  if (focused && findForeignKey(model, focused)) return focused;
+  if (selection?.kind === "foreignKey" && findForeignKey(model, selection.id)) {
+    const inCanvas = document.activeElement?.closest('[data-region="canvas"]') !== null;
+    return inCanvas ? selection.id : null;
+  }
+  return null;
+}
+
 export function registerModelCommands(
   registry: CommandRegistry,
   editor: EditorStore,
@@ -178,6 +191,38 @@ export function registerModelCommands(
         editor.getState().select({ kind: "table", id: tableId });
         void focusLater(domIds.tableName);
       }),
+    }),
+    registry.register({
+      id: "fk.create",
+      title: "Create relationship",
+      shortcuts: ["R"],
+      scope: "global",
+      run: () => ui.getState().openRelationship({ childTableId: targetTableId(editor) }),
+    }),
+    registry.register({
+      id: "fk.edit",
+      title: "Edit relationship",
+      shortcuts: [],
+      scope: "global",
+      isEnabled: () =>
+        targetForeignKeyId(editor) !== null || editor.getState().selection?.kind === "foreignKey",
+      run: () => {
+        const id = targetForeignKeyId(editor) ?? editor.getState().selection?.id;
+        if (id) void focusLater(`fk-on-delete-${id}`);
+      },
+    }),
+    registry.register({
+      id: "fk.delete",
+      title: "Delete relationship",
+      shortcuts: ["Delete"],
+      scope: "global",
+      isEnabled: () => targetForeignKeyId(editor) !== null,
+      run: () => {
+        const id = targetForeignKeyId(editor);
+        if (!id) return;
+        editor.getState().dispatch(deleteForeignKey(id));
+        if (editor.getState().selection?.id === id) editor.getState().select(null);
+      },
     }),
     registry.register({
       id: "column.delete",

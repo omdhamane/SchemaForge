@@ -15,8 +15,19 @@ export interface ConfirmRequest {
   returnFocus: HTMLElement | null;
 }
 
+export interface RelationshipRequest {
+  childTableId: string | null;
+  parentTableId: string | null;
+  /** Element to focus when the form closes (falls back to the canvas tab stop). */
+  returnFocus: HTMLElement | null;
+}
+
 export interface UiState {
   confirm: ConfirmRequest | null;
+  /** Open Create Relationship form, if any (T064). */
+  relationship: RelationshipRequest | null;
+  openRelationship(init: { childTableId?: string | null; parentTableId?: string | null }): void;
+  closeRelationship(): void;
   openConfirm(request: Omit<ConfirmRequest, "returnFocus">): void;
   closeConfirm(): void;
 }
@@ -26,6 +37,17 @@ export type UiStore = StoreApi<UiState>;
 export function createUiStore(): UiStore {
   return createStore<UiState>()((set) => ({
     confirm: null,
+    relationship: null,
+    openRelationship: (init) =>
+      set({
+        relationship: {
+          childTableId: init.childTableId ?? null,
+          parentTableId: init.parentTableId ?? null,
+          returnFocus:
+            document.activeElement instanceof HTMLElement ? document.activeElement : null,
+        },
+      }),
+    closeRelationship: () => set({ relationship: null }),
     openConfirm: (request) =>
       set({
         confirm: {

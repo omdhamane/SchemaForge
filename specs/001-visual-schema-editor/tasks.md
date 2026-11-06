@@ -226,11 +226,11 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ### Phase 3 review follow-ups (do first)
 
-- [ ] T054a [US1] Replace every `String.prototype.trim()` in apps/web/src/domain (helpers.ts, defaults.ts, validation/rules/names.ts) with a shared `trimAscii()` in apps/web/src/domain/text.ts that strips only space, `\t`, `\n`, `\r`, per the "Trimming" rule in contracts/validation-rules.md (JS `trim()` and Python `strip()` disagree on U+FEFF, U+001C–U+001F, U+0085). Add unit tests, the semantic fixtures `v002-name-only-bom.json` (a name of U+FEFF is not blank, so it gets SF-V004 and not SF-V002) and `v040-default-with-nel.json` (U+0085 + `NULL` gets SF-V040), and an ESLint `no-restricted-properties` rule banning `.trim` in `apps/web/src/domain/**`
+- [X] T054a [US1] Replace every `String.prototype.trim()` in apps/web/src/domain (helpers.ts, defaults.ts, validation/rules/names.ts) with a shared `trimAscii()` in apps/web/src/domain/text.ts that strips only space, `\t`, `\n`, `\r`, per the "Trimming" rule in contracts/validation-rules.md (JS `trim()` and Python `strip()` disagree on U+FEFF, U+001C–U+001F, U+0085). Add unit tests, the semantic fixtures `v002-name-only-bom.json` (a name of U+FEFF is not blank, so it gets SF-V004 and not SF-V002) and `v040-default-with-nel.json` (U+0085 + `NULL` gets SF-V040), and an ESLint `no-restricted-properties` rule banning `.trim` in `apps/web/src/domain/**`
 
 ### Tests for User Story 2 (write first, must fail)
 
-- [ ] T055 [P] [US2] Write apps/web/tests/unit/domain/cardinality.test.ts:
+- [X] T055 [P] [US2] Write apps/web/tests/unit/domain/cardinality.test.ts:
   - `ONE_TO_ONE` iff the child FK column **set** equals the child's PK, a UQ, or a unique index column set (order-insensitive)
   - otherwise `ONE_TO_MANY`
   - parent `OPTIONAL` iff any child column is nullable, otherwise `MANDATORY`
@@ -238,13 +238,13 @@ cites the requirement IDs it satisfies (Constitution I.2).
   - self-reference
   - junction table → two 1:N
   - (FR-051–FR-054, VIII.4)
-- [ ] T056 [P] [US2] Write apps/web/tests/unit/domain/fkCommands.test.ts:
+- [X] T056 [P] [US2] Write apps/web/tests/unit/domain/fkCommands.test.ts:
   - `createForeignKey` is **blocked** with a reason when column counts differ (V060), when parent columns do not form the column set of a PK, UQ, or unique index (V061), or when paired base types differ (V062, `numeric` ≡ `decimal`)
   - pairing follows the user's order
   - the default action is `NO ACTION`
   - edit/delete work
   - renaming a referenced table or column leaves the FK unchanged (FR-040–FR-045)
-- [ ] T057 [P] [US2] Create semantic fixtures with `.expected.json` in fx/semantic/:
+- [X] T057 [P] [US2] Create semantic fixtures with `.expected.json` in fx/semantic/:
   - `v060-count-mismatch.json`
   - `v061-target-not-key.json`
   - `v062-type-mismatch-after-change.json`
@@ -253,7 +253,7 @@ cites the requirement IDs it satisfies (Constitution I.2).
   - `v090-dangling-reference.json`
   - `v090-column-of-wrong-table.json`
   - `v091-duplicate-id.json`
-- [ ] T058 [P] [US2] Create valid fixtures in fx/valid/:
+- [X] T058 [P] [US2] Create valid fixtures in fx/valid/:
   - `composite-fk.json`
   - `self-reference.json`
   - `junction-table.json`
@@ -261,24 +261,24 @@ cites the requirement IDs it satisfies (Constitution I.2).
   - `fk-set-order-differs.json` (parent column order differs from the key's order)
   - `all-fk-actions.json` (all five actions)
   - `all-data-types.json` (all 20 types)
-- [ ] T059 [P] [US2] Write the e2e spec apps/web/tests/e2e/us2-relationships.spec.ts covering US-2 acceptance scenarios 1–7, using both the relationship form (`R`) and handle-to-handle drag, plus `expectNoA11yViolations`
+- [X] T059 [P] [US2] Write the e2e spec apps/web/tests/e2e/us2-relationships.spec.ts covering US-2 acceptance scenarios 1–7, using both the relationship form (`R`) and handle-to-handle drag, plus `expectNoA11yViolations`
 
 ### Implementation for User Story 2
 
-- [ ] T060 [US2] Implement `deriveCardinality(model, fk) → { cardinality: "ONE_TO_ONE" | "ONE_TO_MANY", parentOptionality: "OPTIONAL" | "MANDATORY" }` as a pure function (nothing is stored) in apps/web/src/domain/cardinality.ts (FR-051–FR-053)
-- [ ] T061 [US2] Implement `createForeignKey` (pre-checks V060/V061/V062 and blocks with a reason), `updateForeignKey`, and `deleteForeignKey` in apps/web/src/domain/commands/fkCommands.ts (FR-040–FR-045)
-- [ ] T062 [US2] Implement the FK and integrity rules SF-V060–V064 and SF-V090–V091 in apps/web/src/domain/validation/rules/foreignKeys.ts and apps/web/src/domain/validation/rules/integrity.ts (FR-041, FR-046, FR-004, FR-045)
-- [ ] T063 [US2] Implement `RelationshipEdge`:
+- [X] T060 [US2] Implement `deriveCardinality(model, fk) → { cardinality: "ONE_TO_ONE" | "ONE_TO_MANY", parentOptionality: "OPTIONAL" | "MANDATORY" }` as a pure function (nothing is stored) in apps/web/src/domain/cardinality.ts (FR-051–FR-053)
+- [X] T061 [US2] Implement `createForeignKey` (pre-checks V060/V061/V062 and blocks with a reason), `updateForeignKey`, and `deleteForeignKey` in apps/web/src/domain/commands/fkCommands.ts (FR-040–FR-045)
+- [X] T062 [US2] Implement the FK and integrity rules SF-V060–V064 and SF-V090–V091 in apps/web/src/domain/validation/rules/foreignKeys.ts and apps/web/src/domain/validation/rules/integrity.ts (FR-041, FR-046, FR-004, FR-045)
+- [X] T063 [US2] Implement `RelationshipEdge`:
   - crow's-foot markers for 1:1 / 1:N
   - optional/mandatory parent end
   - a loop path for self-references
   - offset parallel edges for multiple FKs between the same tables
   - an accessible label "order.customer_id references customer.id, one-to-many, mandatory"
   - in apps/web/src/components/canvas/RelationshipEdge.tsx (FR-050, FR-052, Edge Cases)
-- [ ] T064 [US2] Implement the Create Relationship form (child columns → parent table → parent key [PK/UQ/unique index] → per-column pairing → ON DELETE/ON UPDATE), showing the blocking reason inline. No N:M option exists; helper text points to junction tables. File: apps/web/src/components/dialogs/CreateRelationshipDialog.tsx (FR-040–FR-043, FR-054)
-- [ ] T065 [US2] Implement handle-to-handle drag-connect on `TableNode`. It opens the Create Relationship form prefilled, so drag is only a shortcut to the same form. Files: apps/web/src/components/canvas/TableNode.tsx and apps/web/src/components/canvas/SchemaCanvas.tsx (FR-040, VIII.2)
-- [ ] T066 [US2] Implement the Properties "Relationships" list per table and the FK properties editor (actions, name with derived placeholder, delete) in apps/web/src/components/properties/RelationshipsSection.tsx and apps/web/src/components/properties/ForeignKeyProperties.tsx (FR-043, FR-044)
-- [ ] T067 [US2] Register `fk.create` (`R`), `fk.edit` and `fk.delete` (`Delete` on the selected edge), and wire the Modeling Tools "Relationship" button, in apps/web/src/app/registerModelCommands.ts
+- [X] T064 [US2] Implement the Create Relationship form (child columns → parent table → parent key [PK/UQ/unique index] → per-column pairing → ON DELETE/ON UPDATE), showing the blocking reason inline. No N:M option exists; helper text points to junction tables. File: apps/web/src/components/dialogs/CreateRelationshipDialog.tsx (FR-040–FR-043, FR-054)
+- [X] T065 [US2] Implement handle-to-handle drag-connect on `TableNode`. It opens the Create Relationship form prefilled, so drag is only a shortcut to the same form. Files: apps/web/src/components/canvas/TableNode.tsx and apps/web/src/components/canvas/SchemaCanvas.tsx (FR-040, VIII.2)
+- [X] T066 [US2] Implement the Properties "Relationships" list per table and the FK properties editor (actions, name with derived placeholder, delete) in apps/web/src/components/properties/RelationshipsSection.tsx and apps/web/src/components/properties/ForeignKeyProperties.tsx (FR-043, FR-044)
+- [X] T067 [US2] Register `fk.create` (`R`), `fk.edit` and `fk.delete` (`Delete` on the selected edge), and wire the Modeling Tools "Relationship" button, in apps/web/src/app/registerModelCommands.ts
 
 **Checkpoint**: US1 + US2 pass independently; SC-006 cardinality unit tests are green.
 

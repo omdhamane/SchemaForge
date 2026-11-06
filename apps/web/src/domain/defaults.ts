@@ -6,6 +6,7 @@
  * cannot cause catastrophic backtracking.
  */
 import { isDateTimeType, type DataType } from "./dataTypes";
+import { trimAscii } from "./text";
 
 export type DefaultClassification =
   | { kind: "ok" }
@@ -50,7 +51,7 @@ const STRING_TYPES: ReadonlySet<DataType> = new Set([
 ]);
 
 function formOf(text: string): Form | null {
-  const value = text.trim();
+  const value = trimAscii(text);
   const lower = value.toLowerCase();
   if (INTEGER.test(value)) return "integer";
   if (DECIMAL.test(value)) return "decimal";

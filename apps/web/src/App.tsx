@@ -10,6 +10,7 @@ import { createShortcutDispatcher } from "@/app/shortcuts";
 import { editorStore } from "@/app/store";
 import { uiStore } from "@/app/ui";
 import { ConfirmDeleteDialog } from "@/components/dialogs/ConfirmDeleteDialog";
+import { CreateRelationshipDialog } from "@/components/dialogs/CreateRelationshipDialog";
 import { AppShell } from "@/components/shell/AppShell";
 
 // Registered once at module load, before the first render, so controls know which commands exist.
@@ -31,6 +32,7 @@ export function App() {
     <>
       <AppShell />
       <ConfirmDeleteDialog />
+      <CreateRelationshipDialog />
     </>
   );
 }

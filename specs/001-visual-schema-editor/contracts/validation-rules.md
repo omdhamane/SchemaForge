@@ -80,7 +80,7 @@ Anything else (casts `::`, operators, other functions, unquoted words) → V040.
 | Code | Sev | Target | Rule | Spec |
 |---|---|---|---|---|
 | SF-V090 | error | any | Reference to a non-existent ID, or a column ID of the wrong table | FR-045 |
-| SF-V091 | error | any | Duplicate ID in the model | FR-004 |
+| SF-V091 | error | any | Duplicate ID in the model — reported once per duplicated ID (`targetId` is that ID) | FR-004 |
 
 V090/V091 cannot arise through editor commands; they protect against hand-edited or third-party
 files. When V090 is raised on an element, other rules on that element are skipped.

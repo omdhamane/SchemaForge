@@ -156,3 +156,36 @@ describe("SchemaCanvas", () => {
     expect(after.revision).toBe(before.revision);
   });
 });
+
+describe("keeping the focused table visible (US-1 #1, WCAG 2.4.11)", () => {
+  it("pans, without zooming, to bring a newly focused off-screen table into view", async () => {
+    const model = twoTables();
+    const far = deepFreeze({
+      ...model,
+      layout: { ...model.layout, tables: { ...model.layout.tables, [T2]: { x: 4000, y: 3000 } } },
+    });
+    const store = renderCanvas(far);
+    const viewport = () =>
+      document.querySelector<HTMLElement>(".react-flow__viewport")?.style.transform ?? "";
+    const before = viewport();
+    act(() => store.getState().setFocusedTable(T2));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(viewport()).not.toBe(before);
+    expect(viewport()).toMatch(/translate\(-\d/);
+    expect(viewport()).toContain("scale(1)");
+  });
+});
+
+describe("relationship edges (T063)", () => {
+  it("label the edge with its readable description, never raw IDs", () => {
+    renderCanvas(twoTables());
+    const edge = document.querySelector(".react-flow__edge");
+    expect(edge?.getAttribute("aria-label")).toBe(
+      "order.customer_id references customer.id, one-to-many, mandatory",
+    );
+    expect(edge?.getAttribute("aria-label")).not.toMatch(/tbl_/);
+    expect(edge?.querySelector("[data-relationship]")?.getAttribute("data-cardinality")).toBe(
+      "ONE_TO_MANY",
+    );
+  });
+});

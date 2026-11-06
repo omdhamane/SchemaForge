@@ -5,7 +5,7 @@
  * equivalents for screen readers; color is never the only cue. T065 adds connection handles.
  */
 import { memo } from "react";
-import type { NodeProps } from "@xyflow/react";
+import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { KeyRound } from "lucide-react";
 import type { TableFlowNode } from "@/app/canvasSelectors";
 import { formatDataType } from "@/domain/dataTypes";
@@ -26,12 +26,26 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
       data-region-focus={tabStop ? "" : undefined}
       data-table-id={table.id}
       className={[
-        "w-64 overflow-hidden rounded-md border bg-surface text-ink shadow-sm",
+        "w-64 rounded-md border bg-surface text-ink shadow-sm",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
         selected ? "border-2 border-focus-ring" : "border-sf-input-border",
       ].join(" ")}
     >
-      <div className="truncate bg-header px-3 py-2 text-sm font-semibold text-header-foreground">
+      <Handle
+        type="target"
+        position={Position.Left}
+        data-handle="target"
+        aria-hidden="true"
+        className="size-3! border-2! border-sf-white! bg-sf-navy!"
+      />
+      <Handle
+        type="source"
+        position={Position.Right}
+        data-handle="source"
+        aria-hidden="true"
+        className="size-3! border-2! border-sf-white! bg-sf-navy!"
+      />
+      <div className="truncate rounded-t-md bg-header px-3 py-2 text-sm font-semibold text-header-foreground">
         {name}
       </div>
       {table.columns.length === 0 ? (

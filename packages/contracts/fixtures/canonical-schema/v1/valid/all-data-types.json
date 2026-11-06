@@ -1,0 +1,268 @@
+{
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JC8Q4Z6N7Y5V3K2M1H0G90AN": {
+        "x": 96,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A0",
+            "identity": false,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "smallint",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A1",
+            "identity": false,
+            "length": null,
+            "name": "col_smallint",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "integer",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A2",
+            "identity": false,
+            "length": null,
+            "name": "col_integer",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A3",
+            "identity": false,
+            "length": null,
+            "name": "col_bigint",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "numeric",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A4",
+            "identity": false,
+            "length": null,
+            "name": "col_numeric",
+            "nullable": true,
+            "precision": 10,
+            "scale": 2
+          },
+          {
+            "dataType": "decimal",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A5",
+            "identity": false,
+            "length": null,
+            "name": "col_decimal",
+            "nullable": true,
+            "precision": 8,
+            "scale": 3
+          },
+          {
+            "dataType": "real",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A6",
+            "identity": false,
+            "length": null,
+            "name": "col_real",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "double precision",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A7",
+            "identity": false,
+            "length": null,
+            "name": "col_double_precision",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "boolean",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A8",
+            "identity": false,
+            "length": null,
+            "name": "col_boolean",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "char",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A9",
+            "identity": false,
+            "length": 1,
+            "name": "col_char",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "varchar",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90AA",
+            "identity": false,
+            "length": 255,
+            "name": "col_varchar",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90AB",
+            "identity": false,
+            "length": null,
+            "name": "col_text",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "date",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90AC",
+            "identity": false,
+            "length": null,
+            "name": "col_date",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "time",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90AD",
+            "identity": false,
+            "length": null,
+            "name": "col_time",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "timestamp",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90AE",
+            "identity": false,
+            "length": null,
+            "name": "col_timestamp",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "timestamptz",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90AF",
+            "identity": false,
+            "length": null,
+            "name": "col_timestamptz",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "interval",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90AG",
+            "identity": false,
+            "length": null,
+            "name": "col_interval",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "uuid",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90AH",
+            "identity": false,
+            "length": null,
+            "name": "col_uuid",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "json",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90AJ",
+            "identity": false,
+            "length": null,
+            "name": "col_json",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "jsonb",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90AK",
+            "identity": false,
+            "length": null,
+            "name": "col_jsonb",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "bytea",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90AM",
+            "identity": false,
+            "length": null,
+            "name": "col_bytea",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JC8Q4Z6N7Y5V3K2M1H0G90AN",
+        "indexes": [],
+        "name": "every_type",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JC8Q4Z6N7Y5V3K2M1H0G90A0"
+          ],
+          "id": "pk_01JC8Q4Z6N7Y5V3K2M1H0G90AP",
+          "name": null
+        },
+        "uniqueConstraints": []
+      }
+    ]
+  }
+}

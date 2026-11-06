@@ -78,6 +78,21 @@ export default tseslint.config(
     },
   },
   {
+    // Shared rules must trim like the Python engine: ASCII whitespace only (validation-rules.md).
+    files: ["apps/web/src/domain/**/*.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        {
+          property: "trim",
+          message: "Use trimAscii() from src/domain/text.ts (contract: ASCII-only trimming).",
+        },
+        { property: "trimStart", message: "Use trimAscii() from src/domain/text.ts." },
+        { property: "trimEnd", message: "Use trimAscii() from src/domain/text.ts." },
+      ],
+    },
+  },
+  {
     files: ["apps/web/tests/**/*.{ts,tsx}"],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },

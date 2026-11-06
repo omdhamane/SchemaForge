@@ -11,6 +11,7 @@ import type { Table } from "@/domain/model";
 import { ColumnEditor } from "./ColumnEditor";
 import { IndexesSection } from "./IndexesSection";
 import { KeysSection } from "./KeysSection";
+import { RelationshipsSection } from "./RelationshipsSection";
 import { IntegerField, SectionHeading, TextField } from "./fields";
 
 const buttonClass = [
@@ -81,6 +82,7 @@ export function TableProperties({ table }: { table: Table }) {
 
       <KeysSection table={table} />
       <IndexesSection table={table} />
+      <RelationshipsSection table={table} />
     </div>
   );
 }

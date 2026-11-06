@@ -5,7 +5,13 @@
  */
 import type { Edge, Node } from "@xyflow/react";
 import type { Selection } from "./store";
-import type { Model, Table } from "@/domain/model";
+import {
+  deriveCardinality,
+  relationshipLabel,
+  type Cardinality,
+  type Optionality,
+} from "@/domain/cardinality";
+import type { ForeignKey, Model, Table } from "@/domain/model";
 
 export interface TableNodeData extends Record<string, unknown> {
   table: Table;
@@ -88,15 +94,56 @@ export function selectNodes(
   return nodes;
 }
 
-let lastEdges: { model: Model; edges: Edge[] } | null = null;
+export interface RelationshipEdgeData extends Record<string, unknown> {
+  fk: ForeignKey;
+  /** Accessible description, e.g. "orders.customer_id references customer.id, one-to-many, optional". */
+  label: string;
+  cardinality: Cardinality | null;
+  parentOptionality: Optionality | null;
+  /** Position among edges between the same two tables (for offsetting parallel edges). */
+  parallelIndex: number;
+  parallelCount: number;
+  selected: boolean;
+}
 
-export function selectEdges(model: Model): Edge[] {
-  if (lastEdges?.model === model) return lastEdges.edges;
-  const edges = model.schema.foreignKeys.map((fk): Edge => ({
-    id: fk.id,
-    source: fk.childTableId,
-    target: fk.parentTableId,
-  }));
-  lastEdges = { model, edges };
+export type RelationshipFlowEdge = Edge<RelationshipEdgeData, "relationship">;
+
+let lastEdges: { model: Model; selection: Selection | null; edges: RelationshipFlowEdge[] } | null =
+  null;
+
+/** One edge per foreign key, child → parent, with its derived cardinality (FR-050–FR-053). */
+export function selectEdges(
+  model: Model,
+  selection: Selection | null = null,
+): RelationshipFlowEdge[] {
+  if (lastEdges?.model === model && lastEdges.selection === selection) return lastEdges.edges;
+  const pairKey = (fk: ForeignKey) => [fk.childTableId, fk.parentTableId].sort().join("|");
+  const groups = new Map<string, ForeignKey[]>();
+  for (const fk of model.schema.foreignKeys) {
+    groups.set(pairKey(fk), [...(groups.get(pairKey(fk)) ?? []), fk]);
+  }
+  const edges = model.schema.foreignKeys.map((fk): RelationshipFlowEdge => {
+    const group = groups.get(pairKey(fk)) ?? [fk];
+    const derived = deriveCardinality(model, fk);
+    const label = relationshipLabel(model, fk);
+    return {
+      id: fk.id,
+      type: "relationship",
+      // React Flow's default wrapper label reads raw IDs ("Edge from tbl_… to tbl_…").
+      ariaLabel: label,
+      source: fk.childTableId,
+      target: fk.parentTableId,
+      data: {
+        fk,
+        label,
+        cardinality: derived?.cardinality ?? null,
+        parentOptionality: derived?.parentOptionality ?? null,
+        parallelIndex: group.indexOf(fk),
+        parallelCount: group.length,
+        selected: selection?.kind === "foreignKey" && selection.id === fk.id,
+      },
+    };
+  });
+  lastEdges = { model, selection, edges };
   return edges;
 }
