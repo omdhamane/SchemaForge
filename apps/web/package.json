@@ -5,8 +5,8 @@
   "description": "SchemaForge visual database modeling editor (feature 001)",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "pnpm --filter design-tokens build && vite",
+    "build": "pnpm --filter design-tokens build && tsc -b && vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc -b",
     "test": "vitest run --passWithNoTests",

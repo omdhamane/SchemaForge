@@ -10,7 +10,8 @@
   },
   "scripts": {
     "build": "tsx scripts/build.ts",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

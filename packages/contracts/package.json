@@ -11,8 +11,9 @@
   },
   "scripts": {
     "generate": "tsx scripts/generate.ts",
-    "check": "tsx scripts/generate.ts && git diff --exit-code -- generated",
-    "test": "vitest run --passWithNoTests"
+    "check": "tsx scripts/generate.ts --check",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

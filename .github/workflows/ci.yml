@@ -38,7 +38,7 @@ jobs:
       - name: Contracts drift check (generated code matches canonical-schema.v1)
         run: pnpm contracts:check
       - name: Unit and contract tests with coverage
-        run: pnpm -r --if-present test -- --coverage
+        run: pnpm -r --if-present test --coverage
       - name: Build
         run: pnpm build
       - name: Upload coverage

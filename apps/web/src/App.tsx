@@ -1,11 +1,26 @@
 /**
- * Application root. Phase 1 placeholder: the editor shell (header, Modeling Tools, canvas,
- * Properties) is built in Phase 2 (T031) per FR-001.
+ * Application root: the editor shell plus the global keyboard-shortcut listener (FR-090).
  */
+import { useEffect } from "react";
+import { commandRegistry } from "@/app/commands";
+import { registerCoreCommands } from "@/app/registerCoreCommands";
+import { settingsStore } from "@/app/settings";
+import { createShortcutDispatcher } from "@/app/shortcuts";
+import { AppShell } from "@/components/shell/AppShell";
+
+// Registered once at module load, before the first render, so controls know which commands exist.
+registerCoreCommands(commandRegistry);
+
+const dispatcher = createShortcutDispatcher({ registry: commandRegistry, settings: settingsStore });
+
 export function App() {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-background text-foreground">
-      <h1 className="text-2xl font-semibold">SchemaForge</h1>
-    </main>
-  );
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      dispatcher.handleKeyDown(event);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  return <AppShell />;
 }

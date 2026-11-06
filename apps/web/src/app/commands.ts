@@ -1,0 +1,98 @@
+/**
+ * Command registry (T030, FR-090, FR-092). Every essential action is a command with a stable ID
+ * from specs/001-visual-schema-editor/contracts/ui-commands.md, reachable from a visible control,
+ * the command palette, and (optionally) shortcuts. Registrations are added by the story phases.
+ */
+
+export const COMMAND_IDS = [
+  "model.new",
+  "model.open",
+  "model.save",
+  "model.saveAs",
+  "table.create",
+  "table.rename",
+  "table.delete",
+  "table.move",
+  "column.add",
+  "column.edit",
+  "column.reorder",
+  "column.delete",
+  "pk.set",
+  "unique.add",
+  "unique.edit",
+  "unique.delete",
+  "index.add",
+  "index.edit",
+  "index.delete",
+  "fk.create",
+  "fk.edit",
+  "fk.delete",
+  "canvas.focusNext",
+  "canvas.focusPrev",
+  "region.next",
+  "region.prev",
+  "settings.singleKeyShortcuts",
+  "canvas.pan",
+  "canvas.zoomIn",
+  "canvas.zoomOut",
+  "canvas.zoomReset",
+  "canvas.fitView",
+  "layout.auto",
+  "validation.openPanel",
+  "validation.focusIssue",
+  "help.shortcuts",
+  "palette.open",
+] as const;
+
+export type CommandId = (typeof COMMAND_IDS)[number];
+
+/**
+ * - `global`: works anywhere (subject to text-entry rules in shortcuts.ts).
+ * - `canvas`: works only while the canvas has focus.
+ */
+export type CommandScope = "global" | "canvas";
+
+export interface CommandDescriptor {
+  id: CommandId;
+  title: string;
+  /** Shortcut strings such as "Mod+S", "T", "Shift+L", "Alt+ArrowUp" (see shortcuts.ts). */
+  shortcuts: readonly string[];
+  scope: CommandScope;
+  run(): void;
+  isEnabled?(): boolean;
+}
+
+export interface CommandRegistry {
+  /** Registers a command; returns a function that unregisters it. */
+  register(command: CommandDescriptor): () => void;
+  get(id: CommandId): CommandDescriptor | undefined;
+  list(): CommandDescriptor[];
+  /** Runs the command if registered and enabled. Returns whether it ran. */
+  run(id: CommandId): boolean;
+}
+
+export function createCommandRegistry(): CommandRegistry {
+  const commands = new Map<CommandId, CommandDescriptor>();
+  return {
+    register(command) {
+      if (commands.has(command.id)) {
+        throw new Error(`Command ${command.id} is already registered`);
+      }
+      commands.set(command.id, command);
+      return () => {
+        if (commands.get(command.id) === command) commands.delete(command.id);
+      };
+    },
+    get: (id) => commands.get(id),
+    list: () => [...commands.values()],
+    run(id) {
+      const command = commands.get(id);
+      if (!command || command.isEnabled?.() === false) return false;
+      command.run();
+      return true;
+    },
+  };
+}
+
+/** The application's command registry. */
+export const commandRegistry: CommandRegistry = createCommandRegistry();

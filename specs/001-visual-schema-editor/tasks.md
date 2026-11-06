@@ -54,7 +54,7 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ### Contract (canonical-schema.v1)
 
-- [ ] T013 Author the JSON Schema (draft 2020-12, `$id` `https://schemaforge.dev/contracts/canonical-schema/v1`, `additionalProperties: false` everywhere) in packages/contracts/canonical-schema/v1/canonical-schema.v1.json, exactly per contracts/canonical-schema-v1.md rules 1–9:
+- [X] T013 Author the JSON Schema (draft 2020-12, `$id` `https://schemaforge.dev/contracts/canonical-schema/v1`, `additionalProperties: false` everywhere) in packages/contracts/canonical-schema/v1/canonical-schema.v1.json, exactly per contracts/canonical-schema-v1.md rules 1–9:
   - root `formatVersion` const `1` and `dialect` const `"postgresql"`
   - ID pattern `^(tbl|col|pk|uq|idx|fk)_[0-9A-HJKMNP-TV-Z]{26}$`, with the prefix matching the kind
   - `dataType` enum of the 20 types
@@ -65,10 +65,10 @@ cites the requirement IDs it satisfies (Constitution I.2).
   - `default` string | null `maxLength: 1000`
   - layout `tables` object with table-ID property names → `{ x: integer, y: integer }`
   - `viewport` `{ x: integer, y: integer, zoomPercent: integer 10–400 }`
-- [ ] T014 Implement codegen in packages/contracts/scripts/generate.ts. It generates TypeScript types with `json-schema-to-typescript` to packages/contracts/generated/ts/types.ts, and an Ajv **standalone** validator (ESM, no runtime compile) to packages/contracts/generated/ts/validate.js + validate.d.ts. Export both from packages/contracts/generated/ts/index.ts. `check` regenerates and fails on `git diff --exit-code packages/contracts/generated` (Constitution III.4, R1)
-- [ ] T015 [P] Write packages/contracts/tests/fixtures.contract.test.ts. Every `fx/valid/*.json` and `fx/semantic/*.json` passes the generated validator; every `fx/invalid-structure/*.json` fails it; every `semantic/NAME.json` has a `NAME.expected.json` shaped `[{ "code", "targetId" }]` (Constitution V.4)
-- [ ] T016 [P] Create the base fixtures `fx/valid/minimal.json` (the example in contracts/canonical-schema-v1.md, byte-exact per contracts/serialization.md) and `fx/valid/empty.json`
-- [ ] T017 [P] Create ≥ 1 invalid-structure fixture per structural rule in fx/invalid-structure/:
+- [X] T014 Implement codegen in packages/contracts/scripts/generate.ts. It generates TypeScript types with `json-schema-to-typescript` to packages/contracts/generated/ts/types.ts, and an Ajv **standalone** validator (ESM, no runtime compile) to packages/contracts/generated/ts/validate.js + validate.d.ts. Export both from packages/contracts/generated/ts/index.ts. `check` regenerates and fails on `git diff --exit-code packages/contracts/generated` (Constitution III.4, R1)
+- [X] T015 [P] Write packages/contracts/tests/fixtures.contract.test.ts. Every `fx/valid/*.json` and `fx/semantic/*.json` passes the generated validator; every `fx/invalid-structure/*.json` fails it; every `semantic/NAME.json` has a `NAME.expected.json` shaped `[{ "code", "targetId" }]` (Constitution V.4)
+- [X] T016 [P] Create the base fixtures `fx/valid/minimal.json` (the example in contracts/canonical-schema-v1.md, byte-exact per contracts/serialization.md) and `fx/valid/empty.json`
+- [X] T017 [P] Create ≥ 1 invalid-structure fixture per structural rule in fx/invalid-structure/:
   - `wrong-format-version.json` (`formatVersion: 2`)
   - `wrong-dialect.json`
   - `extra-root-property.json`
@@ -87,39 +87,39 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ### Design tokens
 
-- [ ] T018 [P] Write packages/design-tokens/tests/contrast.test.ts. It asserts WCAG ratios ≥ 4.5:1 for these text pairs: white/navy, gold/navy, navy/gold, `blue-text #006A94` on white and `#F4F5F7`, `teal-text #067A76` on white and `#F4F5F7`, `amber-text #8F5E00` on white and `#F4F5F7`. It asserts ≥ 3:1 for the non-text pairs teal/white and focus rings (gold on navy, navy on `#F4F5F7`). It asserts gold is never paired with a light surface (R10, FR-091)
-- [ ] T019 Create packages/design-tokens/tokens.json with the brand colors navy `#06234B`, gold `#F0B323`, blue `#0078A8`, teal `#078B87`, amber `#A36B00`, background `#F4F5F7`, the text-safe variants `blue-text #006A94`, `teal-text #067A76`, `amber-text #8F5E00`, and semantic aliases (surface, header, focus-ring, error, warning, success). Write the build to dist/tokens.css (CSS variables + Tailwind v4 `@theme`) in packages/design-tokens/scripts/build.ts (FR-001, VIII.3). Then replace the shadcn default theme in apps/web/src/index.css (its `oklch(...)` color literals in `:root`/`.dark`) with mappings to the token variables, so no color literal remains outside packages/design-tokens. Add a lint step (e.g. stylelint `color-no-hex` + `function-disallowed-list`) that fails on color literals in apps/web/src/**/*.css
+- [X] T018 [P] Write packages/design-tokens/tests/contrast.test.ts. It asserts WCAG ratios ≥ 4.5:1 for these text pairs: white/navy, gold/navy, navy/gold, `blue-text #006A94` on white and `#F4F5F7`, `teal-text #067A76` on white and `#F4F5F7`, `amber-text #8F5E00` on white and `#F4F5F7`. It asserts ≥ 3:1 for the non-text pairs teal/white and focus rings (gold on navy, navy on `#F4F5F7`). It asserts gold is never paired with a light surface (R10, FR-091)
+- [X] T019 Create packages/design-tokens/tokens.json with the brand colors navy `#06234B`, gold `#F0B323`, blue `#0078A8`, teal `#078B87`, amber `#A36B00`, background `#F4F5F7`, the text-safe variants `blue-text #006A94`, `teal-text #067A76`, `amber-text #8F5E00`, and semantic aliases (surface, header, focus-ring, error, warning, success). Write the build to dist/tokens.css (CSS variables + Tailwind v4 `@theme`) in packages/design-tokens/scripts/build.ts (FR-001, VIII.3). Then replace the shadcn default theme in apps/web/src/index.css (its `oklch(...)` color literals in `:root`/`.dark`) with mappings to the token variables, so no color literal remains outside packages/design-tokens. Add a lint step (e.g. stylelint `color-no-hex` + `function-disallowed-list`) that fails on color literals in apps/web/src/**/*.css
 
 ### Domain core (pure TypeScript, no React)
 
-- [ ] T020 [P] Write apps/web/tests/unit/domain/ids.test.ts. It checks that IDs match `^(tbl|col|pk|uq|idx|fk)_[0-9A-HJKMNP-TV-Z]{26}$`, are monotonic within one millisecond, and are deterministic with an injected seed/clock (FR-004)
-- [ ] T021 Implement the injectable monotonic ULID factory `createIdFactory({ now, random })` with `newId(kind)` in apps/web/src/domain/ids.ts (R3, FR-004)
-- [ ] T022 [P] Implement the data-type catalog in apps/web/src/domain/dataTypes.ts:
+- [X] T020 [P] Write apps/web/tests/unit/domain/ids.test.ts. It checks that IDs match `^(tbl|col|pk|uq|idx|fk)_[0-9A-HJKMNP-TV-Z]{26}$`, are monotonic within one millisecond, and are deterministic with an injected seed/clock (FR-004)
+- [X] T021 Implement the injectable monotonic ULID factory `createIdFactory({ now, random })` with `newId(kind)` in apps/web/src/domain/ids.ts (R3, FR-004)
+- [X] T022 [P] Implement the data-type catalog in apps/web/src/domain/dataTypes.ts:
   - the 20 types
   - `acceptsLength` (char, varchar)
   - `acceptsPrecisionScale` (numeric, decimal)
   - `isIntegerType` (smallint, integer, bigint)
   - `baseTypeOf` (`numeric` ≡ `decimal`)
   - `isDateTimeType` (date, time, timestamp, timestamptz)
-- [ ] T023 Define the in-memory model helpers over the generated types (`Model`, `Table`, `Column`, `PrimaryKey`, `UniqueConstraint`, `Index`, `ForeignKey`, `Layout`), with `emptyModel()` (`formatVersion: 1`, `dialect: "postgresql"`, viewport `{x:0,y:0,zoomPercent:100}`) and lookup helpers, in apps/web/src/domain/model.ts
-- [ ] T024 [P] Write apps/web/tests/unit/domain/commandCore.test.ts. Applying a command returns a new immutable model and an incremented revision; view-only commands mark themselves `viewOnly` (FR-087); a rejected command returns `{ ok: false, reason }` and leaves the model unchanged
-- [ ] T025 Implement the command core (`Command` type, `apply(model, command) → { ok, model, reason?, viewOnly }`, revision counter) in apps/web/src/domain/commands/core.ts
-- [ ] T026 [P] Write apps/web/tests/unit/domain/validationEngine.test.ts. Rules register by code, and issues are ordered by severity (error first), then `tableId`, then code, then `target.id`. When SF-V090 hits an element, its other rules are skipped. Status reads "Valid" iff there are 0 issues, otherwise "N errors, M warnings" (contracts/validation-rules.md)
-- [ ] T027 Implement the validation engine (rule registry, `validate(model) → Issue[]` with shape `{ code, severity, targetKind, targetId, tableId, message }`, memoized per revision, `summarize(issues)`) in apps/web/src/domain/validation/engine.ts
-- [ ] T028 [P] Write apps/web/tests/contract/semantic-fixtures.test.ts. For every `fx/semantic/NAME.json`, the engine's `{code,targetId}` set equals `NAME.expected.json` (order-insensitive). Every `fx/valid/*.json` yields zero issues. It also asserts that every code in contracts/validation-rules.md has ≥ 1 semantic fixture, so it fails until all rule phases are done (Constitution V.4)
+- [X] T023 Define the in-memory model helpers over the generated types (`Model`, `Table`, `Column`, `PrimaryKey`, `UniqueConstraint`, `Index`, `ForeignKey`, `Layout`), with `emptyModel()` (`formatVersion: 1`, `dialect: "postgresql"`, viewport `{x:0,y:0,zoomPercent:100}`) and lookup helpers, in apps/web/src/domain/model.ts
+- [X] T024 [P] Write apps/web/tests/unit/domain/commandCore.test.ts. Applying a command returns a new immutable model and an incremented revision; view-only commands mark themselves `viewOnly` (FR-087); a rejected command returns `{ ok: false, reason }` and leaves the model unchanged
+- [X] T025 Implement the command core (`Command` type, `apply(model, command) → { ok, model, reason?, viewOnly }`, revision counter) in apps/web/src/domain/commands/core.ts
+- [X] T026 [P] Write apps/web/tests/unit/domain/validationEngine.test.ts. Rules register by code, and issues are ordered by severity (error first), then `tableId`, then code, then `target.id`. When SF-V090 hits an element, its other rules are skipped. Status reads "Valid" iff there are 0 issues, otherwise "N errors, M warnings" (contracts/validation-rules.md)
+- [X] T027 Implement the validation engine (rule registry, `validate(model) → Issue[]` with shape `{ code, severity, targetKind, targetId, tableId, message }`, memoized per revision, `summarize(issues)`) in apps/web/src/domain/validation/engine.ts
+- [X] T028 [P] Write apps/web/tests/contract/semantic-fixtures.test.ts. For every `fx/semantic/NAME.json`, the engine's `{code,targetId}` set equals `NAME.expected.json` (order-insensitive). Every `fx/valid/*.json` yields zero issues. It also asserts that every code in contracts/validation-rules.md has ≥ 1 semantic fixture, so it fails until all rule phases are done (Constitution V.4)
 
 ### Store, commands, shell
 
-- [ ] T029 Implement the Zustand editor store (`model`, `revision`, `savedRevision`, `issues` derived via the engine, `selection { kind, id } | null`, `dispatch(command)`, `isDirty` ignoring view-only commands) in apps/web/src/app/store.ts (FR-070, FR-085, FR-087)
-- [ ] T030 Implement the command registry (IDs from contracts/ui-commands.md, title, shortcut, `scope: "global" | "canvas"`, `run()`), the shortcut dispatcher (single-character shortcuts fire only when the canvas has focus and `settings.singleKeyShortcuts` is on, never inside inputs), and the session settings in apps/web/src/app/commands.ts, apps/web/src/app/shortcuts.ts, apps/web/src/app/settings.ts (FR-090, FR-092, FR-093)
-- [ ] T031 Build the application shell: navy header (product name, Save/Open, validation status slot, help button), left Modeling Tools panel, central canvas region, right Properties panel, styled only via token classes. Files: apps/web/src/components/shell/AppShell.tsx, Header.tsx, ModelingTools.tsx, apps/web/src/components/properties/PropertiesPanel.tsx; import `design-tokens/dist/tokens.css` in apps/web/src/index.css (FR-001)
-- [ ] T032 Implement the canvas base: React Flow with the grid background, nodes/edges **derived** by selectors from the store (never the source of truth), `onlyRenderVisibleElements`, and a single Tab stop with roving tabindex. Files: apps/web/src/components/canvas/SchemaCanvas.tsx and apps/web/src/app/canvasSelectors.ts (R6, ui-commands.md focus model).
+- [X] T029 Implement the Zustand editor store (`model`, `revision`, `savedRevision`, `issues` derived via the engine, `selection { kind, id } | null`, `dispatch(command)`, `isDirty` ignoring view-only commands) in apps/web/src/app/store.ts (FR-070, FR-085, FR-087)
+- [X] T030 Implement the command registry (IDs from contracts/ui-commands.md, title, shortcut, `scope: "global" | "canvas"`, `run()`), the shortcut dispatcher (single-character shortcuts fire only when the canvas has focus and `settings.singleKeyShortcuts` is on, never inside inputs), and the session settings in apps/web/src/app/commands.ts, apps/web/src/app/shortcuts.ts, apps/web/src/app/settings.ts (FR-090, FR-092, FR-093)
+- [X] T031 Build the application shell: navy header (product name, Save/Open, validation status slot, help button), left Modeling Tools panel, central canvas region, right Properties panel, styled only via token classes. Files: apps/web/src/components/shell/AppShell.tsx, Header.tsx, ModelingTools.tsx, apps/web/src/components/properties/PropertiesPanel.tsx; import `design-tokens/dist/tokens.css` in apps/web/src/index.css (FR-001)
+- [X] T032 Implement the canvas base: React Flow with the grid background, nodes/edges **derived** by selectors from the store (never the source of truth), `onlyRenderVisibleElements`, and a single Tab stop with roving tabindex. Files: apps/web/src/components/canvas/SchemaCanvas.tsx and apps/web/src/app/canvasSelectors.ts (R6, ui-commands.md focus model).
   Turn off React Flow's built-in keyboard behaviour, which would otherwise bypass the command layer:
   - `deleteKeyCode={null}`, so Delete cannot remove nodes without the confirmation dialog and domain command (FR-013)
   - `disableKeyboardA11y`, because React Flow's own arrow-key node moving conflicts with arrow = focus navigation (US-6)
   - `nodesFocusable={false}` and `edgesFocusable={false}`, because per-node tab stops break the single-Tab-stop model; focus is managed by T095
   - add a component test asserting that Delete and the arrow keys do not change the model unless they go through the registered commands
-- [ ] T033 [P] Implement F6/Shift+F6 region cycling (header → Modeling Tools → canvas → Properties → issues list) in apps/web/src/app/regions.ts (`region.next/prev`, US-6)
+- [X] T033 [P] Implement F6/Shift+F6 region cycling (header → Modeling Tools → canvas → Properties → issues list) in apps/web/src/app/regions.ts (`region.next/prev`, US-6)
 
 **Checkpoint**: Foundation ready. The empty editor renders with all four regions, and the contract, fixture, and token tests run.
 
