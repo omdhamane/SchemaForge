@@ -4,6 +4,7 @@
 - **Date**: 2026-11-06
 - **Feature**: `specs/001-visual-schema-editor` (T098b, FR-091)
 - **Deciders**: Project owner (Om Dhamane)
+- **Approved**: 2026-11-06 by Om Dhamane (project owner), after architecture review
 - **Constitution**: I.4 (deviations recorded as ADR), IV.8 (strict CSP)
 
 ## Context
