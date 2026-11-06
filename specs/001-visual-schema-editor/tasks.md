@@ -473,6 +473,14 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ---
 
+### Phase 9 review follow-up (intermittent Firefox hang)
+
+- [ ] T106a [US4] Find and fix the intermittent hang in apps/web/tests/e2e/us4-validation.spec.ts scenario 2 in Firefox. It failed 1 of 5 runs with `--repeat-each=5` even when run alone, so it is not suite load. **Trace facts**: every test step finishes within about 6 s (the default `random()` is entered, then the badge reads "1 error, 0 warnings"). Then `window.axe.runPartial(...)` in `expectNoA11yViolations` never returns, and the test times out at 30 s. In passing runs axe finishes in about 1 s. Do **not** just raise the timeout. Steps:
+  1. Reproduce with `--project=firefox --repeat-each=20` and record the failure rate.
+  2. Determine whether the page's main thread is blocked: before axe, run a short `page.evaluate(() => Date.now())` with a 2 s timeout, and look for a render or effect loop (e.g. focus/selection/highlight effects re-triggering each other after a field commit with an error, or the debounced live region).
+  3. Fix the root cause in the app, or, if it is an axe-core/Firefox defect, isolate it with a minimal reproduction, document it, and work around it narrowly in the helper.
+  4. Acceptance: 20/20 Firefox repeats pass, and the full e2e suite passes.
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
