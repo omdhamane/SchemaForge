@@ -27,6 +27,7 @@ export default tseslint.config(
       "**/coverage/**",
       "**/generated/**",
       "**/playwright-report/**",
+      "**/playwright-report-container/**",
       "**/test-results/**",
       ".specify/**",
       ".claude/**",
@@ -98,7 +99,12 @@ export default tseslint.config(
   },
   {
     // Allow the a11y helper and Playwright files to run in node.
-    files: ["**/*.config.{js,ts,mjs}", "**/scripts/**/*.{ts,js,mjs}"],
+    files: [
+      "**/*.config.{js,ts,mjs}",
+      "**/scripts/**/*.{ts,js,mjs}",
+      "apps/web/security/**/*.ts",
+      "infra/**/*.mjs",
+    ],
     languageOptions: { globals: { ...globals.node } },
   },
   prettier,

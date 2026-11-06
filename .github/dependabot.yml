@@ -1,0 +1,8 @@
+# Dependency update pull requests (Constitution IV.8).
+version: 2
+updates:
+  # Base image digests in apps/web/Dockerfile (feature 002, research R7).
+  - package-ecosystem: docker
+    directory: /apps/web
+    schedule:
+      interval: weekly

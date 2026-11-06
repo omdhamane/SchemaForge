@@ -1,0 +1,13 @@
+# Accepted container image vulnerability findings for the CI Trivy scan (FR-020).
+# The scan fails on HIGH and CRITICAL findings that have a fix available, unless listed here.
+#
+# Every entry needs:
+#   id:         CVE or GHSA identifier
+#   statement:  why it is accepted (required by review)
+#   expired_at: date (YYYY-MM-DD); after it the finding fails the build again
+#
+# Example:
+#   - id: CVE-2026-00000
+#     statement: Not reachable: the affected function is unused by Caddy's file server.
+#     expired_at: 2026-12-31
+vulnerabilities: []

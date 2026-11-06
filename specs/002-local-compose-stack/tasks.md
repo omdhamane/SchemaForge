@@ -34,7 +34,7 @@ own.
 
 **Purpose**: repository files every story needs.
 
-- [ ] T001 Draft ADR-0006 in docs/adr/0006-local-compose-stack.md (status "Proposed"):
+- [X] T001 Draft ADR-0006 in docs/adr/0006-local-compose-stack.md (status "Proposed"):
   - Caddy as the web server (research R1: why not nginx, the measured hardening results)
   - the single policy source (R2)
   - the `edge`/`internal`/`sandbox` network layout and the rules for later services
@@ -43,24 +43,24 @@ own.
     meets VII.1 and VII.2 but not yet VII.3
   - the Constitution IX.1 reasoning
   Use the format of docs/adr/0004-retire-docker-amendment.md.
-- [ ] T002 [P] Create .dockerignore at the repository root excluding `**/node_modules`,
+- [X] T002 [P] Create .dockerignore at the repository root excluding `**/node_modules`,
   `**/dist`, `**/coverage`, `**/test-results`, `**/playwright-report`, `.git`, `.env`, `.env.*`
   (but not `.env.example`), `specs/`, `docs/` and editor folders (research R6).
-- [ ] T003 [P] Update .gitattributes so `Dockerfile`, `Caddyfile`, `*.caddy`, `compose.yaml` and
+- [X] T003 [P] Update .gitattributes so `Dockerfile`, `Caddyfile`, `*.caddy`, `compose.yaml` and
   `*.sh` are checked out with LF line endings (research R6, spec edge case "Windows line
   endings").
-- [ ] T004 [P] Create .env.example at the repository root with a comment block and
+- [X] T004 [P] Create .env.example at the repository root with a comment block and
   `SF_WEB_PORT=8080`, stating it is optional and must be an "Integer 1024–65535"
   (data-model.md Settings; FR-022).
-- [ ] T005 [P] Create .trivyignore.yaml at the repository root with an empty
+- [X] T005 [P] Create .trivyignore.yaml at the repository root with an empty
   `vulnerabilities: []` list and a header comment. Every future entry needs `id`, a `statement`
   ("Why it is accepted (required by review)") and an `expired_at` date (data-model.md
   Vulnerability exception; FR-020).
-- [ ] T006 [P] Add a `docker` ecosystem entry for `/apps/web` (weekly) to .github/dependabot.yml,
+- [X] T006 [P] Add a `docker` ecosystem entry for `/apps/web` (weekly) to .github/dependabot.yml,
   creating the file if missing, so base image digest updates arrive as pull requests
   (research R7).
 
-- [ ] T006a [P] Add `/infra/ @omdhamane` and `/compose.yaml @omdhamane` to .github/CODEOWNERS so
+- [X] T006a [P] Add `/infra/ @omdhamane` and `/compose.yaml @omdhamane` to CODEOWNERS (repository root, where the file lives) so
   the new paths have explicit owners (Constitution II.1; analysis O1).
 ---
 
@@ -71,7 +71,7 @@ container. US1 needs the container base URL support; US2 needs the policy module
 
 **⚠️ CRITICAL**: no user story work starts until this phase is complete.
 
-- [ ] T007 Write apps/web/tests/unit/security/policy.test.ts (must fail: the module does not exist
+- [X] T007 Write apps/web/tests/unit/security/policy.test.ts (must fail: the module does not exist
   yet), per contracts/security-policy-source.md:
   - `contentSecurityPolicy("header")` serializes directives in file order as
     `name value value; …` joined by `"; "`; it equals today's `CONTENT_SECURITY_POLICY` from
@@ -85,21 +85,21 @@ container. US1 needs the container base URL support; US2 needs the policy module
   - `securityHeaders()` = `Content-Security-Policy` (header form) + every `headers` entry.
   - `renderCaddySnippet()` returns a `(security_headers)` snippet that contains `-Server`,
     `defer`, and one line per header from `securityHeaders()` with the value exactly quoted.
-- [ ] T008 Create apps/web/security/policy.json with exactly the shape and values in
+- [X] T008 Create apps/web/security/policy.json with exactly the shape and values in
   contracts/security-policy-source.md#shape.
-- [ ] T009 Implement apps/web/security/policy.ts exporting `contentSecurityPolicy(form)`,
+- [X] T009 Implement apps/web/security/policy.ts exporting `contentSecurityPolicy(form)`,
   `securityHeaders()` and `renderCaddySnippet()`. Import the JSON with
   `import policy from "./policy.json" with { type: "json" }`. Use only syntax Node 24's
   built-in type stripping accepts (no enums, namespaces or parameter properties), so the image
   build can run it without tsx (research R6). Make T007 pass.
-- [ ] T010 Implement apps/web/security/render-caddy-snippet.ts: a CLI that writes
+- [X] T010 Implement apps/web/security/render-caddy-snippet.ts: a CLI that writes
   `renderCaddySnippet()` to the path given as its first argument and exits non-zero on error.
   Check that `node apps/web/security/render-caddy-snippet.ts out.caddy` works on Node 24 without
   flags.
-- [ ] T011 Add `security/**/*.ts` to the TypeScript project that type-checks Node-side files
+- [X] T011 Add `security/**/*.ts` to the TypeScript project that type-checks Node-side files
   (apps/web/tsconfig.node.json) and make sure ESLint covers apps/web/security/. Run
   `pnpm typecheck` and `pnpm lint`.
-- [ ] T012 Create apps/web/playwright.container.config.ts (research R10):
+- [X] T012 Create apps/web/playwright.container.config.ts (research R10):
   - import and spread the base apps/web/playwright.config.ts
   - `baseURL` = `process.env.SF_BASE_URL ?? "http://127.0.0.1:" + (process.env.SF_WEB_PORT ?? "8080")`
   - no `webServer`
@@ -126,7 +126,7 @@ build on `127.0.0.1:8080`; one command stops it.
 
 ### Tests for User Story 1 (write first, must fail)
 
-- [ ] T013 [P] [US1] Write apps/web/tests/e2e/health.spec.ts. It skips unless the project is
+- [X] T013 [P] [US1] Write apps/web/tests/e2e/health.spec.ts. It skips unless the project is
   `container` (T012) and checks, per contracts/http-surface.md#endpoints:
   - `GET /health/live` → 200, `application/json`, body `{"status":"ok"}`
   - `GET /health/ready` → 200, body `{"status":"ready"}`
@@ -138,12 +138,12 @@ build on `127.0.0.1:8080`; one command stops it.
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] In apps/web/Dockerfile, pin both base images. Look up the current digests:
+- [X] T014 [US1] In apps/web/Dockerfile, pin both base images. Look up the current digests:
   `docker buildx imagetools inspect node:24.22.2-alpine` and
   `docker buildx imagetools inspect caddy:2.11.9-alpine` (or the latest patch versions of
   those lines). Put the `version@sha256:digest` pairs at the top of the file as
   `ARG` defaults with a comment naming the date (research R7).
-- [ ] T015 [US1] Write the build stage of apps/web/Dockerfile:
+- [X] T015 [US1] Write the build stage of apps/web/Dockerfile:
   - `FROM node:…-alpine@sha256:… AS build`
   - `corepack enable`
   - copy the root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` and the
@@ -152,7 +152,7 @@ build on `127.0.0.1:8080`; one command stops it.
     FR-019)
   - copy the sources and run `pnpm --filter web build`
   Build context: repository root (research R6).
-- [ ] T016 [US1] Write apps/web/deploy/Caddyfile, first version (research R1, R4;
+- [X] T016 [US1] Write apps/web/deploy/Caddyfile, first version (research R1, R4;
   contracts/http-surface.md):
   - global: `admin off`, `auto_https off`, `persist_config off`
   - site `:8080`, `root * /srv`
@@ -163,14 +163,14 @@ build on `127.0.0.1:8080`; one command stops it.
     `@page not path /assets/*` → `Cache-Control no-cache`
   - `file_server` with browsing off
   - a `handle_errors` block responding `{err.status_code} {err.status_text}` as plain text
-- [ ] T016a [US1] Add the security-header snippet to the image, so the US1 container already sends
+- [X] T016a [US1] Add the security-header snippet to the image, so the US1 container already sends
   the production policy as a header (analysis I1; the existing `csp.spec.ts` checks it in T019):
   - apps/web/Dockerfile build stage: run `node apps/web/security/render-caddy-snippet.ts
     /app/security-headers.caddy`; the runtime stage (T017) copies it to
     `/etc/caddy/security-headers.caddy`
   - apps/web/deploy/Caddyfile: `import security-headers.caddy` at the top, then
     `import security_headers` inside the `:8080` site block and inside `handle_errors`
-- [ ] T017 [US1] Write the runtime stage of apps/web/Dockerfile:
+- [X] T017 [US1] Write the runtime stage of apps/web/Dockerfile:
   - `FROM caddy:…-alpine@sha256:…`
   - copy `/app/apps/web/dist` from the build stage to `/srv`, `apps/web/deploy/Caddyfile` to
     `/etc/caddy/Caddyfile`, and `/app/security-headers.caddy` (T016a) to
@@ -179,7 +179,7 @@ build on `127.0.0.1:8080`; one command stops it.
   - keep the image's default command (`caddy run --config /etc/caddy/Caddyfile --adapter
     caddyfile`)
   Build with `docker build -f apps/web/Dockerfile -t schemaforge/web:local .`.
-- [ ] T018 [US1] Create compose.yaml at the repository root, per contracts/compose-stack.md:
+- [X] T018 [US1] Create compose.yaml at the repository root, per contracts/compose-stack.md:
   - project `name: schemaforge`
   - service `web`: build context `.` and dockerfile `apps/web/Dockerfile`,
     `image: schemaforge/web:local`, `ports: ["127.0.0.1:${SF_WEB_PORT:-8080}:8080"]`
@@ -187,16 +187,16 @@ build on `127.0.0.1:8080`; one command stops it.
     timeout 3s, retries 3, start_period 5s
   - `restart: unless-stopped`
   - network `edge` (define the `edge` network here; `internal` and `sandbox` follow in US4)
-- [ ] T019 [US1] Run `docker compose up --build -d --wait` and `pnpm --filter web e2e:container`. health.spec.ts and every
+- [X] T019 [US1] Run `docker compose up --build -d --wait` and `pnpm --filter web e2e:container`. health.spec.ts and every
   existing Chromium suite must pass against the container. Fix the Dockerfile or Caddyfile
   until they do. Then `docker compose down` and confirm `docker compose ps -a` is empty.
-- [ ] T020 [US1] Verify the rebuild path (US-1 #4): change a visible string in apps/web/src
+- [X] T020 [US1] Verify the rebuild path (US-1 #4): change a visible string in apps/web/src
   temporarily, run `docker compose up --build -d --wait`, reload, confirm the change appears
   without clearing the cache, then revert. Also verify `SF_WEB_PORT=9090` serves on
   `127.0.0.1:9090`, that a busy port fails with Compose's bind error naming the port (spec
   edge case), and that `SF_WEB_PORT=abc` fails with Compose's error instead of starting
   (data-model.md Settings, "Integer 1024–65535").
-- [ ] T021 [US1] Write the start, stop, rebuild, port and logs sections of infra/compose/README.md
+- [X] T021 [US1] Write the start, stop, rebuild, port and logs sections of infra/compose/README.md
   (contracts/compose-stack.md#commands, #settings), and add a "Run in Docker" link from the root
   README.md.
 

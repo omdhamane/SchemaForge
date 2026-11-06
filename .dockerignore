@@ -1,0 +1,22 @@
+# Build context for apps/web/Dockerfile (context: repository root). Keep it small and keep host
+# artifacts out of the image (specs/002-local-compose-stack/research.md R6).
+**/node_modules
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+**/playwright-report-*
+**/.vite
+**/*.tsbuildinfo
+.git
+.github
+.env
+.env.*
+!.env.example
+specs/
+docs/
+.specify/
+.claude/
+.vscode/
+.idea/
+*.log

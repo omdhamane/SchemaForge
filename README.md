@@ -32,6 +32,17 @@ Infrastructure: PostgreSQL, Redis, RabbitMQ, Docker Compose.
 | Docker (or approved alternative) | Required from Phase 1 infra onwards |
 | Spec Kit (`specify` CLI) | latest |
 
+## Run in Docker
+
+Run the editor locally from a production build with one command (needs only Docker):
+
+```bash
+docker compose up --build -d --wait
+```
+
+Then open <http://127.0.0.1:8080>. Stop it with `docker compose down`. Details, port changes and
+troubleshooting: [`infra/compose/README.md`](infra/compose/README.md).
+
 ## Development workflow
 
 1. Read `.specify/memory/constitution.md`.

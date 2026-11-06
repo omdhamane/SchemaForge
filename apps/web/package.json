@@ -12,6 +12,7 @@
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "e2e": "playwright test --project=chromium --project=firefox",
+    "e2e:container": "playwright test --config=playwright.container.config.ts",
     "perf": "playwright test --config=playwright.perf.config.ts"
   },
   "dependencies": {

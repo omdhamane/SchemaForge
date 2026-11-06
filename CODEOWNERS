@@ -7,3 +7,5 @@
 /packages/design-tokens/  @omdhamane
 /docs/adr/                @omdhamane
 /.specify/memory/         @omdhamane
+/infra/                  @omdhamane
+/compose.yaml             @omdhamane

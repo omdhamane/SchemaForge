@@ -3,6 +3,7 @@ dist/
 build/
 coverage/
 playwright-report/
+playwright-report-container/
 test-results/
 pnpm-lock.yaml
 **/generated/

@@ -37,6 +37,7 @@ htmlcov/
 
 # ---- Tests / tooling output ----
 playwright-report/
+playwright-report-container/
 test-results/
 
 # ---- OS / IDE ----

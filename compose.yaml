@@ -1,0 +1,28 @@
+# SchemaForge local stack (feature 002; specs/002-local-compose-stack/contracts/compose-stack.md).
+#   Start:  docker compose up --build -d --wait
+#   Stop:   docker compose down
+# Settings (all optional): see .env.example. No secrets are needed.
+name: schemaforge
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: schemaforge/web:local
+    ports:
+      # Loopback only (FR-004): never reachable from other machines.
+      - "127.0.0.1:${SF_WEB_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/health/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      - edge
+
+networks:
+  # Browser-facing traffic (published ports on 127.0.0.1).
+  edge: {}
