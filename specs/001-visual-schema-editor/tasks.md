@@ -131,6 +131,11 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 **Independent Test**: From an empty model, create three tables with typed columns, a single PK, a composite PK, a unique constraint and a two-column index; rename one table; delete another. The canvas and Properties panel show exactly that structure (spec US-1).
 
+### Phase 2 review follow-ups (do first)
+
+- [ ] T033a [US1] Add `maxLength: 200` to `OptionalName` (constraint, index, and FK names) in packages/contracts/canonical-schema/v1/canonical-schema.v1.json, matching table and column names, so an opened file cannot carry unbounded names. Regenerate (`pnpm --filter contracts generate`), add the invalid-structure fixture `constraint-name-too-long-200.json`, and update rule 7 in contracts/canonical-schema-v1.md
+- [ ] T033b [US1] Make the canvas focus order case-insensitive: sort by `name.toLowerCase()`, then `name`, then `id` in `tablesInFocusOrder` in apps/web/src/app/canvasSelectors.ts, consistent with case-insensitive name rules (contracts/naming.md). Add a unit test with `Order`, `customer`, and `address`, and update the `canvas.focusNext/Prev` row in contracts/ui-commands.md
+
 ### Tests for User Story 1 (write first, must fail)
 
 - [ ] T034 [P] [US1] Write apps/web/tests/unit/domain/tableCommands.test.ts:
@@ -328,7 +333,7 @@ cites the requirement IDs it satisfies (Constitution I.2).
   - (FR-083, FR-084, R8)
 - [ ] T075 [US3] Implement the `FileService` interface with `FsAccessFileService` and `FallbackFileService` and runtime feature detection, in apps/web/src/app/fileService/fileService.ts, apps/web/src/app/fileService/fsAccess.ts, apps/web/src/app/fileService/fallback.ts (FR-080, R8)
 - [ ] T076 [US3] Implement the unsaved-change guard for `model.new`, `model.open` and page close (`beforeunload`), driven by `revision` vs `savedRevision` and ignoring view-only commands, in apps/web/src/app/unsavedGuard.ts and apps/web/src/components/dialogs/UnsavedChangesDialog.tsx (FR-085, FR-087)
-- [ ] T077 [US3] Register `model.new` (`Ctrl/Cmd+Alt+N`), `model.open` (`Ctrl/Cmd+O`), `model.save` (`Ctrl/Cmd+S`) and `model.saveAs` (`Ctrl/Cmd+Shift+S`), wire the header Save/Open buttons and menu, and show open errors in an alert dialog, in apps/web/src/app/registerFileCommands.ts and apps/web/src/components/shell/Header.tsx (FR-002, FR-080, FR-084)
+- [ ] T077 [US3] After `load()` (open or new), apply the loaded `layout.viewport` to React Flow through its instance (`setViewport`), because `defaultViewport` in SchemaCanvas is read only on mount (Phase 2 review). Register `model.new` (`Ctrl/Cmd+Alt+N`), `model.open` (`Ctrl/Cmd+O`), `model.save` (`Ctrl/Cmd+S`) and `model.saveAs` (`Ctrl/Cmd+Shift+S`), wire the header Save/Open buttons and menu, and show open errors in an alert dialog, in apps/web/src/app/registerFileCommands.ts and apps/web/src/components/shell/Header.tsx (FR-002, FR-080, FR-084)
 
 **Checkpoint**: All P1 stories pass independently. SC-002 round-trip holds across all fixtures.
 
@@ -382,7 +387,7 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 - [ ] T088 [US5] Implement `moveTable`, `autoLayoutApply` and `setViewport` (`viewOnly: true`) in apps/web/src/domain/commands/layoutCommands.ts (FR-061, FR-063, FR-087)
 - [ ] T089 [US5] Implement the elk layout worker (`layered` algorithm, direction RIGHT, node sizes from measured React Flow dimensions, spacing ≥ 48 px) in apps/web/src/workers/layout.worker.ts, and the promise-based client with grid snapping in apps/web/src/app/layoutClient.ts (R7, SC-005)
-- [ ] T090 [US5] Wire drag (commit the snapped position on drag stop only), pan/zoom syncing to `setViewport`, zoom/fit controls, and a minimap in apps/web/src/components/canvas/SchemaCanvas.tsx and apps/web/src/components/canvas/CanvasControls.tsx (FR-060, FR-061)
+- [ ] T090 [US5] Wire drag (commit the snapped position on drag stop only), pan/zoom syncing to `setViewport` on `onMoveEnd` only (not every frame; rounding x/y and zoom to the integer `zoomPercent`), zoom/fit controls, and a minimap in apps/web/src/components/canvas/SchemaCanvas.tsx and apps/web/src/components/canvas/CanvasControls.tsx (FR-060, FR-061)
 - [ ] T091 [US5] Register `layout.auto` (`Shift+L`), `canvas.zoomIn/Out/Reset` (`+`/`-`/`0`, canvas scope), `canvas.fitView` (`Shift+1`) and `canvas.pan` (`Ctrl/Cmd+Arrow`), and wire the Modeling Tools "Auto-layout" button, in apps/web/src/app/registerViewCommands.ts
 
 **Checkpoint**: US5 works independently; layout and schema separation verified by e2e.
