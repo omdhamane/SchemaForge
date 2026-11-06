@@ -448,6 +448,16 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ---
 
+### Phase 8 review follow-ups (failing e2e + CSP violation)
+
+- [ ] T098a [US6] Fix the failing Firefox e2e test in apps/web/tests/e2e/us6-keyboard.spec.ts. **Root cause** (from the Playwright trace): the test's init script fakes only `showSaveFilePicker`, but `supportsFileSystemAccess()` requires `showOpenFilePicker` as well. Chromium has a native `showOpenFilePicker`, so detection passes there; Firefox has neither, so the app correctly falls back to download and `__sf.files` stays empty. Fix: move the complete File System Access fake (both pickers) into a shared helper apps/web/tests/e2e/support/fsAccessFake.ts and use it in us3 and us6. In us6, also assert the header shows "Unsaved changes" **before** pressing Mod+S (so the "not unsaved" check cannot pass vacuously), and wait for the file with `expect.poll` instead of reading it once
+- [ ] T098b [US6] Remove the CSP violation that dialogs cause. The trace shows Firefox blocking an inline `<style>` element (`style-src-elem`) when the Create Relationship dialog opens. The likely source is Radix Dialog's scroll lock (`react-remove-scroll-bar` via `react-style-singleton` injecting a `<style>` tag). Steps:
+  1. Extend apps/web/tests/e2e/csp.spec.ts to open **every** dialog and overlay (create relationship, delete confirmation, unsaved changes, message, shortcuts, command palette, dropdown menu, select, tooltip) in both browsers and fail on any `securitypolicyviolation`. Today it only checks the empty page, which is why this was missed
+  2. Confirm the source, then fix it **without** adding `'unsafe-inline'` to `style-src`. Acceptable options, in order of preference: avoid the injected style (e.g. disable the dialog scroll lock where the app shell never scrolls, or provide those styles statically in CSS); or a `sha256-` hash if the injected text is constant. Record the choice in an ADR if it changes the CSP
+  3. Keep `expectNoA11yViolations` passing in all dialog scenarios
+
+---
+
 ## Phase 9: Polish & Cross-Cutting Concerns
 
 **Purpose**: Performance evidence, accessibility audit, documentation, and Definition of Done.
