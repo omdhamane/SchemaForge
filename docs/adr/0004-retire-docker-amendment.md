@@ -1,8 +1,9 @@
 # ADR-0004: Retire the temporary Docker amendment (constitution 1.0.1)
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-11-06
 - **Deciders**: Project owner (Om Dhamane)
+- **Approved**: 2026-11-06 by Om Dhamane (project owner)
 - **Constitution**: Article X item 7, Governance (amendment process)
 
 ## Context
@@ -44,4 +45,4 @@ and verified on the primary development machine (`docker run --rm hello-world` s
 
 ## Approval
 
-_Pending: project owner._
+Approved by Om Dhamane (project owner) on 2026-11-06.
