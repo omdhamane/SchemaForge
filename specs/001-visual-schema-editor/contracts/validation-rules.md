@@ -73,7 +73,7 @@ Anything else (casts `::`, operators, other functions, unquoted words) → V040.
 | SF-V061 | error | fk | Parent columns are not exactly the column **set** (order-insensitive) of the parent's PK, one of its UQ constraints, or one of its unique indexes | FR-040/041, Edge Cases |
 | SF-V062 | error | fk | A child/parent column pair has different base types (`numeric` ≡ `decimal`) | FR-041/042 |
 | SF-V063 | error | fk | `SET NULL` action while any child column is NOT NULL | Edge Cases |
-| SF-V064 | error | fk | `SET DEFAULT` action while any child column has no default | FR-046 |
+| SF-V064 | error | fk | `SET DEFAULT` action while any child column has no default (`default` is `null`; a non-null but invalid default gets SF-V040/V041 instead) | FR-046 |
 
 ## Integrity
 
