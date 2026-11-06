@@ -13,9 +13,11 @@ import security-headers.caddy
 	root * /srv
 	import security_headers
 
+	# The "service" field identifies this container, so tools can tell it apart from another
+	# program answering on the same host port (T021a).
 	handle /health/live {
 		header Content-Type application/json
-		respond `{"status":"ok"}` 200
+		respond `{"status":"ok","service":"schemaforge-web"}` 200
 	}
 
 	@ready file /index.html

@@ -9,7 +9,7 @@ The editor's web container listens on port 8080 inside the container, published 
 | ------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------- |
 | `GET /`, `GET /index.html` | 200, the editor page, `text/html; charset=utf-8`, `Cache-Control: no-cache`                                 | FR-003, FR-009 |
 | `GET /assets/<hashed>`    | 200, a build asset with its correct content type, `Cache-Control: public, max-age=31536000, immutable`; this includes the layout worker script | FR-009 |
-| `GET /health/live`        | 200, `{"status":"ok"}`, `application/json`: the server process is running                                  | FR-014, VII.1  |
+| `GET /health/live`        | 200, `{"status":"ok","service":"schemaforge-web"}`, `application/json`: the server process is running; `service` identifies this container (T021a)                                  | FR-014, VII.1  |
 | `GET /health/ready`       | 200, `{"status":"ready"}`, `application/json`, when the editor files are present; otherwise 503, `{"status":"not ready"}` | FR-014, VII.1 |
 | Any other path            | 404, a short plain-text body, never the editor page and never a directory listing                           | FR-009         |
 | `HEAD` for any path above | Same status and headers, no body                                                                            | —              |

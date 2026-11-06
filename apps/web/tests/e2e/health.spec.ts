@@ -11,11 +11,14 @@ test.beforeEach(({}, testInfo) => {
   test.skip(testInfo.project.name !== "container", "web container only (feature 002)");
 });
 
-test("/health/live reports the process is up, as JSON", async ({ request }) => {
+test("/health/live reports the process is up and identifies SchemaForge, as JSON", async ({
+  request,
+}) => {
   const response = await request.get("/health/live");
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toMatch(/^application\/json/);
-  expect(await response.json()).toEqual({ status: "ok" });
+  // T021a: the identifying body lets tools tell the editor apart from another program on the port.
+  expect(await response.json()).toEqual({ status: "ok", service: "schemaforge-web" });
 });
 
 test("/health/ready reports the editor files are present, as JSON", async ({ request }) => {

@@ -159,8 +159,15 @@ check which destinations it can and cannot reach.
 
 ### Edge Cases
 
-- **Port already in use**: the start command fails with a message naming the port and how to
-  choose another one; it does not silently pick a different port.
+- **Port already in use**: when Docker refuses the bind, the start command fails with a message
+  naming the port and how to choose another one; it does not silently pick a different port. On
+  Windows, Docker Desktop can instead publish `127.0.0.1:<port>` even though another program
+  already listens on that port on all addresses: the container reports healthy (its health check
+  runs inside the container), but the browser reaches the other program. Found on the primary
+  machine with an EnterpriseDB web service on 8080 (T021a). So `/health/live` identifies the
+  container (`"service":"schemaforge-web"`), and the container test run and
+  `infra/compose/verify-stack.mjs` stop within 10 seconds with a message naming the port and the
+  fix (`SF_WEB_PORT` in `.env`).
 - **Docker not running or not installed**: the documented start command fails fast with Docker's
   own error; the README's troubleshooting section explains the fix for Docker Desktop on Windows.
 - **Windows line endings and file sharing**: a clone made on Windows (CRLF checkout) still builds

@@ -5,7 +5,7 @@ one service, `web`: the visual schema editor (feature 001), served by a Caddy co
 Design and contracts: [`specs/002-local-compose-stack/`](../../specs/002-local-compose-stack/).
 
 > This README grows with each story of feature 002. Sections still to come: health and log
-> fields, networks, CI, troubleshooting.
+> fields, networks, CI.
 
 ## Start
 
@@ -58,11 +58,8 @@ PowerShell:
 $env:SF_WEB_PORT = "8088"; docker compose up --build -d --wait
 ```
 
-If the port is already in use, Compose stops with `ports are not available: exposing port TCP
-127.0.0.1:8080`. On Windows the message continues with "An attempt was made to access a socket in
-a way forbidden by its access permissions". Another program holds the port (on the reference
-laptop, a local Apache `httpd` uses 8080); choose a different `SF_WEB_PORT`. An invalid value
-fails with `invalid hostPort`.
+An invalid value fails with `invalid hostPort`. If another program already uses the port, see
+[Another program answers on the editor's port](#another-program-answers-on-the-editors-port).
 
 ## Logs
 
@@ -78,7 +75,7 @@ No other settings exist, and no secrets are needed.
 
 ## Run the tests against the container
 
-With the stack running (and `SF_WEB_PORT` set the same way, if you changed it):
+With the stack running (the tests read `SF_WEB_PORT` from your shell or `.env`, like Compose):
 
 ```bash
 pnpm --filter web e2e:container
@@ -86,3 +83,47 @@ pnpm --filter web e2e:container
 
 This runs the existing end-to-end and accessibility suites in Chromium against the container,
 plus the container-only checks in `apps/web/tests/e2e/health.spec.ts`.
+
+Before any test runs, the suite checks that SchemaForge answers on the port and stops within
+seconds if it doesn't (see the troubleshooting entry below). `node infra/compose/verify-stack.mjs`
+makes the same check.
+
+## Troubleshooting
+
+### Another program answers on the editor's port
+
+**Symptom**: `docker compose up --wait` reports `web` healthy, but <http://127.0.0.1:8080> shows
+something else (for example an EnterpriseDB page saying "Server is up and running"), and the
+container tests stop with:
+
+```text
+Port 8080 on 127.0.0.1 is answered by another program, not SchemaForge. Set SF_WEB_PORT in .env (see infra/compose/README.md).
+```
+
+**Why**: on Windows, Docker Desktop can publish `127.0.0.1:8080` even when another program
+already listens on port 8080 on all addresses. The container's health check runs inside the
+container, so it passes, but your browser reaches the other program. Sometimes Docker refuses
+instead, with `ports are not available: exposing port TCP 127.0.0.1:8080 … access … forbidden`;
+the fix is the same.
+
+**Find the program** (PowerShell or Command Prompt):
+
+```powershell
+netstat -ano | findstr :8080
+```
+
+```powershell
+tasklist /FI "PID eq <pid>"
+```
+
+Use the number in the last column of the `LISTENING` line as `<pid>`.
+
+**Fix**: pick a free port and put it in `.env` next to `compose.yaml`, so Compose and the tests
+both use it:
+
+```text
+SF_WEB_PORT=8090
+```
+
+Then restart: `docker compose down`, then `docker compose up --build -d --wait`, and open
+`http://127.0.0.1:8090`. Check with `node infra/compose/verify-stack.mjs`.
