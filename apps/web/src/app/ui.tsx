@@ -72,7 +72,10 @@ export interface UiState {
   /** Command palette (T096, Ctrl/Cmd+K). */
   paletteOpen: boolean;
   setPaletteOpen(open: boolean): void;
-  /** Element focused when the palette or shortcuts dialog opened; focus returns there on close. */
+  /**
+   * Element focused when the palette, shortcuts dialog or unsaved-changes question opened; focus
+   * returns there on close.
+   */
   dialogReturnFocus: HTMLElement | null;
 }
 
@@ -99,7 +102,7 @@ export function createUiStore(): UiStore {
     askDiscard: () =>
       new Promise<boolean>((resolve) => {
         get().unsaved?.resolve(false);
-        set({ unsaved: { resolve } });
+        set({ unsaved: { resolve }, dialogReturnFocus: activeElement() });
       }),
     answerDiscard: (discard) => {
       get().unsaved?.resolve(discard);

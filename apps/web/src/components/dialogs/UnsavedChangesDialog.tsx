@@ -1,6 +1,7 @@
 /**
  * "Discard unsaved changes?" (T076, FR-085). Shown before New model / Open when the model has
- * unsaved changes; Escape or Cancel keeps the current model.
+ * unsaved changes; Escape or Cancel keeps the current model. Focus returns to where it was when
+ * the question was asked (WCAG 2.4.3), or to the canvas after the model was replaced.
  */
 import { useStore } from "zustand";
 import {
@@ -13,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { uiStore } from "@/app/ui";
+import { focusCanvas, uiStore } from "@/app/ui";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
@@ -27,7 +28,14 @@ export function UnsavedChangesDialog() {
       open={pending !== null}
       onOpenChange={(open) => (open ? undefined : answer(false))}
     >
-      <AlertDialogContent>
+      <AlertDialogContent
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          const target = uiStore.getState().dialogReturnFocus;
+          if (target?.isConnected) target.focus();
+          else focusCanvas();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
           <AlertDialogDescription>

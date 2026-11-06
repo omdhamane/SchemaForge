@@ -52,8 +52,9 @@ Properties panel (right), validation status badge reading "Valid".
 1. **Tables & keys (US-1)**: Press `T` twice, name tables `customer` and `order`; try renaming
    `order` to `Customer` → rejected with "name already in use". Add `id bigint identity` to both
    and set as PK → columns become NOT NULL.
-2. **Relationship (US-2)**: Add `order.customer_id bigint`; press `R`, choose
-   `customer_id → customer (customer_pkey)` → 1:N edge, parent end mandatory. Add a unique
+2. **Relationship (US-2)**: Add `order.customer_id bigint` and clear Nullable (NOT NULL); press
+   `R`, choose `customer_id → customer (customer_pkey)` → 1:N edge, parent end mandatory (it is
+   optional while `customer_id` is nullable, FR-052). Add a unique
    constraint on `customer_id` → edge becomes 1:1. Change `customer_id` to `text` → FK stays,
    error SF-V062 appears.
 3. **Validation focus (US-4)**: Set default `random()` on a column → SF-V040. Pan the table off

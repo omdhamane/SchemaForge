@@ -306,3 +306,65 @@ describe("applyAutoLayout (T091a)", () => {
     expect(editor.getState().model).toBe(changed);
   });
 });
+
+describe("folding tall layers (FR-060, ADR-0003)", () => {
+  /** A worker that puts every table in one tall layer, as ELK does for many sibling tables. */
+  function oneColumnWorker() {
+    const worker: LayoutWorkerLike = {
+      onmessage: null,
+      postMessage(message: { requestId: number; graph: Graph }) {
+        let y = 0;
+        const children = message.graph.children.map((child) => {
+          const placed = { ...child, x: 0, y };
+          y += child.height + 48;
+          return placed;
+        });
+        queueMicrotask(() =>
+          worker.onmessage?.({
+            data: {
+              requestId: message.requestId,
+              ok: true,
+              result: { ...message.graph, children },
+            },
+          } as MessageEvent),
+        );
+      },
+      terminate: () => {},
+    };
+    return worker;
+  }
+
+  it("splits a tall layer into columns that suit the canvas shape, without overlaps", async () => {
+    const m = tables(30);
+    const positions = await createLayoutClient(() => oneColumnWorker()).layout(m, undefined, {
+      aspectRatio: 1.25,
+    });
+    const rects = m.schema.tables.map((t) => ({ ...positions[t.id]!, ...estimateTableSize(t) }));
+    const columns = new Set(rects.map((r) => r.x));
+    expect(columns.size).toBeGreaterThan(3);
+    const width = Math.max(...rects.map((r) => r.x + r.width)) - Math.min(...rects.map((r) => r.x));
+    const height =
+      Math.max(...rects.map((r) => r.y + r.height)) - Math.min(...rects.map((r) => r.y));
+    expect(height / width).toBeLessThan(1.5);
+    for (const r of rects) expect([r.x % 16, r.y % 16]).toEqual([0, 0]);
+    const overlap = rects.some((a, i) =>
+      rects.some(
+        (b, j) =>
+          i < j &&
+          a.x < b.x + b.width &&
+          b.x < a.x + a.width &&
+          a.y < b.y + b.height &&
+          b.y < a.y + a.height,
+      ),
+    );
+    expect(overlap).toBe(false);
+  });
+
+  it("leaves a small layout as ELK placed it", async () => {
+    const m = tables(3);
+    const positions = await createLayoutClient(() => fakeWorker()).layout(m, undefined, {
+      aspectRatio: 1.5,
+    });
+    expect(new Set(Object.values(positions).map((p) => p.y)).size).toBe(1); // still one row
+  });
+});

@@ -11,9 +11,10 @@
   },
   "scripts": {
     "generate": "tsx scripts/generate.ts",
-    "check": "tsx scripts/generate.ts --check",
+    "check": "tsx scripts/generate.ts --check && tsx scripts/generate-perf-fixture.ts --check",
     "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "perf-fixture": "tsx scripts/generate-perf-fixture.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

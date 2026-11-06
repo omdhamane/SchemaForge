@@ -2,8 +2,10 @@
  * Auto-layout client (T089, FR-062, SC-005, research R7). Builds an ELK graph from the model —
  * one node per table (measured size, else estimated) and one edge per foreign key, without
  * self-references — runs the `layered` algorithm left-to-right in a Web Worker, and returns grid-
- * snapped positions. Spacing (≥ 48 px) is larger than the 16 px snap, so snapping cannot create
- * overlaps. An empty model or a single table needs no layout.
+ * snapped positions. Tall layers are then folded into side-by-side columns to suit the canvas
+ * shape (`foldTallLayers`, ADR-0003), so Fit view can show every table. Spacing (≥ 48 px) is
+ * larger than the 16 px snap, so snapping cannot create overlaps. An empty model or a single table
+ * needs no layout.
  *
  * Failures (T091a): a worker that fails to load, crashes, or sends an unreadable message rejects
  * every pending request and is replaced on the next request; a request that takes longer than the
@@ -12,6 +14,7 @@
  */
 import { estimateTableSize, snap } from "@/domain/layout/placement";
 import { autoLayoutApply } from "@/domain/commands/layoutCommands";
+import { foldTallLayers, type PlacedBox } from "@/domain/layout/fold";
 import type { Model, TablePosition } from "@/domain/model";
 import type { EditorStore } from "./store";
 
@@ -24,11 +27,20 @@ export interface LayoutWorkerLike {
   terminate(): void;
 }
 
+export interface LayoutRequestOptions {
+  /**
+   * Width ÷ height of the canvas. Tall layers are folded into columns so the diagram suits this
+   * shape and Fit view can show every table (ADR-0003). Default 1.5.
+   */
+  aspectRatio?: number;
+}
+
 export interface LayoutClient {
   /** Positions for every table, keyed by table ID; `{}` when there is nothing to arrange. */
   layout(
     model: Model,
     sizes?: ReadonlyMap<string, { width: number; height: number }>,
+    options?: LayoutRequestOptions,
   ): Promise<Record<string, TablePosition>>;
   dispose(): void;
 }
@@ -116,7 +128,7 @@ export function createLayoutClient(
   };
 
   return {
-    async layout(model, sizes) {
+    async layout(model, sizes, options) {
       const tables = model.schema.tables;
       if (tables.length < 2) return {};
       const tableIds = new Set(tables.map((t) => t.id));
@@ -137,6 +149,7 @@ export function createLayoutClient(
           .map((fk) => ({ id: fk.id, sources: [fk.childTableId], targets: [fk.parentTableId] })),
       };
       const requestId = nextId++;
+      const startedAt = performance.now();
       const result = await new Promise<ElkResult>((resolve, reject) => {
         const timer = setTimeout(() => {
           if (pending.has(requestId)) fail(`Auto-layout timed out after ${timeoutMs} ms.`);
@@ -149,13 +162,21 @@ export function createLayoutClient(
           reject(error instanceof Error ? error : new Error(String(error)));
         }
       });
+      // Profiling aid (T101): visible in DevTools and read by the perf suite.
+      performance.measure("schemaforge:auto-layout:worker", { start: startedAt });
+      const sizeOf = new Map(graph.children.map((c) => [c.id, c]));
+      const placed: PlacedBox[] = (result.children ?? [])
+        .filter((child) => tableIds.has(child.id))
+        .map((child) => ({
+          id: child.id,
+          x: ORIGIN.x + (child.x ?? 0),
+          y: ORIGIN.y + (child.y ?? 0),
+          width: sizeOf.get(child.id)!.width,
+          height: sizeOf.get(child.id)!.height,
+        }));
       const positions: Record<string, TablePosition> = {};
-      for (const child of result.children ?? []) {
-        if (!tableIds.has(child.id)) continue;
-        positions[child.id] = {
-          x: snap(ORIGIN.x + (child.x ?? 0)),
-          y: snap(ORIGIN.y + (child.y ?? 0)),
-        };
+      for (const box of foldTallLayers(placed, { aspectRatio: options?.aspectRatio ?? 1.5 })) {
+        positions[box.id] = { x: snap(box.x), y: snap(box.y) };
       }
       return positions;
     },
@@ -177,9 +198,10 @@ export async function applyAutoLayout(
   editor: EditorStore,
   client: LayoutClient,
   sizes?: ReadonlyMap<string, { width: number; height: number }>,
+  options?: LayoutRequestOptions,
 ): Promise<AutoLayoutOutcome> {
   const model = editor.getState().model;
-  const positions = await client.layout(model, sizes);
+  const positions = await client.layout(model, sizes, options);
   if (editor.getState().model !== model) return "stale";
   editor.getState().dispatch(autoLayoutApply(positions));
   return "applied";

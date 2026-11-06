@@ -253,7 +253,15 @@ function SchemaCanvasInner() {
         focusNode();
       },
       autoLayout: async () => {
-        const outcome = await applyAutoLayout(store, layoutClient, measuredSizes());
+        // Fold tall layers to the canvas's shape so Fit view can show every table (ADR-0003).
+        const element = container.current;
+        const aspectRatio =
+          element && element.clientWidth > 0 && element.clientHeight > 0
+            ? element.clientWidth / element.clientHeight
+            : undefined;
+        const outcome = await applyAutoLayout(store, layoutClient, measuredSizes(), {
+          aspectRatio,
+        });
         if (outcome === "applied") requestAnimationFrame(fitAll);
       },
     });
