@@ -6,6 +6,7 @@
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./support/a11y";
+import { installFsAccessFake, savedFiles } from "./support/fsAccessFake";
 
 const tools = (page: Page) => page.getByRole("complementary", { name: "Modeling Tools" });
 const properties = (page: Page) => page.getByRole("complementary", { name: "Properties" });
@@ -80,30 +81,7 @@ const numberIn = async (page: Page, label: string) =>
   Number(await properties(page).getByRole("spinbutton", { name: label }).inputValue());
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown> & {
-      __sf: { files: Record<string, string> };
-    };
-    w.__sf = { files: {} };
-    w.showSaveFilePicker = async (o: { suggestedName: string }) => ({
-      kind: "file",
-      name: o.suggestedName,
-      async getFile() {
-        return new File([w.__sf.files[o.suggestedName] ?? ""], o.suggestedName);
-      },
-      async createWritable() {
-        let buffer = "";
-        return {
-          async write(chunk: string) {
-            buffer += chunk;
-          },
-          async close() {
-            w.__sf.files[o.suggestedName] = buffer;
-          },
-        };
-      },
-    });
-  });
+  await installFsAccessFake(page);
   await page.goto("/");
 });
 
@@ -185,15 +163,14 @@ test("keyboard only: two tables with keys, a relationship, move, validation focu
   await page.keyboard.press("Enter");
   await expect(properties(page).getByRole("textbox", { name: "Table name" })).toHaveValue("orders");
 
-  // Save.
+  // Save. The model must be unsaved first, so the check after saving cannot pass vacuously.
+  await expect(header(page)).toContainText(/unsaved changes/i);
   await page.keyboard.press(`${mod}+S`);
   await expect(header(page)).not.toContainText(/unsaved changes/i);
-  const saved = await page.evaluate(
-    () =>
-      (window as unknown as { __sf: { files: Record<string, string> } }).__sf.files[
-        "untitled.schemaforge.json"
-      ],
-  );
+  await expect
+    .poll(async () => (await savedFiles(page))["untitled.schemaforge.json"])
+    .toBeDefined();
+  const saved = (await savedFiles(page))["untitled.schemaforge.json"];
   const file = JSON.parse(saved!) as { schema: { tables: unknown[]; foreignKeys: unknown[] } };
   expect(file.schema.tables).toHaveLength(2);
   expect(file.schema.foreignKeys).toHaveLength(1);

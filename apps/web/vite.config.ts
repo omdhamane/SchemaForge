@@ -48,6 +48,11 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // T098b, ADR-0002: Radix overlays import react-remove-scroll, whose injected <style> tags
+      // violate `style-src 'self'`. The app never scrolls, so a no-scroll-lock stand-in is used.
+      "react-remove-scroll": fileURLToPath(
+        new URL("./src/vendor/removeScroll.tsx", import.meta.url),
+      ),
     },
   },
   worker: {

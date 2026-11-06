@@ -36,7 +36,10 @@ const headerButtonClass = [
 function FileMenu() {
   const platform = detectPlatform();
   return (
-    <DropdownMenu>
+    // Non-modal, like the WAI-ARIA menu button pattern: a modal menu sets aria-hidden on the rest
+    // of the page while its controls stay focusable (axe aria-hidden-focus). Focus still moves into
+    // the menu, Escape returns it to the trigger, and an outside click closes it.
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger aria-label="File menu" className={headerButtonClass}>
         File
         <ChevronDown aria-hidden="true" className="size-3.5" />

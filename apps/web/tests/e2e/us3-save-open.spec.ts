@@ -3,11 +3,12 @@
  * view-only changes (FR-087), and the download/upload fallback (FR-080–FR-087, SC-002).
  *
  * Native save/open dialogs cannot be driven by Playwright, so the File System Access tests install
- * an in-page fake of showSaveFilePicker/showOpenFilePicker that keeps files in memory. The fallback
+ * the shared in-page fake (support/fsAccessFake.ts) that keeps files in memory. The fallback
  * tests remove those APIs and use real downloads and file choosers.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./support/a11y";
+import { installFsAccessFake, savedFiles, setSaveAs, stageFile } from "./support/fsAccessFake";
 
 const tools = (page: Page) => page.getByRole("complementary", { name: "Modeling Tools" });
 const properties = (page: Page) => page.getByRole("complementary", { name: "Properties" });
@@ -84,54 +85,12 @@ const press = (page: Page, keys: string) =>
 
 test.describe("with the File System Access API", () => {
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      const w = window as unknown as Record<string, unknown> & {
-        __sf: { files: Record<string, string>; saveAs: string | null; open: string | null };
-      };
-      w.__sf = { files: {}, saveAs: null, open: null };
-      const handle = (name: string) => ({
-        kind: "file",
-        name,
-        async getFile() {
-          return new File([w.__sf.files[name] ?? ""], name, { type: "application/json" });
-        },
-        async createWritable() {
-          let buffer = "";
-          return {
-            async write(chunk: string | Blob) {
-              buffer += typeof chunk === "string" ? chunk : await chunk.text();
-            },
-            async close() {
-              w.__sf.files[name] = buffer;
-            },
-          };
-        },
-      });
-      w.showSaveFilePicker = async (options: { suggestedName: string }) =>
-        handle(w.__sf.saveAs ?? options.suggestedName);
-      w.showOpenFilePicker = async () => {
-        if (!w.__sf.open) throw new DOMException("The user aborted a request.", "AbortError");
-        return [handle(w.__sf.open)];
-      };
-    });
+    await installFsAccessFake(page);
     await page.goto("/");
   });
 
-  const files = (page: Page) =>
-    page.evaluate(
-      () => (window as unknown as { __sf: { files: Record<string, string> } }).__sf.files,
-    );
-  const stage = (page: Page, name: string, text: string) =>
-    page.evaluate(
-      ([n, t]) => {
-        const sf = (
-          window as unknown as { __sf: { files: Record<string, string>; open: string | null } }
-        ).__sf;
-        sf.files[n as string] = t as string;
-        sf.open = n as string;
-      },
-      [name, text],
-    );
+  const files = savedFiles;
+  const stage = stageFile;
 
   test("1 — Save writes the schema and, separately, the layout", async ({ page }) => {
     await buildModel(page);
@@ -183,9 +142,7 @@ test.describe("with the File System Access API", () => {
         .getByRole("combobox", { name: "On delete" }),
     ).toHaveValue("CASCADE");
 
-    await page.evaluate(() => {
-      (window as unknown as { __sf: { saveAs: string } }).__sf.saveAs = "copy.schemaforge.json";
-    });
+    await setSaveAs(page, "copy.schemaforge.json");
     await press(page, "Mod+Shift+S");
     await expect(header(page)).toContainText("copy.schemaforge.json");
     expect((await files(page))["copy.schemaforge.json"]).toBe(first);

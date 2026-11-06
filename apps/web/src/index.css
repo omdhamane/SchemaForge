@@ -122,4 +122,11 @@
   html {
     @apply font-sans;
   }
+  /* The app shell fills the viewport and never scrolls the document; this replaces the scroll lock
+     Radix overlays would otherwise inject as inline styles (T098b, ADR-0002). */
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
 }
