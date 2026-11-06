@@ -404,6 +404,17 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ---
 
+### Phase 7 review follow-ups
+
+- [ ] T091a [US5] Make auto-layout failures visible and safe, in apps/web/src/app/layoutClient.ts and apps/web/src/app/registerViewCommands.ts:
+  - Set `worker.onerror` (and `onmessageerror`) to reject every pending request, terminate the worker, and reset it so the next request creates a fresh one. Today a worker that fails to load or crashes leaves the promise pending forever.
+  - Add a timeout (10 s, configurable for tests) that rejects the request and terminates the worker.
+  - Discard a result when the model changed while layout was running (compare the store's model or revision before dispatching `autoLayoutApply`), so tables added meanwhile cannot be overlapped by stale positions.
+  - Replace `console.error` with the existing MessageDialog ("Auto-layout could not finish. Your diagram was not changed."), per Definition of Done X.5 (actionable errors).
+  - Add unit tests with a stubbed worker for crash, timeout, and stale result, each confirming the model is unchanged.
+
+---
+
 ## Phase 8: User Story 6 — Full keyboard operation (Priority: P2)
 
 **Goal**: Every essential action works without a pointer and without drag (FR-090, WCAG 2.2 AA).
