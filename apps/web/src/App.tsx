@@ -3,36 +3,36 @@
  */
 import { useEffect } from "react";
 import { commandRegistry } from "@/app/commands";
-import { registerCoreCommands } from "@/app/registerCoreCommands";
 import { createFileService } from "@/app/fileService/fileService";
-import { createFileActions, registerFileCommands } from "@/app/registerFileCommands";
-import { registerModelCommands } from "@/app/registerModelCommands";
-import { registerViewCommands } from "@/app/registerViewCommands";
+import { registerAppCommands } from "@/app/registerAppCommands";
+import { createFileActions } from "@/app/registerFileCommands";
 import { createUnsavedGuard } from "@/app/unsavedGuard";
 import { settingsStore } from "@/app/settings";
 import { createShortcutDispatcher } from "@/app/shortcuts";
 import { editorStore } from "@/app/store";
 import { uiStore } from "@/app/ui";
+import { CommandPalette } from "@/components/CommandPalette";
 import { ConfirmDeleteDialog } from "@/components/dialogs/ConfirmDeleteDialog";
 import { CreateRelationshipDialog } from "@/components/dialogs/CreateRelationshipDialog";
 import { MessageDialog } from "@/components/dialogs/MessageDialog";
+import { ShortcutsDialog } from "@/components/dialogs/ShortcutsDialog";
 import { UnsavedChangesDialog } from "@/components/dialogs/UnsavedChangesDialog";
 import { AppShell } from "@/components/shell/AppShell";
 
 // Registered once at module load, before the first render, so controls know which commands exist.
-registerCoreCommands(commandRegistry);
-registerModelCommands(commandRegistry, editorStore, uiStore);
-registerViewCommands(commandRegistry, editorStore, uiStore);
 const unsavedGuard = createUnsavedGuard(editorStore, uiStore);
-registerFileCommands(
-  commandRegistry,
-  createFileActions({
+registerAppCommands({
+  registry: commandRegistry,
+  editor: editorStore,
+  ui: uiStore,
+  settings: settingsStore,
+  fileActions: createFileActions({
     editor: editorStore,
     ui: uiStore,
     files: createFileService(window),
     confirmDiscard: unsavedGuard.confirmDiscard,
   }),
-);
+});
 
 const dispatcher = createShortcutDispatcher({ registry: commandRegistry, settings: settingsStore });
 
@@ -56,6 +56,8 @@ export function App() {
       <CreateRelationshipDialog />
       <UnsavedChangesDialog />
       <MessageDialog />
+      <ShortcutsDialog />
+      <CommandPalette />
     </>
   );
 }

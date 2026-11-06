@@ -66,9 +66,22 @@ export interface UiState {
   closeRelationship(): void;
   openConfirm(request: Omit<ConfirmRequest, "returnFocus">): void;
   closeConfirm(): void;
+  /** Keyboard shortcuts dialog (T097, FR-092). */
+  shortcutsOpen: boolean;
+  setShortcutsOpen(open: boolean): void;
+  /** Command palette (T096, Ctrl/Cmd+K). */
+  paletteOpen: boolean;
+  setPaletteOpen(open: boolean): void;
+  /** Element focused when the palette or shortcuts dialog opened; focus returns there on close. */
+  dialogReturnFocus: HTMLElement | null;
 }
 
 export type UiStore = StoreApi<UiState>;
+
+const activeElement = () =>
+  document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+    ? document.activeElement
+    : null;
 
 export function createUiStore(): UiStore {
   return createStore<UiState>()((set, get) => ({
@@ -114,6 +127,15 @@ export function createUiStore(): UiStore {
         },
       }),
     closeConfirm: () => set({ confirm: null }),
+    shortcutsOpen: false,
+    setShortcutsOpen: (shortcutsOpen) =>
+      set(
+        shortcutsOpen ? { shortcutsOpen, dialogReturnFocus: activeElement() } : { shortcutsOpen },
+      ),
+    paletteOpen: false,
+    setPaletteOpen: (paletteOpen) =>
+      set(paletteOpen ? { paletteOpen, dialogReturnFocus: activeElement() } : { paletteOpen }),
+    dialogReturnFocus: null,
   }));
 }
 

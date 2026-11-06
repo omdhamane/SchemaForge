@@ -78,7 +78,12 @@ export function registerViewCommands(
       run: () => {
         getCanvasController()
           ?.autoLayout()
-          .catch((error: unknown) => console.error(error));
+          .catch(() =>
+            ui.getState().openAlert({
+              title: "Auto-layout failed",
+              message: "Auto-layout could not finish. Your diagram was not changed.",
+            }),
+          );
       },
     }),
     registry.register({

@@ -96,6 +96,7 @@ describe("canvas commands (T091)", () => {
       fitView: () => calls.push("fit"),
       panBy: (dx, dy) => calls.push(`pan ${dx} ${dy}`),
       autoLayout: async () => void calls.push("layout"),
+      focusTable: () => {},
     });
     for (const id of [
       "canvas.zoomIn",
@@ -122,7 +123,7 @@ describe("canvas commands (T091)", () => {
     setCanvasController(null);
   });
 
-  it("logs a failed auto-layout instead of throwing", async () => {
+  it("shows an actionable message when auto-layout fails (Definition of Done X.5)", async () => {
     const { setCanvasController } = await import("@/app/canvasController");
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     setCanvasController({
@@ -132,10 +133,15 @@ describe("canvas commands (T091)", () => {
       fitView() {},
       panBy() {},
       autoLayout: () => Promise.reject(new Error("elk")),
+      focusTable() {},
     });
     registry.run("layout.auto");
     await frame();
-    expect(error).toHaveBeenCalled();
+    expect(ui.getState().alert).toEqual({
+      title: "Auto-layout failed",
+      message: "Auto-layout could not finish. Your diagram was not changed.",
+    });
+    expect(error).not.toHaveBeenCalled();
     error.mockRestore();
     setCanvasController(null);
   });

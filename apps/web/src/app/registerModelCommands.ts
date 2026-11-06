@@ -252,6 +252,27 @@ export function registerModelCommands(
       run: withTable((tableId) => actions.addColumn(tableId)),
     }),
     registry.register({
+      id: "column.edit",
+      title: "Edit column",
+      shortcuts: [],
+      scope: "global",
+      isEnabled: () =>
+        focusedElementId("data-column-id") !== null ||
+        (findTable(editor.getState().model, targetTableId(editor) ?? "")?.columns.length ?? 0) > 0,
+      run: () => {
+        const focused = focusedElementId("data-column-id");
+        if (focused) {
+          void focusLater(domIds.columnName(focused));
+          return;
+        }
+        const tableId = targetTableId(editor);
+        const column = tableId ? findTable(editor.getState().model, tableId)?.columns[0] : null;
+        if (!tableId || !column) return;
+        editor.getState().select({ kind: "table", id: tableId });
+        void focusLater(domIds.columnName(column.id));
+      },
+    }),
+    registry.register({
       id: "column.reorder",
       title: "Move column up / down",
       shortcuts: ["Alt+ArrowUp", "Alt+ArrowDown"],

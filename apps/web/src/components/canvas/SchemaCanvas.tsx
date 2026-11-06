@@ -38,11 +38,11 @@ import {
   type TableFlowNode,
 } from "@/app/canvasSelectors";
 import { setCanvasController } from "@/app/canvasController";
-import { createWorkerLayoutClient } from "@/app/layoutClient";
+import { applyAutoLayout, createWorkerLayoutClient } from "@/app/layoutClient";
 import { useEditor, useEditorStoreApi } from "@/app/store";
 import { uiStore, useUi } from "@/app/ui";
 import { estimateTableSize, modelBounds } from "@/domain/layout/placement";
-import { autoLayoutApply, moveTable, setViewport } from "@/domain/commands/layoutCommands";
+import { moveTable, setViewport } from "@/domain/commands/layoutCommands";
 import { findTable } from "@/domain/model";
 import { CanvasControls } from "./CanvasControls";
 import { RelationshipEdge, RelationshipMarkers } from "./RelationshipEdge";
@@ -56,14 +56,13 @@ const EDGE_TYPES: EdgeTypes = { relationship: RelationshipEdge };
 
 /**
  * React Flow's default screen-reader descriptions explain its own keyboard handling, which is
- * disabled here. Replace them with text that matches SchemaForge's keyboard model
- * (T095 extends this when arrow-key navigation between tables lands).
+ * disabled here. Replace them with text that matches SchemaForge's keyboard model (T095).
  */
+const TABLE_DESCRIPTION =
+  "Table on the schema canvas. Arrow keys move between tables, Shift plus arrow keys move the table, F6 moves between editor regions.";
 const ARIA_LABELS = {
-  "node.a11yDescription.default":
-    "Table on the schema canvas. Press F6 to move between editor regions.",
-  "node.a11yDescription.keyboardDisabled":
-    "Table on the schema canvas. Press F6 to move between editor regions.",
+  "node.a11yDescription.default": TABLE_DESCRIPTION,
+  "node.a11yDescription.keyboardDisabled": TABLE_DESCRIPTION,
   "edge.a11yDescription.default": "Relationship between two tables.",
   "minimap.ariaLabel": "Overview of the schema canvas",
 };
@@ -82,15 +81,23 @@ function SchemaCanvasInner() {
   // While a drag is in progress, show the dragged positions locally; the model changes only on
   // drag stop (one snapped moveTable per table), so a drag is one undoable-sized change.
   const [dragPositions, setDragPositions] = useState<Record<string, XYPosition>>({});
+  // React Flow reads a controlled node's size from the node object; a new object without
+  // `measured` is hidden until it is measured again, which would blur a focused table (T095).
+  // Keep the last measured size of every table and pass it back on each node.
+  const [measured, setMeasured] = useState<Record<string, { width: number; height: number }>>({});
   const nodes = useMemo(
     () =>
-      Object.keys(dragPositions).length === 0
-        ? derivedNodes
-        : derivedNodes.map((n) => {
-            const dragged = dragPositions[n.id];
-            return dragged ? { ...n, position: dragged } : n;
-          }),
-    [derivedNodes, dragPositions],
+      derivedNodes.map((n) => {
+        const dragged = dragPositions[n.id];
+        const size = measured[n.id];
+        if (!dragged && !size) return n;
+        return {
+          ...n,
+          ...(dragged ? { position: dragged } : {}),
+          ...(size ? { measured: size } : {}),
+        };
+      }),
+    [derivedNodes, dragPositions, measured],
   );
   const edges = selectEdges(model, selection);
   const hasTables = nodes.length > 0;
@@ -108,33 +115,40 @@ function SchemaCanvasInner() {
     void flowForViewport.setViewport({ x, y, zoom: zoomPercent / 100 }, { duration: 0 });
   }, [loadId, flowForViewport, store]);
 
-  // Keep the focused table on screen (new tables, keyboard focus): pan without changing zoom when
-  // it is not fully visible (US-1 #1, WCAG 2.4.11 Focus Not Obscured).
+  // Keep a table on screen (new tables, keyboard focus and movement): pan without changing zoom
+  // when it is not fully visible (US-1 #1, WCAG 2.4.11 Focus Not Obscured).
   const flow = useReactFlow();
   const container = useRef<HTMLDivElement>(null);
+  const ensureVisible = useCallback(
+    (tableId: string) => {
+      const { model: current } = store.getState();
+      const table = findTable(current, tableId);
+      const position = current.layout.tables[tableId];
+      const element = container.current;
+      if (!table || !position || !element) return;
+      const size = flow.getNode(tableId)?.measured ?? estimateTableSize(table);
+      const width = size.width ?? estimateTableSize(table).width;
+      const height = size.height ?? estimateTableSize(table).height;
+      const { x, y, zoom } = flow.getViewport();
+      const left = position.x * zoom + x;
+      const top = position.y * zoom + y;
+      const visible =
+        left >= 0 &&
+        top >= 0 &&
+        left + width * zoom <= element.clientWidth &&
+        top + height * zoom <= element.clientHeight;
+      if (!visible) {
+        void flow.setCenter(position.x + width / 2, position.y + height / 2, {
+          zoom,
+          duration: 0,
+        });
+      }
+    },
+    [flow, store],
+  );
   useEffect(() => {
-    if (!focusedTableId) return;
-    const { model: current } = store.getState();
-    const table = findTable(current, focusedTableId);
-    const position = current.layout.tables[focusedTableId];
-    const element = container.current;
-    if (!table || !position || !element) return;
-    const size = estimateTableSize(table);
-    const { x, y, zoom } = flow.getViewport();
-    const left = position.x * zoom + x;
-    const top = position.y * zoom + y;
-    const visible =
-      left >= 0 &&
-      top >= 0 &&
-      left + size.width * zoom <= element.clientWidth &&
-      top + size.height * zoom <= element.clientHeight;
-    if (!visible) {
-      void flow.setCenter(position.x + size.width / 2, position.y + size.height / 2, {
-        zoom,
-        duration: 0,
-      });
-    }
-  }, [focusedTableId, flow, store]);
+    if (focusedTableId) ensureVisible(focusedTableId);
+  }, [focusedTableId, ensureVisible]);
 
   // Center a table on request, e.g. after activating a validation issue (FR-071). Keeps the zoom.
   const reveal = useUi((s) => s.reveal);
@@ -153,12 +167,23 @@ function SchemaCanvasInner() {
 
   const onNodesChange = useCallback((changes: NodeChange<TableFlowNode>[]) => {
     const moved: Record<string, XYPosition> = {};
+    const sizes: Record<string, { width: number; height: number }> = {};
     for (const change of changes) {
       if (change.type === "position" && change.dragging && change.position) {
         moved[change.id] = change.position;
+      } else if (change.type === "dimensions" && change.dimensions) {
+        sizes[change.id] = { width: change.dimensions.width, height: change.dimensions.height };
       }
     }
     if (Object.keys(moved).length > 0) setDragPositions((d) => ({ ...d, ...moved }));
+    if (Object.keys(sizes).length > 0) {
+      setMeasured((current) => {
+        const changed = Object.entries(sizes).some(
+          ([id, size]) => current[id]?.width !== size.width || current[id]?.height !== size.height,
+        );
+        return changed ? { ...current, ...sizes } : current;
+      });
+    }
   }, []);
 
   const onNodeDragStop: OnNodeDrag<TableFlowNode> = useCallback(
@@ -176,6 +201,14 @@ function SchemaCanvasInner() {
     [store],
   );
   const onMoveEnd: OnMove = useCallback((_event, vp) => commitViewport(vp), [commitViewport]);
+
+  // The canvas is a single Tab stop (ui-commands.md): React Flow's attribution link would be a
+  // second one, so take it out of the Tab order. Zoom controls do the same (CanvasControls).
+  useEffect(() => {
+    container.current
+      ?.querySelector<HTMLElement>(".react-flow__attribution a")
+      ?.setAttribute("tabindex", "-1");
+  });
 
   // Controller for registered commands and Modeling Tools (T091).
   const layoutClient = useMemo(() => createWorkerLayoutClient(), []);
@@ -206,14 +239,26 @@ function SchemaCanvasInner() {
           .setViewport({ x: vp.x + dx, y: vp.y + dy, zoom: vp.zoom }, { duration: 0 })
           .then(settle);
       },
+      focusTable: (tableId) => {
+        ensureVisible(tableId);
+        // Off-screen tables are not rendered until the pan lands; retry for a few frames.
+        let attempts = 0;
+        const focusNode = () => {
+          const node = container.current?.querySelector<HTMLElement>(
+            `[data-table-id="${tableId}"]`,
+          );
+          if (node) node.focus({ preventScroll: true });
+          else if (attempts++ < 5) requestAnimationFrame(focusNode);
+        };
+        focusNode();
+      },
       autoLayout: async () => {
-        const positions = await layoutClient.layout(store.getState().model, measuredSizes());
-        store.getState().dispatch(autoLayoutApply(positions));
-        requestAnimationFrame(fitAll);
+        const outcome = await applyAutoLayout(store, layoutClient, measuredSizes());
+        if (outcome === "applied") requestAnimationFrame(fitAll);
       },
     });
     return () => setCanvasController(null);
-  }, [flow, store, layoutClient, commitViewport]);
+  }, [flow, store, layoutClient, commitViewport, ensureVisible]);
 
   const onNodeClick: NodeMouseHandler<TableFlowNode> = useCallback(
     (_event, node) => {

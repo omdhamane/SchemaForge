@@ -7,7 +7,7 @@ import { ChevronDown, CircleHelp, FolderOpen, Save } from "lucide-react";
 import type { ReactNode } from "react";
 import { useStore } from "zustand";
 import { commandRegistry, type CommandId } from "@/app/commands";
-import { detectPlatform, formatShortcut } from "@/app/shortcuts";
+import { ariaKeyShortcuts, detectPlatform, formatShortcut } from "@/app/shortcuts";
 import { selectIsDirty, useEditor } from "@/app/store";
 import { uiStore } from "@/app/ui";
 import {
@@ -48,6 +48,10 @@ function FileMenu() {
             <DropdownMenuItem
               key={command}
               disabled={commandRegistry.get(command) === undefined}
+              aria-keyshortcuts={ariaKeyShortcuts(
+                commandRegistry.get(command)?.shortcuts ?? [],
+                platform,
+              )}
               onSelect={() => commandRegistry.run(command)}
             >
               {label}
@@ -90,12 +94,16 @@ function HeaderButton({
   icon: ReactNode;
   iconOnly?: boolean;
 }) {
-  const available = commandRegistry.get(command) !== undefined;
+  const descriptor = commandRegistry.get(command);
+  const platform = detectPlatform();
+  const shortcut = descriptor?.shortcuts[0];
   return (
     <button
       type="button"
       aria-label={iconOnly ? label : undefined}
-      disabled={!available}
+      aria-keyshortcuts={ariaKeyShortcuts(descriptor?.shortcuts ?? [], platform)}
+      title={shortcut ? `${label} (${formatShortcut(shortcut, platform)})` : label}
+      disabled={descriptor === undefined}
       onClick={() => commandRegistry.run(command)}
       className={headerButtonClass}
     >

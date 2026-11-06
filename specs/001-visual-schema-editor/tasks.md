@@ -406,7 +406,7 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ### Phase 7 review follow-ups
 
-- [ ] T091a [US5] Make auto-layout failures visible and safe, in apps/web/src/app/layoutClient.ts and apps/web/src/app/registerViewCommands.ts:
+- [X] T091a [US5] Make auto-layout failures visible and safe, in apps/web/src/app/layoutClient.ts and apps/web/src/app/registerViewCommands.ts:
   - Set `worker.onerror` (and `onmessageerror`) to reject every pending request, terminate the worker, and reset it so the next request creates a fresh one. Today a worker that fails to load or crashes leaves the promise pending forever.
   - Add a timeout (10 s, configurable for tests) that rejects the request and terminates the worker.
   - Discard a result when the model changed while layout was running (compare the store's model or revision before dispatching `autoLayoutApply`), so tables added meanwhile cannot be overlapped by stale positions.
@@ -423,26 +423,26 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ### Tests for User Story 6 (write first, must fail)
 
-- [ ] T092 [P] [US6] Write apps/web/tests/unit/app/shortcuts.test.ts:
+- [X] T092 [P] [US6] Write apps/web/tests/unit/app/shortcuts.test.ts:
   - single-character shortcuts (`T`, `C`, `R`, `+`, `-`, `0`, `?`) fire only when the canvas has focus and the setting is on
   - typing `T` in an input inserts text
   - modifier shortcuts and the palette always work
   - turning off `settings.singleKeyShortcuts` disables single-character shortcuts only
   - (FR-093, WCAG 2.1.4)
-- [ ] T093 [P] [US6] Write apps/web/tests/component/canvasKeyboard.test.tsx:
+- [X] T093 [P] [US6] Write apps/web/tests/component/canvasKeyboard.test.tsx:
   - the canvas is one Tab stop (focused table `tabindex=0`, others `-1`)
   - `→`/`↓` next, `←`/`↑` previous, `Home`/`End` move focus in stable order (name, then ID)
   - `Shift+Arrow` moves by one 16 px step and `Ctrl/Cmd+Shift+Arrow` by 4 steps
   - one `Tab` leaves the canvas
   - the focused table scrolls into view (WCAG 2.4.11)
-- [ ] T094 [P] [US6] Write the keyboard-only e2e spec apps/web/tests/e2e/us6-keyboard.spec.ts (no `page.mouse`, no `click`). It covers US-6 acceptance scenarios 1–4 and quickstart scenario 6, then runs `expectNoA11yViolations`
+- [X] T094 [P] [US6] Write the keyboard-only e2e spec apps/web/tests/e2e/us6-keyboard.spec.ts (no `page.mouse`, no `click`). It covers US-6 acceptance scenarios 1–4 and quickstart scenario 6, then runs `expectNoA11yViolations`
 
 ### Implementation for User Story 6
 
-- [ ] T095 [US6] Implement canvas keyboard navigation and movement (roving tabindex, arrows/Home/End focus, `Shift+Arrow` and `Ctrl/Cmd+Shift+Arrow` dispatching `moveTable`, scroll-into-view) in apps/web/src/app/canvasKeyboard.ts and apps/web/src/components/canvas/SchemaCanvas.tsx (FR-061, FR-090)
-- [ ] T096 [US6] Implement the command palette (`Ctrl/Cmd+K`) listing every registered command plus a "Go to table" list, in apps/web/src/components/CommandPalette.tsx (FR-090, ui-commands.md)
-- [ ] T097 [US6] Implement the shortcuts dialog (`?` and the header help button) generated from the command registry, with the `settings.singleKeyShortcuts` toggle, and set `aria-keyshortcuts` on controls, in apps/web/src/components/dialogs/ShortcutsDialog.tsx (FR-092, FR-093)
-- [ ] T098 [US6] Audit and fix keyboard paths for every essential action listed in FR-090. Each must have a visible control or palette entry, and drag must stay optional (FR-090, VIII.2). Files: apps/web/src/app/registerModelCommands.ts, registerViewCommands.ts, registerFileCommands.ts
+- [X] T095 [US6] Implement canvas keyboard navigation and movement (roving tabindex, arrows/Home/End focus, `Shift+Arrow` and `Ctrl/Cmd+Shift+Arrow` dispatching `moveTable`, scroll-into-view) in apps/web/src/app/canvasKeyboard.ts and apps/web/src/components/canvas/SchemaCanvas.tsx (FR-061, FR-090)
+- [X] T096 [US6] Implement the command palette (`Ctrl/Cmd+K`) listing every registered command plus a "Go to table" list, in apps/web/src/components/CommandPalette.tsx (FR-090, ui-commands.md)
+- [X] T097 [US6] Implement the shortcuts dialog (`?` and the header help button) generated from the command registry, with the `settings.singleKeyShortcuts` toggle, and set `aria-keyshortcuts` on controls, in apps/web/src/components/dialogs/ShortcutsDialog.tsx (FR-092, FR-093)
+- [X] T098 [US6] Audit and fix keyboard paths for every essential action listed in FR-090. Each must have a visible control or palette entry, and drag must stay optional (FR-090, VIII.2). Files: apps/web/src/app/registerModelCommands.ts, registerViewCommands.ts, registerFileCommands.ts
 
 **Checkpoint**: All six stories pass independently; SC-007 keyboard coverage is demonstrable.
 

@@ -102,6 +102,30 @@ export function formatShortcut(shortcut: string, platform: "mac" | "other"): str
     .join("+");
 }
 
+/** ARIA names for keys that cannot be written literally in `aria-keyshortcuts`. */
+const ARIA_KEYS: Record<string, string> = { "+": "Plus", " ": "Space" };
+
+/**
+ * `aria-keyshortcuts` value for a command's shortcuts (FR-092), e.g. ["Mod+S"] → "Control+S" (or
+ * "Meta+S" on macOS); several shortcuts are space-separated. Undefined when there are none.
+ */
+export function ariaKeyShortcuts(
+  shortcuts: readonly string[],
+  platform: "mac" | "other",
+): string | undefined {
+  if (shortcuts.length === 0) return undefined;
+  return shortcuts
+    .map((shortcut) => {
+      const { mod, alt, shift } = parseShortcut(shortcut);
+      const raw = shortcut === "+" || shortcut.endsWith("++") ? "+" : shortcut.split("+").pop()!;
+      const key = ARIA_KEYS[raw] ?? (raw.length === 1 ? raw.toUpperCase() : raw);
+      return [mod && (platform === "mac" ? "Meta" : "Control"), alt && "Alt", shift && "Shift", key]
+        .filter(Boolean)
+        .join("+");
+    })
+    .join(" ");
+}
+
 export function detectPlatform(): "mac" | "other" {
   return typeof navigator !== "undefined" && /mac|iphone|ipad/i.test(navigator.platform)
     ? "mac"

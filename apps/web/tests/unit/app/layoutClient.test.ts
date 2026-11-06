@@ -1,6 +1,8 @@
 /** T086 — auto-layout client with a stubbed worker (FR-062, SC-005, Edge Cases). */
 import { describe, expect, it, vi } from "vitest";
-import { createLayoutClient, type LayoutWorkerLike } from "@/app/layoutClient";
+import { applyAutoLayout, createLayoutClient, type LayoutWorkerLike } from "@/app/layoutClient";
+import { createEditorStore } from "@/app/store";
+import { createDefaultValidationEngine } from "@/domain/validation/rules";
 import { addColumn } from "@/domain/commands/columnCommands";
 import { createForeignKey } from "@/domain/commands/fkCommands";
 import { setPrimaryKey } from "@/domain/commands/keyCommands";
@@ -160,5 +162,147 @@ describe("layout client", () => {
     expect(factory).toHaveBeenCalledTimes(1);
     client.dispose();
     expect(worker.terminate).toHaveBeenCalled();
+  });
+});
+
+/** A worker that never replies; tests drive its error handlers directly. */
+function silentWorker() {
+  const worker: LayoutWorkerLike & { posted: unknown[] } = {
+    posted: [],
+    onmessage: null,
+    onerror: null,
+    onmessageerror: null,
+    postMessage(message: unknown) {
+      worker.posted.push(message);
+    },
+    terminate: vi.fn(),
+  };
+  return worker;
+}
+
+function editorWith(model: Model) {
+  const editor = createEditorStore({
+    ids: testContext().ids,
+    engine: createDefaultValidationEngine(),
+  });
+  editor.getState().load(model);
+  return editor;
+}
+
+describe("layout client failures (T091a)", () => {
+  it("rejects every pending request when the worker crashes, and starts a fresh worker next time", async () => {
+    const first = silentWorker();
+    const second = fakeWorker();
+    const factory = vi
+      .fn<() => LayoutWorkerLike>()
+      .mockReturnValueOnce(first)
+      .mockReturnValueOnce(second);
+    const client = createLayoutClient(factory);
+    const a = client.layout(tables(2));
+    const b = client.layout(tables(3));
+    first.onerror?.(new Event("error") as ErrorEvent);
+    await expect(a).rejects.toThrow(/auto-layout/i);
+    await expect(b).rejects.toThrow(/auto-layout/i);
+    expect(first.terminate).toHaveBeenCalled();
+    expect(Object.keys(await client.layout(tables(2)))).toHaveLength(2);
+    expect(factory).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects on an unreadable message (onmessageerror)", async () => {
+    const worker = silentWorker();
+    const client = createLayoutClient(() => worker);
+    const pending = client.layout(tables(2));
+    worker.onmessageerror?.(new MessageEvent("messageerror"));
+    await expect(pending).rejects.toThrow(/auto-layout/i);
+    expect(worker.terminate).toHaveBeenCalled();
+  });
+
+  it("times out (10 s by default, configurable) and terminates the worker", async () => {
+    vi.useFakeTimers();
+    try {
+      const worker = silentWorker();
+      const client = createLayoutClient(() => worker);
+      const pending = client.layout(tables(2));
+      const settled = expect(pending).rejects.toThrow(/timed out/i);
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(worker.terminate).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      await settled;
+      expect(worker.terminate).toHaveBeenCalled();
+
+      const quick = silentWorker();
+      const short = createLayoutClient(() => quick, { timeoutMs: 50 });
+      const p = short.layout(tables(2));
+      const s = expect(p).rejects.toThrow(/timed out/i);
+      await vi.advanceTimersByTimeAsync(50);
+      await s;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("applyAutoLayout (T091a)", () => {
+  it("applies the positions as one change when the model did not change meanwhile", async () => {
+    const editor = editorWith(tables(3));
+    const before = editor.getState().revision;
+    const outcome = await applyAutoLayout(
+      editor,
+      createLayoutClient(() => fakeWorker()),
+    );
+    expect(outcome).toBe("applied");
+    expect(editor.getState().revision).toBe(before + 1);
+  });
+
+  it("leaves the model unchanged when the worker crashes", async () => {
+    const editor = editorWith(tables(3));
+    const model = editor.getState().model;
+    const worker = silentWorker();
+    const run = applyAutoLayout(
+      editor,
+      createLayoutClient(() => worker),
+    );
+    worker.onerror?.(new Event("error") as ErrorEvent);
+    await expect(run).rejects.toThrow();
+    expect(editor.getState().model).toBe(model);
+  });
+
+  it("leaves the model unchanged on timeout", async () => {
+    vi.useFakeTimers();
+    try {
+      const editor = editorWith(tables(3));
+      const model = editor.getState().model;
+      const run = applyAutoLayout(
+        editor,
+        createLayoutClient(() => silentWorker(), { timeoutMs: 100 }),
+      );
+      const settled = expect(run).rejects.toThrow(/timed out/i);
+      await vi.advanceTimersByTimeAsync(100);
+      await settled;
+      expect(editor.getState().model).toBe(model);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("discards a stale result when the model changed while layout was running", async () => {
+    const editor = editorWith(tables(3));
+    const worker = silentWorker();
+    const run = applyAutoLayout(
+      editor,
+      createLayoutClient(() => worker),
+    );
+    editor.getState().dispatch(createTable({ name: "added_meanwhile" }));
+    const changed = editor.getState().model;
+    const { requestId, graph } = worker.posted[0] as { requestId: number; graph: Graph };
+    worker.onmessage?.({
+      data: {
+        requestId,
+        ok: true,
+        result: { ...graph, children: graph.children.map((c, i) => ({ ...c, x: i * 500, y: 0 })) },
+      },
+    } as MessageEvent);
+    expect(await run).toBe("stale");
+    expect(editor.getState().model).toBe(changed);
   });
 });
