@@ -5,7 +5,7 @@
 # Base images, pinned by digest (multi-arch index) with the version alongside. Digests looked up on
 # 2026-11-06 with `docker buildx imagetools inspect`; Dependabot proposes updates (.github/dependabot.yml).
 ARG NODE_IMAGE=node:24.22.2-alpine@sha256:a34ab6d7f6f4813f4d0c5469d74685604b962fbdbf5793a7bc7b4998ecb867c8
-ARG CADDY_IMAGE=caddy:2.11.9-alpine@sha256:0bbb055bda6793c999bde78b1b5ce3e89f829fb031af2cf50056ea1246559fee
+ARG CADDY_IMAGE=caddy:2.7.6-alpine@sha256:2e1d4592f1718bb47645da5a83a846fe19094f18e6c921fdf56d174f05c63213
 
 # ---------------------------------------------------------------------------------------------
 # Build stage: install from the committed lockfile only, then build the editor.
