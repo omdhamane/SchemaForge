@@ -58,7 +58,8 @@
     "OptionalName": {
       "title": "OptionalName",
       "description": "Constraint, index, or foreign-key name. null means a derived default name (contracts/naming.md).",
-      "type": ["string", "null"]
+      "type": ["string", "null"],
+      "maxLength": 200
     },
     "DataType": {
       "title": "DataType",

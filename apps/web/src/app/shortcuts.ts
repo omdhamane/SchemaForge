@@ -7,8 +7,8 @@
  * Dispatch rules (contracts/ui-commands.md):
  * 1. Character shortcuts (a printable key without Ctrl/⌘/Alt, e.g. "T", "Shift+L", "?") fire only
  *    while the canvas has focus and only if `singleKeyShortcuts` is on (WCAG 2.1.4).
- * 2. While typing in a field, only Ctrl/⌘ shortcuts and F-keys fire, so typing, Delete and arrow
- *    keys keep their text-editing meaning.
+ * 2. While typing in a field, only Ctrl/⌘ shortcuts, F-keys, and Alt + a non-character key (e.g.
+ *    Alt+↑) fire, so typing, Delete and plain arrow keys keep their text-editing meaning.
  * 3. `canvas`-scoped commands fire only while the canvas has focus.
  */
 import type { CommandRegistry } from "./commands";
@@ -145,7 +145,9 @@ export function createShortcutDispatcher({
         for (const shortcut of command.shortcuts) {
           const parsed = parseShortcut(shortcut);
           if (!matchesShortcut(event, parsed)) continue;
-          if (editable && !parsed.mod && !/^f\d+$/.test(parsed.key)) continue;
+          const fKey = /^f\d+$/.test(parsed.key);
+          const altNonCharacter = parsed.alt && !isPrintable(parsed.key);
+          if (editable && !parsed.mod && !fKey && !altNonCharacter) continue;
           if (
             isCharacterShortcut(parsed) &&
             (!inCanvas || !settings.getState().singleKeyShortcuts)
@@ -156,7 +158,7 @@ export function createShortcutDispatcher({
           if (command.isEnabled?.() === false) continue;
 
           event.preventDefault();
-          command.run();
+          command.run({ shortcut });
           return true;
         }
       }

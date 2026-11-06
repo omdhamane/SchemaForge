@@ -34,7 +34,7 @@ Properties, issues list).
 | `index.add/edit/delete` | Manage indexes | — | Properties "Indexes" section | FR-034–037 |
 | `fk.create` | Create FK via form: child columns → parent table → parent key → actions | `R` | Modeling Tools "Relationship" (also drag handle-to-handle) | FR-040–043 |
 | `fk.edit/delete` | Edit/delete selected FK | `Delete` on selected edge | Properties (FK selected via table's relationship list) | FR-044 |
-| `canvas.focusNext/Prev` | Move focus between tables (stable order: name, then ID) | `→`/`↓` next, `←`/`↑` previous, `Home`/`End` first/last (canvas focused) | Table list in command palette | US-6 #4 |
+| `canvas.focusNext/Prev` | Move focus between tables (stable order: lowercase name, then exact name, then ID — e.g. `address`, `customer`, `Order`) | `→`/`↓` next, `←`/`↑` previous, `Home`/`End` first/last (canvas focused) | Table list in command palette | US-6 #4 |
 | `region.next/prev` | Move focus to the next/previous editor region | `F6` / `Shift+F6` | `Tab` | US-6 #4 |
 | `settings.singleKeyShortcuts` | Turn single-character shortcuts on/off (session setting) | — | Shortcuts dialog toggle | FR-093 |
 | `canvas.pan` | Pan the view | `Ctrl/Cmd+Arrow` (canvas focused) | Scrollbars/minimap | FR-060 |

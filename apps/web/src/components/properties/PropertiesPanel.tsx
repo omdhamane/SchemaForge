@@ -1,9 +1,10 @@
 /**
- * Right Properties panel (T031, FR-001). Phase 2 shows the empty state and the current
- * selection; T051/T052/T066 add the table, column, key, index, and relationship editors.
+ * Right Properties panel (T031, FR-001). Shows the editor for the selected table (T051, T052);
+ * T066 adds the relationship editor.
  */
 import { useEditor } from "@/app/store";
 import { findTable } from "@/domain/model";
+import { TableProperties } from "./TableProperties";
 
 export function PropertiesPanel() {
   const selection = useEditor((s) => s.selection);
@@ -15,7 +16,7 @@ export function PropertiesPanel() {
       data-region="properties"
       tabIndex={-1}
       aria-labelledby="properties-heading"
-      className="flex w-80 shrink-0 flex-col gap-3 border-l border-border bg-surface p-4 focus:outline-none"
+      className="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l border-border bg-surface p-4 focus:outline-none"
     >
       <h2
         id="properties-heading"
@@ -24,9 +25,7 @@ export function PropertiesPanel() {
         Properties
       </h2>
       {table ? (
-        <p className="text-sm text-ink">
-          Table <span className="font-semibold">{table.name || "(unnamed)"}</span>
-        </p>
+        <TableProperties key={table.id} table={table} />
       ) : (
         <p className="text-sm text-muted-foreground">
           Select a table on the canvas to edit its properties.

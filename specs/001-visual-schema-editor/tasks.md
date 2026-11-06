@@ -133,30 +133,30 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ### Phase 2 review follow-ups (do first)
 
-- [ ] T033a [US1] Add `maxLength: 200` to `OptionalName` (constraint, index, and FK names) in packages/contracts/canonical-schema/v1/canonical-schema.v1.json, matching table and column names, so an opened file cannot carry unbounded names. Regenerate (`pnpm --filter contracts generate`), add the invalid-structure fixture `constraint-name-too-long-200.json`, and update rule 7 in contracts/canonical-schema-v1.md
-- [ ] T033b [US1] Make the canvas focus order case-insensitive: sort by `name.toLowerCase()`, then `name`, then `id` in `tablesInFocusOrder` in apps/web/src/app/canvasSelectors.ts, consistent with case-insensitive name rules (contracts/naming.md). Add a unit test with `Order`, `customer`, and `address`, and update the `canvas.focusNext/Prev` row in contracts/ui-commands.md
+- [X] T033a [US1] Add `maxLength: 200` to `OptionalName` (constraint, index, and FK names) in packages/contracts/canonical-schema/v1/canonical-schema.v1.json, matching table and column names, so an opened file cannot carry unbounded names. Regenerate (`pnpm --filter contracts generate`), add the invalid-structure fixture `constraint-name-too-long-200.json`, and update rule 7 in contracts/canonical-schema-v1.md
+- [X] T033b [US1] Make the canvas focus order case-insensitive: sort by `name.toLowerCase()`, then `name`, then `id` in `tablesInFocusOrder` in apps/web/src/app/canvasSelectors.ts, consistent with case-insensitive name rules (contracts/naming.md). Add a unit test with `Order`, `customer`, and `address`, and update the `canvas.focusNext/Prev` row in contracts/ui-commands.md
 
 ### Tests for User Story 1 (write first, must fail)
 
-- [ ] T034 [P] [US1] Write apps/web/tests/unit/domain/tableCommands.test.ts:
+- [X] T034 [P] [US1] Write apps/web/tests/unit/domain/tableCommands.test.ts:
   - `createTable` assigns the default unique name `table_N` and a non-overlapping position snapped to 16 px (FR-010, FR-012)
   - `renameTable` to an existing name in any case is rejected with "name already in use" (FR-011)
   - `deleteTable` removes columns, PK, UQs, indexes, FKs where the table is child or parent, and its layout entry, and returns the list of removed FKs for confirmation (FR-013)
-- [ ] T035 [P] [US1] Write apps/web/tests/unit/domain/columnCommands.test.ts:
+- [X] T035 [P] [US1] Write apps/web/tests/unit/domain/columnCommands.test.ts:
   - add, rename, reorder, edit, and delete columns (FR-020, FR-021)
   - `setIdentity(true)` is rejected on non-integer types, and on integer types clears `default` and sets `nullable=false` (FR-023)
   - `deleteColumn` removes the column from PK/UQ/index lists, drops any that become empty, removes FKs using it on either side, and returns the affected items (Edge Cases, FR-037)
-- [ ] T036 [P] [US1] Write apps/web/tests/unit/domain/keyCommands.test.ts:
+- [X] T036 [P] [US1] Write apps/web/tests/unit/domain/keyCommands.test.ts:
   - `setPrimaryKey` keeps column order and sets `nullable=false` on its columns; at most one PK per table (FR-030, FR-031)
   - add/edit/delete unique constraints (FR-032)
   - add/edit/delete indexes with an ordered column list and a `unique` flag, B-tree only (FR-034, FR-035)
-- [ ] T037 [P] [US1] Write apps/web/tests/unit/domain/defaults.test.ts for the default grammar in contracts/validation-rules.md:
+- [X] T037 [P] [US1] Write apps/web/tests/unit/domain/defaults.test.ts for the default grammar in contracts/validation-rules.md:
   - integer `-?[0-9]+`, decimal/exponent, `'…'` with `''` escape, `true`/`false`, `NULL`, `now()`, `current_timestamp`, `gen_random_uuid()` — all case-insensitive and trimmed
   - type compatibility for every form
   - `random()`, `1::int`, `a + b` and unquoted words classify as not allowed
   - the classifier never evaluates input (FR-024, IV.3)
-- [ ] T038 [P] [US1] Write apps/web/tests/contract/naming-fixtures.test.ts. For every `packages/contracts/fixtures/naming/*.json`, the derived names equal `expected` (contracts/naming.md)
-- [ ] T039 [P] [US1] Create semantic fixtures with `.expected.json` in fx/semantic/:
+- [X] T038 [P] [US1] Write apps/web/tests/contract/naming-fixtures.test.ts. For every `packages/contracts/fixtures/naming/*.json`, the derived names equal `expected` (contracts/naming.md)
+- [X] T039 [P] [US1] Create semantic fixtures with `.expected.json` in fx/semantic/:
   - `v001-duplicate-table-name.json`
   - `v002-empty-name.json`
   - `v003-name-over-63-bytes.json`
@@ -179,7 +179,7 @@ cites the requirement IDs it satisfies (Constitution I.2).
   - `v041-null-default-not-null.json`
   - `v050-duplicate-column-in-key.json`
   - `v051-duplicate-index.json`
-- [ ] T040 [P] [US1] Create naming fixtures in packages/contracts/fixtures/naming/, one per worked example in contracts/naming.md:
+- [X] T040 [P] [US1] Create naming fixtures in packages/contracts/fixtures/naming/, one per worked example in contracts/naming.md:
   - `pk-basic.json`
   - `uq-composite.json`
   - `idx-composite.json`
@@ -188,31 +188,31 @@ cites the requirement IDs it satisfies (Constitution I.2).
   - `truncation-60a.json` → 58×`a` + `_pkey`
   - `two-unnamed-indexes.json` → `t_a_idx`, `t_a_idx1`
   - `multibyte-truncation.json`
-- [ ] T041 [P] [US1] Write the e2e spec apps/web/tests/e2e/us1-tables.spec.ts covering US-1 acceptance scenarios 1–7 (with the composite PK, the `numeric(10,2)` column, the identity column, delete with confirmation, and a two-column index with its derived name), plus `expectNoA11yViolations` after each scenario
+- [X] T041 [P] [US1] Write the e2e spec apps/web/tests/e2e/us1-tables.spec.ts covering US-1 acceptance scenarios 1–7 (with the composite PK, the `numeric(10,2)` column, the identity column, delete with confirmation, and a two-column index with its derived name), plus `expectNoA11yViolations` after each scenario
 
 ### Implementation for User Story 1
 
-- [ ] T042 [US1] Implement `createTable`, `renameTable`, `deleteTable` (with cascade report) and non-overlapping initial placement in apps/web/src/domain/commands/tableCommands.ts and apps/web/src/domain/layout/placement.ts (FR-010–FR-013)
-- [ ] T043 [US1] Implement the column commands (`addColumn`, `renameColumn`, `reorderColumn`, `updateColumn`, `setIdentity`, `deleteColumn` with cascade report) in apps/web/src/domain/commands/columnCommands.ts (FR-020–FR-023)
-- [ ] T044 [US1] Implement `setPrimaryKey`, the unique-constraint commands, and the index commands in apps/web/src/domain/commands/keyCommands.ts (FR-030–FR-036)
-- [ ] T045 [P] [US1] Implement the default-value classifier `classifyDefault(text, column) → { kind: "ok" } | { kind: "notAllowed" } | { kind: "typeMismatch" }` as a pure tokenizer that never evaluates input, in apps/web/src/domain/defaults.ts (FR-024)
-- [ ] T046 [US1] Implement derived names exactly per contracts/naming.md in apps/web/src/domain/naming.ts:
+- [X] T042 [US1] Implement `createTable`, `renameTable`, `deleteTable` (with cascade report) and non-overlapping initial placement in apps/web/src/domain/commands/tableCommands.ts and apps/web/src/domain/layout/placement.ts (FR-010–FR-013)
+- [X] T043 [US1] Implement the column commands (`addColumn`, `renameColumn`, `reorderColumn`, `updateColumn`, `setIdentity`, `deleteColumn` with cascade report) in apps/web/src/domain/commands/columnCommands.ts (FR-020–FR-023)
+- [X] T044 [US1] Implement `setPrimaryKey`, the unique-constraint commands, and the index commands in apps/web/src/domain/commands/keyCommands.ts (FR-030–FR-036)
+- [X] T045 [P] [US1] Implement the default-value classifier `classifyDefault(text, column) → { kind: "ok" } | { kind: "notAllowed" } | { kind: "typeMismatch" }` as a pure tokenizer that never evaluates input, in apps/web/src/domain/defaults.ts (FR-024)
+- [X] T046 [US1] Implement derived names exactly per contracts/naming.md in apps/web/src/domain/naming.ts:
   - parts + label
   - 63-byte UTF-8 truncation by whole code point
   - used set seeded with lowercase explicit names
   - processing in ascending full-ID order
   - collision suffixes `n` = 1, 2, …
-- [ ] T047 [US1] Add the pinned keyword list packages/contracts/naming/postgresql-17-reserved-keywords.json: a sorted, lowercase array of the PostgreSQL 17 Appendix C categories "reserved" and "reserved (can be function or type)". Record the source URL and retrieval date in packages/contracts/naming/README.md (R13)
-- [ ] T048 [US1] Implement the name, table, and column rules SF-V001–V005 and SF-V010–V012 in apps/web/src/domain/validation/rules/names.ts and apps/web/src/domain/validation/rules/tables.ts:
+- [X] T047 [US1] Add the pinned keyword list packages/contracts/naming/postgresql-17-reserved-keywords.json: a sorted, lowercase array of the PostgreSQL 17 Appendix C categories "reserved" and "reserved (can be function or type)". Record the source URL and retrieval date in packages/contracts/naming/README.md (R13)
+- [X] T048 [US1] Implement the name, table, and column rules SF-V001–V005 and SF-V010–V012 in apps/web/src/domain/validation/rules/names.ts and apps/web/src/domain/validation/rules/tables.ts:
   - case-insensitive comparison = JS `toLowerCase()`, no locale, no trim
   - V001/V010 reported on all but the lowest ID
   - V004 pattern `^[a-z_][a-z0-9_$]*$` plus the keyword list
-- [ ] T049 [US1] Implement the column, key, identity, default, and index rules SF-V020–V022, SF-V030–V033, SF-V040–V041, SF-V050–V051 in apps/web/src/domain/validation/rules/columns.ts and apps/web/src/domain/validation/rules/constraints.ts
-- [ ] T050 [US1] Implement the memoized `TableNode` (name header, column rows with type/PK/NN/identity markers, `role="group"` with accessible name "Table customer, 4 columns, primary key id", focus ring token) in apps/web/src/components/canvas/TableNode.tsx (FR-091)
-- [ ] T051 [US1] Implement the Properties panel for a selected table (name field with inline duplicate-name error, X/Y fields, column list editor with type select, conditional length / precision+scale inputs, nullable, default, identity toggles, up/down reorder buttons) in apps/web/src/components/properties/TableProperties.tsx and apps/web/src/components/properties/ColumnEditor.tsx (FR-020–FR-024, FR-022)
-- [ ] T052 [US1] Implement the Keys and Indexes sections (ordered column pickers, derived default names shown as placeholders, unique flag on indexes) in apps/web/src/components/properties/KeysSection.tsx and apps/web/src/components/properties/IndexesSection.tsx (FR-030–FR-036)
-- [ ] T053 [US1] Implement the delete confirmation dialog, which lists the cascade report (FKs, constraints, and indexes to be removed), traps focus, and returns focus to the invoker, in apps/web/src/components/dialogs/ConfirmDeleteDialog.tsx (FR-013, Edge Cases)
-- [ ] T054 [US1] Register the commands `table.create` (`T`), `table.rename` (`F2`), `table.delete` (`Delete`), `column.add` (`C`), `column.reorder` (`Alt+↑/↓`), `column.delete`, `pk.set`, `unique.*` and `index.*`, and wire the Modeling Tools "Table" button, in apps/web/src/app/registerModelCommands.ts (contracts/ui-commands.md)
+- [X] T049 [US1] Implement the column, key, identity, default, and index rules SF-V020–V022, SF-V030–V033, SF-V040–V041, SF-V050–V051 in apps/web/src/domain/validation/rules/columns.ts and apps/web/src/domain/validation/rules/constraints.ts
+- [X] T050 [US1] Implement the memoized `TableNode` (name header, column rows with type/PK/NN/identity markers, `role="group"` with accessible name "Table customer, 4 columns, primary key id", focus ring token) in apps/web/src/components/canvas/TableNode.tsx (FR-091)
+- [X] T051 [US1] Implement the Properties panel for a selected table (name field with inline duplicate-name error, X/Y fields, column list editor with type select, conditional length / precision+scale inputs, nullable, default, identity toggles, up/down reorder buttons) in apps/web/src/components/properties/TableProperties.tsx and apps/web/src/components/properties/ColumnEditor.tsx (FR-020–FR-024, FR-022)
+- [X] T052 [US1] Implement the Keys and Indexes sections (ordered column pickers, derived default names shown as placeholders, unique flag on indexes) in apps/web/src/components/properties/KeysSection.tsx and apps/web/src/components/properties/IndexesSection.tsx (FR-030–FR-036)
+- [X] T053 [US1] Implement the delete confirmation dialog, which lists the cascade report (FKs, constraints, and indexes to be removed), traps focus, and returns focus to the invoker, in apps/web/src/components/dialogs/ConfirmDeleteDialog.tsx (FR-013, Edge Cases)
+- [X] T054 [US1] Register the commands `table.create` (`T`), `table.rename` (`F2`), `table.delete` (`Delete`), `column.add` (`C`), `column.reorder` (`Alt+↑/↓`), `column.delete`, `pk.set`, `unique.*` and `index.*`, and wire the Modeling Tools "Table" button, in apps/web/src/app/registerModelCommands.ts (contracts/ui-commands.md)
 
 **Checkpoint**: US1 passes its e2e spec and unit tests on its own. MVP demo possible (no persistence yet).
 

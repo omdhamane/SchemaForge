@@ -1,0 +1,120 @@
+{
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JC8Q4Z6N7Y5V3K2M1H0G90A3": {
+        "x": 96,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A0",
+            "identity": false,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A1",
+            "identity": false,
+            "length": null,
+            "name": "code",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A2",
+            "identity": false,
+            "length": null,
+            "name": "sku",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JC8Q4Z6N7Y5V3K2M1H0G90A3",
+        "indexes": [
+          {
+            "columnIds": [
+              "col_01JC8Q4Z6N7Y5V3K2M1H0G90A1"
+            ],
+            "id": "idx_01JC8Q4Z6N7Y5V3K2M1H0G90A6",
+            "name": null,
+            "unique": false
+          },
+          {
+            "columnIds": [
+              "col_01JC8Q4Z6N7Y5V3K2M1H0G90A1"
+            ],
+            "id": "idx_01JC8Q4Z6N7Y5V3K2M1H0G90A7",
+            "name": null,
+            "unique": false
+          },
+          {
+            "columnIds": [
+              "col_01JC8Q4Z6N7Y5V3K2M1H0G90A0"
+            ],
+            "id": "idx_01JC8Q4Z6N7Y5V3K2M1H0G90A8",
+            "name": null,
+            "unique": false
+          },
+          {
+            "columnIds": [
+              "col_01JC8Q4Z6N7Y5V3K2M1H0G90A2"
+            ],
+            "id": "idx_01JC8Q4Z6N7Y5V3K2M1H0G90A9",
+            "name": null,
+            "unique": false
+          },
+          {
+            "columnIds": [
+              "col_01JC8Q4Z6N7Y5V3K2M1H0G90A1",
+              "col_01JC8Q4Z6N7Y5V3K2M1H0G90A2"
+            ],
+            "id": "idx_01JC8Q4Z6N7Y5V3K2M1H0G90AA",
+            "name": null,
+            "unique": false
+          }
+        ],
+        "name": "item",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JC8Q4Z6N7Y5V3K2M1H0G90A0"
+          ],
+          "id": "pk_01JC8Q4Z6N7Y5V3K2M1H0G90A4",
+          "name": null
+        },
+        "uniqueConstraints": [
+          {
+            "columnIds": [
+              "col_01JC8Q4Z6N7Y5V3K2M1H0G90A2"
+            ],
+            "id": "uq_01JC8Q4Z6N7Y5V3K2M1H0G90A5",
+            "name": null
+          }
+        ]
+      }
+    ]
+  }
+}

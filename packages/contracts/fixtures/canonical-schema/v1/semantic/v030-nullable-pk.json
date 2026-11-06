@@ -1,0 +1,48 @@
+{
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JC8Q4Z6N7Y5V3K2M1H0G90A1": {
+        "x": 96,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A0",
+            "identity": false,
+            "length": null,
+            "name": "id",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JC8Q4Z6N7Y5V3K2M1H0G90A1",
+        "indexes": [],
+        "name": "item",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JC8Q4Z6N7Y5V3K2M1H0G90A0"
+          ],
+          "id": "pk_01JC8Q4Z6N7Y5V3K2M1H0G90A2",
+          "name": null
+        },
+        "uniqueConstraints": []
+      }
+    ]
+  }
+}

@@ -29,10 +29,18 @@ export function tableAccessibleName(table: Table): string {
   return `Table ${table.name || "(unnamed)"}, ${columns}, ${pk}`;
 }
 
-/** Stable focus order: by name (code-unit order), then by ID (ui-commands.md). */
+const compareCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * Stable focus order: by lowercase name (case-insensitive, like every name rule in
+ * contracts/naming.md), then exact name, then ID — so `address`, `customer`, `Order`.
+ */
 export function tablesInFocusOrder(model: Model): Table[] {
-  return [...model.schema.tables].sort((a, b) =>
-    a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+  return [...model.schema.tables].sort(
+    (a, b) =>
+      compareCodeUnits(a.name.toLowerCase(), b.name.toLowerCase()) ||
+      compareCodeUnits(a.name, b.name) ||
+      compareCodeUnits(a.id, b.id),
   );
 }
 

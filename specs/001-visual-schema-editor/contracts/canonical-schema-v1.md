@@ -23,7 +23,7 @@
 5. `columnIds`, `childColumnIds`, `parentColumnIds`: arrays of column IDs, `minItems: 1`.
 6. `onDelete`, `onUpdate` ∈ `NO ACTION, RESTRICT, CASCADE, SET NULL, SET DEFAULT`.
 7. `name` for tables/columns: string, `maxLength: 200` (empty allowed structurally; flagged
-   semantically). Constraint/index/FK `name`: `string | null`.
+   semantically). Constraint/index/FK `name`: `string | null`, also `maxLength: 200`.
 8. `default`: `string | null`, `maxLength: 1000`.
 9. Layout: `tables` is an object whose property names match the table-ID pattern and whose values
    are `{ x: integer, y: integer }`; `viewport` is `{ x: integer, y: integer, zoomPercent: integer 10–400 }`. Every number in the

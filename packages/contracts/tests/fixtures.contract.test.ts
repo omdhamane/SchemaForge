@@ -72,3 +72,28 @@ describe("semantic fixture expectations", () => {
     });
   });
 });
+
+describe("naming fixtures (contracts/naming.md)", () => {
+  const NAMING = fileURLToPath(new URL("../fixtures/naming/", import.meta.url));
+  const files = existsSync(NAMING)
+    ? readdirSync(NAMING)
+        .filter((f) => f.endsWith(".json"))
+        .sort()
+    : [];
+
+  it("exist for every worked example", () => {
+    expect(files.length).toBeGreaterThanOrEqual(8);
+  });
+
+  describe.each(files)("naming/%s", (name) => {
+    it("is { model, expected } with a structurally valid model", () => {
+      const fixture = JSON.parse(readFileSync(join(NAMING, name), "utf8")) as {
+        model: unknown;
+        expected: Record<string, unknown>;
+      };
+      expect(validate(fixture.model), errorsOf()).toBe(true);
+      expect(Object.keys(fixture.expected).length).toBeGreaterThan(0);
+      for (const value of Object.values(fixture.expected)) expect(typeof value).toBe("string");
+    });
+  });
+});

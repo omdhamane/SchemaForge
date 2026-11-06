@@ -221,3 +221,42 @@ describe("settings", () => {
     expect(createSettingsStore().getState().singleKeyShortcuts).toBe(true);
   });
 });
+
+describe("Alt+arrow shortcuts and matched-shortcut context (T054 column.reorder)", () => {
+  it("fire inside inputs (they do not edit text) and tell the command which shortcut matched", () => {
+    document.body.innerHTML = `<div data-column-id="col_X"><input id="f" /></div>`;
+    const input = document.getElementById("f") as HTMLInputElement;
+    const registry = createCommandRegistry();
+    const seen: Array<string | undefined> = [];
+    registry.register({
+      id: "column.reorder",
+      title: "Move column",
+      shortcuts: ["Alt+ArrowUp", "Alt+ArrowDown"],
+      scope: "global",
+      run: (context) => seen.push(context?.shortcut),
+    });
+    const dispatcher = createShortcutDispatcher({ registry, settings: createSettingsStore() });
+    expect(dispatcher.handleKeyDown(key({ key: "ArrowDown", altKey: true, target: input }))).toBe(
+      true,
+    );
+    expect(dispatcher.handleKeyDown(key({ key: "ArrowUp", altKey: true, target: input }))).toBe(
+      true,
+    );
+    expect(seen).toEqual(["Alt+ArrowDown", "Alt+ArrowUp"]);
+  });
+
+  it("still blocks Alt+letter inside inputs (it can type characters on some layouts)", () => {
+    document.body.innerHTML = `<input id="f" />`;
+    const input = document.getElementById("f") as HTMLInputElement;
+    const registry = createCommandRegistry();
+    registry.register({
+      id: "help.shortcuts",
+      title: "x",
+      shortcuts: ["Alt+H"],
+      scope: "global",
+      run: () => {},
+    });
+    const dispatcher = createShortcutDispatcher({ registry, settings: createSettingsStore() });
+    expect(dispatcher.handleKeyDown(key({ key: "h", altKey: true, target: input }))).toBe(false);
+  });
+});

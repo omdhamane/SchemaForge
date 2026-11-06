@@ -5,7 +5,7 @@
 "use strict";
 export const validate = validate20;
 export default validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://schemaforge.dev/contracts/canonical-schema/v1","title":"Model","description":"SchemaForge canonical model file, format version 1 (PostgreSQL). Normative summary: specs/001-visual-schema-editor/contracts/canonical-schema-v1.md. Structural rules only; semantic rules (references, uniqueness, type applicability) are in contracts/validation-rules.md so work-in-progress files still open.","type":"object","additionalProperties":false,"required":["formatVersion","dialect","schema","layout"],"properties":{"formatVersion":{"const":1},"dialect":{"const":"postgresql"},"schema":{"$ref":"#/$defs/Schema"},"layout":{"$ref":"#/$defs/Layout"}},"$defs":{"TableId":{"title":"TableId","type":"string","pattern":"^tbl_[0-9A-HJKMNP-TV-Z]{26}$"},"ColumnId":{"title":"ColumnId","type":"string","pattern":"^col_[0-9A-HJKMNP-TV-Z]{26}$"},"PrimaryKeyId":{"title":"PrimaryKeyId","type":"string","pattern":"^pk_[0-9A-HJKMNP-TV-Z]{26}$"},"UniqueConstraintId":{"title":"UniqueConstraintId","type":"string","pattern":"^uq_[0-9A-HJKMNP-TV-Z]{26}$"},"IndexId":{"title":"IndexId","type":"string","pattern":"^idx_[0-9A-HJKMNP-TV-Z]{26}$"},"ForeignKeyId":{"title":"ForeignKeyId","type":"string","pattern":"^fk_[0-9A-HJKMNP-TV-Z]{26}$"},"ColumnIdList":{"title":"ColumnIdList","type":"array","minItems":1,"items":{"$ref":"#/$defs/ColumnId"}},"ObjectName":{"title":"ObjectName","description":"Table or column name as entered. Empty and over-63-byte names are semantic errors (SF-V002, SF-V003), not structural ones.","type":"string","maxLength":200},"OptionalName":{"title":"OptionalName","description":"Constraint, index, or foreign-key name. null means a derived default name (contracts/naming.md).","type":["string","null"]},"DataType":{"title":"DataType","type":"string","enum":["smallint","integer","bigint","numeric","decimal","real","double precision","boolean","char","varchar","text","date","time","timestamp","timestamptz","interval","uuid","json","jsonb","bytea"]},"ReferentialAction":{"title":"ReferentialAction","type":"string","enum":["NO ACTION","RESTRICT","CASCADE","SET NULL","SET DEFAULT"]},"Column":{"title":"Column","type":"object","additionalProperties":false,"required":["id","name","dataType","length","precision","scale","nullable","default","identity"],"properties":{"id":{"$ref":"#/$defs/ColumnId"},"name":{"$ref":"#/$defs/ObjectName"},"dataType":{"$ref":"#/$defs/DataType"},"length":{"type":["integer","null"],"minimum":1,"maximum":10485760},"precision":{"type":["integer","null"],"minimum":1,"maximum":1000},"scale":{"type":["integer","null"],"minimum":0,"maximum":1000},"nullable":{"type":"boolean"},"default":{"description":"Default value exactly as entered. Classified against the default grammar, never evaluated (SF-V040, SF-V041).","type":["string","null"],"maxLength":1000},"identity":{"type":"boolean"}}},"PrimaryKey":{"title":"PrimaryKey","type":"object","additionalProperties":false,"required":["id","name","columnIds"],"properties":{"id":{"$ref":"#/$defs/PrimaryKeyId"},"name":{"$ref":"#/$defs/OptionalName"},"columnIds":{"$ref":"#/$defs/ColumnIdList"}}},"UniqueConstraint":{"title":"UniqueConstraint","type":"object","additionalProperties":false,"required":["id","name","columnIds"],"properties":{"id":{"$ref":"#/$defs/UniqueConstraintId"},"name":{"$ref":"#/$defs/OptionalName"},"columnIds":{"$ref":"#/$defs/ColumnIdList"}}},"Index":{"title":"Index","description":"B-tree index over an ordered column list (FR-034, FR-035).","type":"object","additionalProperties":false,"required":["id","name","columnIds","unique"],"properties":{"id":{"$ref":"#/$defs/IndexId"},"name":{"$ref":"#/$defs/OptionalName"},"columnIds":{"$ref":"#/$defs/ColumnIdList"},"unique":{"type":"boolean"}}},"Table":{"title":"Table","type":"object","additionalProperties":false,"required":["id","name","columns","primaryKey","uniqueConstraints","indexes"],"properties":{"id":{"$ref":"#/$defs/TableId"},"name":{"$ref":"#/$defs/ObjectName"},"columns":{"type":"array","items":{"$ref":"#/$defs/Column"}},"primaryKey":{"anyOf":[{"$ref":"#/$defs/PrimaryKey"},{"type":"null"}]},"uniqueConstraints":{"type":"array","items":{"$ref":"#/$defs/UniqueConstraint"}},"indexes":{"type":"array","items":{"$ref":"#/$defs/Index"}}}},"ForeignKey":{"title":"ForeignKey","type":"object","additionalProperties":false,"required":["id","name","childTableId","childColumnIds","parentTableId","parentColumnIds","onDelete","onUpdate"],"properties":{"id":{"$ref":"#/$defs/ForeignKeyId"},"name":{"$ref":"#/$defs/OptionalName"},"childTableId":{"$ref":"#/$defs/TableId"},"childColumnIds":{"$ref":"#/$defs/ColumnIdList"},"parentTableId":{"$ref":"#/$defs/TableId"},"parentColumnIds":{"$ref":"#/$defs/ColumnIdList"},"onDelete":{"$ref":"#/$defs/ReferentialAction"},"onUpdate":{"$ref":"#/$defs/ReferentialAction"}}},"Schema":{"title":"Schema","type":"object","additionalProperties":false,"required":["tables","foreignKeys"],"properties":{"tables":{"type":"array","items":{"$ref":"#/$defs/Table"}},"foreignKeys":{"type":"array","items":{"$ref":"#/$defs/ForeignKey"}}}},"TablePosition":{"title":"TablePosition","type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer"},"y":{"type":"integer"}}},"Viewport":{"title":"Viewport","type":"object","additionalProperties":false,"required":["x","y","zoomPercent"],"properties":{"x":{"type":"integer"},"y":{"type":"integer"},"zoomPercent":{"type":"integer","minimum":10,"maximum":400}}},"Layout":{"title":"Layout","description":"Canvas positions and view state only; carries no schema meaning (FR-063).","type":"object","additionalProperties":false,"required":["tables","viewport"],"properties":{"tables":{"type":"object","propertyNames":{"$ref":"#/$defs/TableId"},"additionalProperties":{"$ref":"#/$defs/TablePosition"}},"viewport":{"$ref":"#/$defs/Viewport"}}}}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://schemaforge.dev/contracts/canonical-schema/v1","title":"Model","description":"SchemaForge canonical model file, format version 1 (PostgreSQL). Normative summary: specs/001-visual-schema-editor/contracts/canonical-schema-v1.md. Structural rules only; semantic rules (references, uniqueness, type applicability) are in contracts/validation-rules.md so work-in-progress files still open.","type":"object","additionalProperties":false,"required":["formatVersion","dialect","schema","layout"],"properties":{"formatVersion":{"const":1},"dialect":{"const":"postgresql"},"schema":{"$ref":"#/$defs/Schema"},"layout":{"$ref":"#/$defs/Layout"}},"$defs":{"TableId":{"title":"TableId","type":"string","pattern":"^tbl_[0-9A-HJKMNP-TV-Z]{26}$"},"ColumnId":{"title":"ColumnId","type":"string","pattern":"^col_[0-9A-HJKMNP-TV-Z]{26}$"},"PrimaryKeyId":{"title":"PrimaryKeyId","type":"string","pattern":"^pk_[0-9A-HJKMNP-TV-Z]{26}$"},"UniqueConstraintId":{"title":"UniqueConstraintId","type":"string","pattern":"^uq_[0-9A-HJKMNP-TV-Z]{26}$"},"IndexId":{"title":"IndexId","type":"string","pattern":"^idx_[0-9A-HJKMNP-TV-Z]{26}$"},"ForeignKeyId":{"title":"ForeignKeyId","type":"string","pattern":"^fk_[0-9A-HJKMNP-TV-Z]{26}$"},"ColumnIdList":{"title":"ColumnIdList","type":"array","minItems":1,"items":{"$ref":"#/$defs/ColumnId"}},"ObjectName":{"title":"ObjectName","description":"Table or column name as entered. Empty and over-63-byte names are semantic errors (SF-V002, SF-V003), not structural ones.","type":"string","maxLength":200},"OptionalName":{"title":"OptionalName","description":"Constraint, index, or foreign-key name. null means a derived default name (contracts/naming.md).","type":["string","null"],"maxLength":200},"DataType":{"title":"DataType","type":"string","enum":["smallint","integer","bigint","numeric","decimal","real","double precision","boolean","char","varchar","text","date","time","timestamp","timestamptz","interval","uuid","json","jsonb","bytea"]},"ReferentialAction":{"title":"ReferentialAction","type":"string","enum":["NO ACTION","RESTRICT","CASCADE","SET NULL","SET DEFAULT"]},"Column":{"title":"Column","type":"object","additionalProperties":false,"required":["id","name","dataType","length","precision","scale","nullable","default","identity"],"properties":{"id":{"$ref":"#/$defs/ColumnId"},"name":{"$ref":"#/$defs/ObjectName"},"dataType":{"$ref":"#/$defs/DataType"},"length":{"type":["integer","null"],"minimum":1,"maximum":10485760},"precision":{"type":["integer","null"],"minimum":1,"maximum":1000},"scale":{"type":["integer","null"],"minimum":0,"maximum":1000},"nullable":{"type":"boolean"},"default":{"description":"Default value exactly as entered. Classified against the default grammar, never evaluated (SF-V040, SF-V041).","type":["string","null"],"maxLength":1000},"identity":{"type":"boolean"}}},"PrimaryKey":{"title":"PrimaryKey","type":"object","additionalProperties":false,"required":["id","name","columnIds"],"properties":{"id":{"$ref":"#/$defs/PrimaryKeyId"},"name":{"$ref":"#/$defs/OptionalName"},"columnIds":{"$ref":"#/$defs/ColumnIdList"}}},"UniqueConstraint":{"title":"UniqueConstraint","type":"object","additionalProperties":false,"required":["id","name","columnIds"],"properties":{"id":{"$ref":"#/$defs/UniqueConstraintId"},"name":{"$ref":"#/$defs/OptionalName"},"columnIds":{"$ref":"#/$defs/ColumnIdList"}}},"Index":{"title":"Index","description":"B-tree index over an ordered column list (FR-034, FR-035).","type":"object","additionalProperties":false,"required":["id","name","columnIds","unique"],"properties":{"id":{"$ref":"#/$defs/IndexId"},"name":{"$ref":"#/$defs/OptionalName"},"columnIds":{"$ref":"#/$defs/ColumnIdList"},"unique":{"type":"boolean"}}},"Table":{"title":"Table","type":"object","additionalProperties":false,"required":["id","name","columns","primaryKey","uniqueConstraints","indexes"],"properties":{"id":{"$ref":"#/$defs/TableId"},"name":{"$ref":"#/$defs/ObjectName"},"columns":{"type":"array","items":{"$ref":"#/$defs/Column"}},"primaryKey":{"anyOf":[{"$ref":"#/$defs/PrimaryKey"},{"type":"null"}]},"uniqueConstraints":{"type":"array","items":{"$ref":"#/$defs/UniqueConstraint"}},"indexes":{"type":"array","items":{"$ref":"#/$defs/Index"}}}},"ForeignKey":{"title":"ForeignKey","type":"object","additionalProperties":false,"required":["id","name","childTableId","childColumnIds","parentTableId","parentColumnIds","onDelete","onUpdate"],"properties":{"id":{"$ref":"#/$defs/ForeignKeyId"},"name":{"$ref":"#/$defs/OptionalName"},"childTableId":{"$ref":"#/$defs/TableId"},"childColumnIds":{"$ref":"#/$defs/ColumnIdList"},"parentTableId":{"$ref":"#/$defs/TableId"},"parentColumnIds":{"$ref":"#/$defs/ColumnIdList"},"onDelete":{"$ref":"#/$defs/ReferentialAction"},"onUpdate":{"$ref":"#/$defs/ReferentialAction"}}},"Schema":{"title":"Schema","type":"object","additionalProperties":false,"required":["tables","foreignKeys"],"properties":{"tables":{"type":"array","items":{"$ref":"#/$defs/Table"}},"foreignKeys":{"type":"array","items":{"$ref":"#/$defs/ForeignKey"}}}},"TablePosition":{"title":"TablePosition","type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer"},"y":{"type":"integer"}}},"Viewport":{"title":"Viewport","type":"object","additionalProperties":false,"required":["x","y","zoomPercent"],"properties":{"x":{"type":"integer"},"y":{"type":"integer"},"zoomPercent":{"type":"integer","minimum":10,"maximum":400}}},"Layout":{"title":"Layout","description":"Canvas positions and view state only; carries no schema meaning (FR-063).","type":"object","additionalProperties":false,"required":["tables","viewport"],"properties":{"tables":{"type":"object","propertyNames":{"$ref":"#/$defs/TableId"},"additionalProperties":{"$ref":"#/$defs/TablePosition"}},"viewport":{"$ref":"#/$defs/Viewport"}}}}};
 const schema32 = {"title":"Schema","type":"object","additionalProperties":false,"required":["tables","foreignKeys"],"properties":{"tables":{"type":"array","items":{"$ref":"#/$defs/Table"}},"foreignKeys":{"type":"array","items":{"$ref":"#/$defs/ForeignKey"}}}};
 const schema33 = {"title":"Table","type":"object","additionalProperties":false,"required":["id","name","columns","primaryKey","uniqueConstraints","indexes"],"properties":{"id":{"$ref":"#/$defs/TableId"},"name":{"$ref":"#/$defs/ObjectName"},"columns":{"type":"array","items":{"$ref":"#/$defs/Column"}},"primaryKey":{"anyOf":[{"$ref":"#/$defs/PrimaryKey"},{"type":"null"}]},"uniqueConstraints":{"type":"array","items":{"$ref":"#/$defs/UniqueConstraint"}},"indexes":{"type":"array","items":{"$ref":"#/$defs/Index"}}}};
 const schema34 = {"title":"TableId","type":"string","pattern":"^tbl_[0-9A-HJKMNP-TV-Z]{26}$"};
@@ -376,7 +376,7 @@ validate23.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 const schema40 = {"title":"PrimaryKey","type":"object","additionalProperties":false,"required":["id","name","columnIds"],"properties":{"id":{"$ref":"#/$defs/PrimaryKeyId"},"name":{"$ref":"#/$defs/OptionalName"},"columnIds":{"$ref":"#/$defs/ColumnIdList"}}};
 const schema41 = {"title":"PrimaryKeyId","type":"string","pattern":"^pk_[0-9A-HJKMNP-TV-Z]{26}$"};
-const schema42 = {"title":"OptionalName","description":"Constraint, index, or foreign-key name. null means a derived default name (contracts/naming.md).","type":["string","null"]};
+const schema42 = {"title":"OptionalName","description":"Constraint, index, or foreign-key name. null means a derived default name (contracts/naming.md).","type":["string","null"],"maxLength":200};
 const pattern6 = new RegExp("^pk_[0-9A-HJKMNP-TV-Z]{26}$", "u");
 const schema43 = {"title":"ColumnIdList","type":"array","minItems":1,"items":{"$ref":"#/$defs/ColumnId"}};
 
@@ -534,6 +534,18 @@ vErrors.push(err6);
 }
 errors++;
 }
+if(typeof data1 === "string"){
+if(func1(data1) > 200){
+const err7 = {instancePath:instancePath+"/name",schemaPath:"#/$defs/OptionalName/maxLength",keyword:"maxLength",params:{limit: 200},message:"must NOT have more than 200 characters"};
+if(vErrors === null){
+vErrors = [err7];
+}
+else {
+vErrors.push(err7);
+}
+errors++;
+}
+}
 }
 if(data.columnIds !== undefined){
 if(!(validate26(data.columnIds, {instancePath:instancePath+"/columnIds",parentData:data,parentDataProperty:"columnIds",rootData,dynamicAnchors}))){
@@ -543,12 +555,12 @@ errors = vErrors.length;
 }
 }
 else {
-const err7 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err8 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
-vErrors = [err7];
+vErrors = [err8];
 }
 else {
-vErrors.push(err7);
+vErrors.push(err8);
 }
 errors++;
 }
@@ -651,6 +663,18 @@ vErrors.push(err6);
 }
 errors++;
 }
+if(typeof data1 === "string"){
+if(func1(data1) > 200){
+const err7 = {instancePath:instancePath+"/name",schemaPath:"#/$defs/OptionalName/maxLength",keyword:"maxLength",params:{limit: 200},message:"must NOT have more than 200 characters"};
+if(vErrors === null){
+vErrors = [err7];
+}
+else {
+vErrors.push(err7);
+}
+errors++;
+}
+}
 }
 if(data.columnIds !== undefined){
 if(!(validate26(data.columnIds, {instancePath:instancePath+"/columnIds",parentData:data,parentDataProperty:"columnIds",rootData,dynamicAnchors}))){
@@ -660,12 +684,12 @@ errors = vErrors.length;
 }
 }
 else {
-const err7 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err8 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
-vErrors = [err7];
+vErrors = [err8];
 }
 else {
-vErrors.push(err7);
+vErrors.push(err8);
 }
 errors++;
 }
@@ -778,16 +802,9 @@ vErrors.push(err7);
 }
 errors++;
 }
-}
-if(data.columnIds !== undefined){
-if(!(validate26(data.columnIds, {instancePath:instancePath+"/columnIds",parentData:data,parentDataProperty:"columnIds",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate26.errors : vErrors.concat(validate26.errors);
-errors = vErrors.length;
-}
-}
-if(data.unique !== undefined){
-if(typeof data.unique !== "boolean"){
-const err8 = {instancePath:instancePath+"/unique",schemaPath:"#/properties/unique/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+if(typeof data1 === "string"){
+if(func1(data1) > 200){
+const err8 = {instancePath:instancePath+"/name",schemaPath:"#/$defs/OptionalName/maxLength",keyword:"maxLength",params:{limit: 200},message:"must NOT have more than 200 characters"};
 if(vErrors === null){
 vErrors = [err8];
 }
@@ -798,13 +815,32 @@ errors++;
 }
 }
 }
-else {
-const err9 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.columnIds !== undefined){
+if(!(validate26(data.columnIds, {instancePath:instancePath+"/columnIds",parentData:data,parentDataProperty:"columnIds",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate26.errors : vErrors.concat(validate26.errors);
+errors = vErrors.length;
+}
+}
+if(data.unique !== undefined){
+if(typeof data.unique !== "boolean"){
+const err9 = {instancePath:instancePath+"/unique",schemaPath:"#/properties/unique/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
 if(vErrors === null){
 vErrors = [err9];
 }
 else {
 vErrors.push(err9);
+}
+errors++;
+}
+}
+}
+else {
+const err10 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err10];
+}
+else {
+vErrors.push(err10);
 }
 errors++;
 }
@@ -1220,12 +1256,9 @@ vErrors.push(err11);
 }
 errors++;
 }
-}
-if(data.childTableId !== undefined){
-let data2 = data.childTableId;
-if(typeof data2 === "string"){
-if(!pattern4.test(data2)){
-const err12 = {instancePath:instancePath+"/childTableId",schemaPath:"#/$defs/TableId/pattern",keyword:"pattern",params:{pattern: "^tbl_[0-9A-HJKMNP-TV-Z]{26}$"},message:"must match pattern \""+"^tbl_[0-9A-HJKMNP-TV-Z]{26}$"+"\""};
+if(typeof data1 === "string"){
+if(func1(data1) > 200){
+const err12 = {instancePath:instancePath+"/name",schemaPath:"#/$defs/OptionalName/maxLength",keyword:"maxLength",params:{limit: 200},message:"must NOT have more than 200 characters"};
 if(vErrors === null){
 vErrors = [err12];
 }
@@ -1235,13 +1268,28 @@ vErrors.push(err12);
 errors++;
 }
 }
-else {
-const err13 = {instancePath:instancePath+"/childTableId",schemaPath:"#/$defs/TableId/type",keyword:"type",params:{type: "string"},message:"must be string"};
+}
+if(data.childTableId !== undefined){
+let data2 = data.childTableId;
+if(typeof data2 === "string"){
+if(!pattern4.test(data2)){
+const err13 = {instancePath:instancePath+"/childTableId",schemaPath:"#/$defs/TableId/pattern",keyword:"pattern",params:{pattern: "^tbl_[0-9A-HJKMNP-TV-Z]{26}$"},message:"must match pattern \""+"^tbl_[0-9A-HJKMNP-TV-Z]{26}$"+"\""};
 if(vErrors === null){
 vErrors = [err13];
 }
 else {
 vErrors.push(err13);
+}
+errors++;
+}
+}
+else {
+const err14 = {instancePath:instancePath+"/childTableId",schemaPath:"#/$defs/TableId/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err14];
+}
+else {
+vErrors.push(err14);
 }
 errors++;
 }
@@ -1256,23 +1304,23 @@ if(data.parentTableId !== undefined){
 let data4 = data.parentTableId;
 if(typeof data4 === "string"){
 if(!pattern4.test(data4)){
-const err14 = {instancePath:instancePath+"/parentTableId",schemaPath:"#/$defs/TableId/pattern",keyword:"pattern",params:{pattern: "^tbl_[0-9A-HJKMNP-TV-Z]{26}$"},message:"must match pattern \""+"^tbl_[0-9A-HJKMNP-TV-Z]{26}$"+"\""};
-if(vErrors === null){
-vErrors = [err14];
-}
-else {
-vErrors.push(err14);
-}
-errors++;
-}
-}
-else {
-const err15 = {instancePath:instancePath+"/parentTableId",schemaPath:"#/$defs/TableId/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err15 = {instancePath:instancePath+"/parentTableId",schemaPath:"#/$defs/TableId/pattern",keyword:"pattern",params:{pattern: "^tbl_[0-9A-HJKMNP-TV-Z]{26}$"},message:"must match pattern \""+"^tbl_[0-9A-HJKMNP-TV-Z]{26}$"+"\""};
 if(vErrors === null){
 vErrors = [err15];
 }
 else {
 vErrors.push(err15);
+}
+errors++;
+}
+}
+else {
+const err16 = {instancePath:instancePath+"/parentTableId",schemaPath:"#/$defs/TableId/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err16];
+}
+else {
+vErrors.push(err16);
 }
 errors++;
 }
@@ -1286,17 +1334,7 @@ errors = vErrors.length;
 if(data.onDelete !== undefined){
 let data6 = data.onDelete;
 if(typeof data6 !== "string"){
-const err16 = {instancePath:instancePath+"/onDelete",schemaPath:"#/$defs/ReferentialAction/type",keyword:"type",params:{type: "string"},message:"must be string"};
-if(vErrors === null){
-vErrors = [err16];
-}
-else {
-vErrors.push(err16);
-}
-errors++;
-}
-if(!(((((data6 === "NO ACTION") || (data6 === "RESTRICT")) || (data6 === "CASCADE")) || (data6 === "SET NULL")) || (data6 === "SET DEFAULT"))){
-const err17 = {instancePath:instancePath+"/onDelete",schemaPath:"#/$defs/ReferentialAction/enum",keyword:"enum",params:{allowedValues: schema56.enum},message:"must be equal to one of the allowed values"};
+const err17 = {instancePath:instancePath+"/onDelete",schemaPath:"#/$defs/ReferentialAction/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err17];
 }
@@ -1305,11 +1343,8 @@ vErrors.push(err17);
 }
 errors++;
 }
-}
-if(data.onUpdate !== undefined){
-let data7 = data.onUpdate;
-if(typeof data7 !== "string"){
-const err18 = {instancePath:instancePath+"/onUpdate",schemaPath:"#/$defs/ReferentialAction/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(!(((((data6 === "NO ACTION") || (data6 === "RESTRICT")) || (data6 === "CASCADE")) || (data6 === "SET NULL")) || (data6 === "SET DEFAULT"))){
+const err18 = {instancePath:instancePath+"/onDelete",schemaPath:"#/$defs/ReferentialAction/enum",keyword:"enum",params:{allowedValues: schema56.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err18];
 }
@@ -1318,8 +1353,11 @@ vErrors.push(err18);
 }
 errors++;
 }
-if(!(((((data7 === "NO ACTION") || (data7 === "RESTRICT")) || (data7 === "CASCADE")) || (data7 === "SET NULL")) || (data7 === "SET DEFAULT"))){
-const err19 = {instancePath:instancePath+"/onUpdate",schemaPath:"#/$defs/ReferentialAction/enum",keyword:"enum",params:{allowedValues: schema56.enum},message:"must be equal to one of the allowed values"};
+}
+if(data.onUpdate !== undefined){
+let data7 = data.onUpdate;
+if(typeof data7 !== "string"){
+const err19 = {instancePath:instancePath+"/onUpdate",schemaPath:"#/$defs/ReferentialAction/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err19];
 }
@@ -1328,15 +1366,25 @@ vErrors.push(err19);
 }
 errors++;
 }
-}
-}
-else {
-const err20 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(!(((((data7 === "NO ACTION") || (data7 === "RESTRICT")) || (data7 === "CASCADE")) || (data7 === "SET NULL")) || (data7 === "SET DEFAULT"))){
+const err20 = {instancePath:instancePath+"/onUpdate",schemaPath:"#/$defs/ReferentialAction/enum",keyword:"enum",params:{allowedValues: schema56.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err20];
 }
 else {
 vErrors.push(err20);
+}
+errors++;
+}
+}
+}
+else {
+const err21 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err21];
+}
+else {
+vErrors.push(err21);
 }
 errors++;
 }

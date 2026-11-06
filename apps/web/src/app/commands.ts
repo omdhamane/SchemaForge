@@ -52,13 +52,18 @@ export type CommandId = (typeof COMMAND_IDS)[number];
  */
 export type CommandScope = "global" | "canvas";
 
+export interface CommandRunContext {
+  shortcut?: string;
+}
+
 export interface CommandDescriptor {
   id: CommandId;
   title: string;
   /** Shortcut strings such as "Mod+S", "T", "Shift+L", "Alt+ArrowUp" (see shortcuts.ts). */
   shortcuts: readonly string[];
   scope: CommandScope;
-  run(): void;
+  /** `context.shortcut` is the shortcut string that triggered the command, if any. */
+  run(context?: CommandRunContext): void;
   isEnabled?(): boolean;
 }
 

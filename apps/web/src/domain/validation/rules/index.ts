@@ -3,8 +3,17 @@
  * names/tables/columns/constraints in US1 (T048, T049), foreign keys and integrity in US2 (T062).
  */
 import { createValidationEngine, type Rule, type ValidationEngine } from "../engine";
+import { COLUMN_RULES } from "./columns";
+import { CONSTRAINT_RULES } from "./constraints";
+import { NAME_RULES } from "./names";
+import { TABLE_RULES } from "./tables";
 
-export const ALL_RULES: readonly Rule[] = [];
+export const ALL_RULES: readonly Rule[] = [
+  ...NAME_RULES,
+  ...TABLE_RULES,
+  ...COLUMN_RULES,
+  ...CONSTRAINT_RULES,
+];
 
 /** The engine used by the editor, with every implemented rule registered. */
 export function createDefaultValidationEngine(): ValidationEngine {

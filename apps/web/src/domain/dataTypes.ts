@@ -66,3 +66,21 @@ export function isDateTimeType(type: DataType): boolean {
 export function baseTypeOf(type: DataType): DataType {
   return type === "decimal" ? "numeric" : type;
 }
+
+/** Display form of a column type, e.g. `varchar(255)`, `numeric(10,2)`, `numeric(10)`, `text`. */
+export function formatDataType(column: {
+  dataType: DataType;
+  length: number | null;
+  precision: number | null;
+  scale: number | null;
+}): string {
+  if (acceptsLength(column.dataType) && column.length !== null) {
+    return `${column.dataType}(${column.length})`;
+  }
+  if (acceptsPrecisionScale(column.dataType) && column.precision !== null) {
+    return column.scale !== null
+      ? `${column.dataType}(${column.precision},${column.scale})`
+      : `${column.dataType}(${column.precision})`;
+  }
+  return column.dataType;
+}

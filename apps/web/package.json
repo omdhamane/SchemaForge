@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter design-tokens build && vite",
-    "build": "pnpm --filter design-tokens build && tsc -b && vite build",
+    "build": "pnpm --filter design-tokens build && tsc -b tsconfig.app.json && vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc -b",
     "test": "vitest run --passWithNoTests",

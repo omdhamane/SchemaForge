@@ -1,0 +1,30 @@
+{
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JC8Q4Z6N7Y5V3K2M1H0G90A0": {
+        "x": 96,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [],
+    "tables": [
+      {
+        "columns": [],
+        "id": "tbl_01JC8Q4Z6N7Y5V3K2M1H0G90A0",
+        "indexes": [],
+        "name": "empty",
+        "primaryKey": null,
+        "uniqueConstraints": []
+      }
+    ]
+  }
+}

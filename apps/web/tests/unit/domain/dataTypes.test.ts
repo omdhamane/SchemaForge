@@ -6,6 +6,7 @@ import {
   acceptsLength,
   acceptsPrecisionScale,
   baseTypeOf,
+  formatDataType,
   isDateTimeType,
   isIntegerType,
 } from "@/domain/dataTypes";
@@ -42,5 +43,18 @@ describe("data-type catalog", () => {
     expect(baseTypeOf("numeric")).toBe("numeric");
     expect(baseTypeOf("integer")).toBe("integer");
     expect(baseTypeOf("bigint")).not.toBe(baseTypeOf("integer"));
+  });
+});
+
+describe("formatDataType", () => {
+  const base = { length: null, precision: null, scale: null };
+  it("formats length, precision, and scale only where the type takes them", () => {
+    expect(formatDataType({ ...base, dataType: "varchar", length: 255 })).toBe("varchar(255)");
+    expect(formatDataType({ ...base, dataType: "numeric", precision: 10, scale: 2 })).toBe(
+      "numeric(10,2)",
+    );
+    expect(formatDataType({ ...base, dataType: "decimal", precision: 8 })).toBe("decimal(8)");
+    expect(formatDataType({ ...base, dataType: "text", length: 9 })).toBe("text");
+    expect(formatDataType({ ...base, dataType: "double precision" })).toBe("double precision");
   });
 });

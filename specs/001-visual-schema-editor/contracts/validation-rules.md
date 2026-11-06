@@ -15,8 +15,8 @@ Issue shape (in-memory, never saved):
 | SF-V001 | error | table | Table name duplicates another table name (case-insensitive) — reported on every table in the group except the lowest ID | FR-011 |
 | SF-V002 | error | table/column/constraint/index/fk | Name is empty (after trim) — not applicable to `null` constraint names | Edge Cases |
 | SF-V003 | error | same | Name longer than 63 UTF-8 bytes (for null names: generated name is truncated, never flagged) | Edge Cases |
-| SF-V004 | warning | same | Name requires quoting (not `^[a-z_][a-z0-9_$]*$`) or is a reserved keyword in the pinned list `packages/contracts/naming/postgresql-17-reserved-keywords.json` (see [naming.md](naming.md)) | Edge Cases |
-| SF-V005 | error | constraint/index/fk | Explicit name collides (case-insensitive) with another constraint, index, or FK name model-wide, including generated names derived per [naming.md](naming.md) | FR-036 |
+| SF-V004 | warning | same | Name requires quoting (not `^[a-z_][a-z0-9_$]*$`) or is a reserved keyword in the pinned list `packages/contracts/naming/postgresql-17-reserved-keywords.json` (see [naming.md](naming.md)). Not reported on a name that already has SF-V002 or SF-V003 | Edge Cases |
+| SF-V005 | error | constraint/index/fk | Explicit name collides (case-insensitive) with another constraint, index, or FK name model-wide, including generated names derived per [naming.md](naming.md) — reported on every element in the group except the lowest ID; blank names are excluded (they get SF-V002) (generated names never collide, because derivation avoids every explicit name) | FR-036 |
 
 ## Tables and columns
 
@@ -27,7 +27,7 @@ Issue shape (in-memory, never saved):
 | SF-V012 | warning | table | Table has no primary key (not raised when V011 is raised) | Edge Cases |
 | SF-V020 | error | column | `length` set on a type other than `char`/`varchar` | FR-022 |
 | SF-V021 | error | column | `precision`/`scale` set on a type other than `numeric`/`decimal` | FR-022 |
-| SF-V022 | error | column | `scale` set without `precision`, or `scale` > `precision` | Edge Cases |
+| SF-V022 | error | column | `scale` set without `precision`, or `scale` > `precision` — only for `numeric`/`decimal` (other types get SF-V021) | Edge Cases |
 
 ## Primary key, identity, defaults
 
@@ -45,7 +45,7 @@ Issue shape (in-memory, never saved):
 | Form | Allowed column types |
 |---|---|
 | integer literal `-?[0-9]+` | smallint, integer, bigint, numeric, decimal, real, double precision |
-| decimal literal `-?[0-9]+\.[0-9]+` or with exponent | numeric, decimal, real, double precision |
+| decimal literal `-?[0-9]+\.[0-9]+`, or with exponent `-?[0-9]+(\.[0-9]+)?[eE][+-]?[0-9]+` (e.g. `1.5e3`, `2E-4`, `1e5`; no leading `+`, `.5`, or `1.`) | numeric, decimal, real, double precision |
 | string literal `'…'` (`''` escapes a quote) | char, varchar, text, date, time, timestamp, timestamptz, interval, uuid, json, jsonb, bytea (content not checked) |
 | `true` / `false` | boolean |
 | `NULL` | any nullable column (on a NOT NULL column → V041) |
