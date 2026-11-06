@@ -7,6 +7,8 @@ import { Trash2 } from "lucide-react";
 import { useId, useMemo } from "react";
 import { useEditor } from "@/app/store";
 import { REFERENTIAL_ACTIONS } from "@/components/dialogs/CreateRelationshipDialog";
+import { highlightClass, useIssueHighlightLookup } from "@/app/useIssueHighlight";
+import { IssueBadge } from "@/components/validation/IssueBadge";
 import { relationshipLabel } from "@/domain/cardinality";
 import { deleteForeignKey, updateForeignKey } from "@/domain/commands/fkCommands";
 import type { ForeignKey } from "@/domain/model";
@@ -18,6 +20,7 @@ export function ForeignKeyProperties({ fk }: { fk: ForeignKey }) {
   const dispatch = useEditor((s) => s.dispatch);
   const names = useMemo(() => deriveNames(model), [model]);
   const label = relationshipLabel(model, fk);
+  const severity = useIssueHighlightLookup()(fk.id);
   const onDeleteId = `fk-on-delete-${fk.id}`;
   const onUpdateId = useId();
   const derivedName = fk.name ?? names.get(fk.id) ?? "";
@@ -27,8 +30,12 @@ export function ForeignKeyProperties({ fk }: { fk: ForeignKey }) {
       role="group"
       aria-label={label}
       data-fk-id={fk.id}
-      className="flex flex-col gap-2 rounded-md border border-border p-3"
+      data-issue-target={fk.id}
+      data-issue-highlight={severity ?? undefined}
+      tabIndex={-1}
+      className={`flex flex-col gap-2 rounded-md border border-border p-3 ${highlightClass(severity)}`}
     >
+      <IssueBadge severity={severity} />
       <p className="text-sm text-ink">{label}</p>
       <div className="grid grid-cols-2 gap-2">
         <Field label="On delete" htmlFor={onDeleteId}>

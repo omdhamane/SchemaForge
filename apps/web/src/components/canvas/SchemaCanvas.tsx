@@ -31,7 +31,7 @@ import {
   type TableFlowNode,
 } from "@/app/canvasSelectors";
 import { useEditor, useEditorStoreApi } from "@/app/store";
-import { uiStore } from "@/app/ui";
+import { uiStore, useUi } from "@/app/ui";
 import { estimateTableSize } from "@/domain/layout/placement";
 import { findTable } from "@/domain/model";
 import { RelationshipEdge, RelationshipMarkers } from "./RelationshipEdge";
@@ -106,6 +106,21 @@ function SchemaCanvasInner() {
       });
     }
   }, [focusedTableId, flow, store]);
+
+  // Center a table on request, e.g. after activating a validation issue (FR-071). Keeps the zoom.
+  const reveal = useUi((s) => s.reveal);
+  useEffect(() => {
+    if (!reveal) return;
+    const { model: current } = store.getState();
+    const table = findTable(current, reveal.tableId);
+    const position = current.layout.tables[reveal.tableId];
+    if (!table || !position) return;
+    const size = estimateTableSize(table);
+    void flow.setCenter(position.x + size.width / 2, position.y + size.height / 2, {
+      zoom: flow.getViewport().zoom,
+      duration: 0,
+    });
+  }, [reveal, flow, store]);
 
   const onNodeClick: NodeMouseHandler<TableFlowNode> = useCallback(
     (_event, node) => {

@@ -7,6 +7,7 @@ import { registerCoreCommands } from "@/app/registerCoreCommands";
 import { createFileService } from "@/app/fileService/fileService";
 import { createFileActions, registerFileCommands } from "@/app/registerFileCommands";
 import { registerModelCommands } from "@/app/registerModelCommands";
+import { registerViewCommands } from "@/app/registerViewCommands";
 import { createUnsavedGuard } from "@/app/unsavedGuard";
 import { settingsStore } from "@/app/settings";
 import { createShortcutDispatcher } from "@/app/shortcuts";
@@ -21,6 +22,7 @@ import { AppShell } from "@/components/shell/AppShell";
 // Registered once at module load, before the first render, so controls know which commands exist.
 registerCoreCommands(commandRegistry);
 registerModelCommands(commandRegistry, editorStore, uiStore);
+registerViewCommands(commandRegistry, editorStore, uiStore);
 const unsavedGuard = createUnsavedGuard(editorStore, uiStore);
 registerFileCommands(
   commandRegistry,

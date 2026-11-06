@@ -6,6 +6,8 @@ import { addIndex, deleteIndex, updateIndex } from "@/domain/commands/keyCommand
 import type { Table } from "@/domain/model";
 import { deriveNames, displayName } from "@/domain/naming";
 import { ColumnListPicker } from "./ColumnListPicker";
+import { highlightClass, useIssueHighlightLookup } from "@/app/useIssueHighlight";
+import { IssueBadge } from "@/components/validation/IssueBadge";
 import {
   CheckboxField,
   IconButton,
@@ -18,6 +20,7 @@ export function IndexesSection({ table }: { table: Table }) {
   const model = useEditor((s) => s.model);
   const dispatch = useEditor((s) => s.dispatch);
   const names = useMemo(() => deriveNames(model), [model]);
+  const severityFor = useIssueHighlightLookup();
 
   return (
     <section aria-labelledby="idx-heading" className="flex flex-col gap-2">
@@ -30,8 +33,12 @@ export function IndexesSection({ table }: { table: Table }) {
             role="group"
             aria-label={`Index ${label}`}
             data-index-id={index.id}
-            className="flex flex-col gap-2 rounded-md border border-border p-3"
+            data-issue-target={index.id}
+            data-issue-highlight={severityFor(index.id) ?? undefined}
+            tabIndex={-1}
+            className={`flex flex-col gap-2 rounded-md border border-border p-3 ${highlightClass(severityFor(index.id))}`}
           >
+            <IssueBadge severity={severityFor(index.id)} />
             <ColumnListPicker
               columns={table.columns}
               selected={index.columnIds}

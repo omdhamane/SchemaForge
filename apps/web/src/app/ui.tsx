@@ -1,8 +1,12 @@
 /**
- * Transient UI state that is not part of the model: the delete-confirmation dialog (FR-013) and
- * deferred focus requests (e.g. focus the new table's name field after `table.create`).
+ * Transient UI state that is not part of the model: dialogs (delete confirmation, relationship
+ * form, unsaved changes, errors), the issues panel, canvas reveal requests, the issue highlight,
+ * and deferred focus requests (e.g. focus the new table's name field after `table.create`).
  */
+import { createContext, useContext, type ReactNode } from "react";
+import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import type { Severity, TargetKind } from "@/domain/validation/engine";
 
 export interface ConfirmRequest {
   title: string;
@@ -27,7 +31,23 @@ export interface AlertRequest {
   message: string;
 }
 
+/** Element highlighted because the user activated a validation issue (T083). */
+export interface IssueHighlight {
+  targetKind: TargetKind;
+  targetId: string;
+  tableId: string | null;
+  severity: Severity;
+}
+
 export interface UiState {
+  /** Issues panel open (FR-070). */
+  issuesOpen: boolean;
+  setIssuesOpen(open: boolean): void;
+  /** Request for the canvas to center a table; `nonce` changes on every request (FR-071). */
+  reveal: { tableId: string; nonce: number } | null;
+  revealTable(tableId: string): void;
+  issueHighlight: IssueHighlight | null;
+  setIssueHighlight(highlight: IssueHighlight | null): void;
   confirm: ConfirmRequest | null;
   /** Error alert, e.g. a file that cannot be opened (FR-084). */
   alert: AlertRequest | null;
@@ -52,6 +72,12 @@ export type UiStore = StoreApi<UiState>;
 
 export function createUiStore(): UiStore {
   return createStore<UiState>()((set, get) => ({
+    issuesOpen: false,
+    setIssuesOpen: (issuesOpen) => set({ issuesOpen }),
+    reveal: null,
+    revealTable: (tableId) => set({ reveal: { tableId, nonce: (get().reveal?.nonce ?? 0) + 1 } }),
+    issueHighlight: null,
+    setIssueHighlight: (issueHighlight) => set({ issueHighlight }),
     confirm: null,
     alert: null,
     openAlert: (alert) => set({ alert }),
@@ -92,6 +118,22 @@ export function createUiStore(): UiStore {
 }
 
 export const uiStore: UiStore = createUiStore();
+
+const UiStoreContext = createContext<UiStore>(uiStore);
+
+/** Supplies a specific UI store (tests); the app uses the default `uiStore`. */
+export function UiStoreProvider({ store, children }: { store: UiStore; children: ReactNode }) {
+  return <UiStoreContext.Provider value={store}>{children}</UiStoreContext.Provider>;
+}
+
+export function useUiStoreApi(): UiStore {
+  return useContext(UiStoreContext);
+}
+
+/** Subscribes to a slice of UI state. */
+export function useUi<T>(selector: (state: UiState) => T): T {
+  return useStore(useUiStoreApi(), selector);
+}
 
 /**
  * Focuses the element with `id` after React has rendered it (two animation frames: one for the

@@ -2,8 +2,9 @@
  * Opening untrusted files (T074, FR-083, FR-084, research R8, Constitution IV.8).
  *
  * Pipeline: size cap (10 MB) → strict UTF-8 decode → JSON.parse with a reviver that drops
- * `__proto__` / `constructor` / `prototype` → format-version check → generated structural
- * validator (precompiled Ajv) → layout reconciliation. Any failure returns a clear message and the
+ * `__proto__` / `constructor` / `prototype` → well-formed Unicode check (rule 11) → format-version
+ * check → generated structural validator (precompiled Ajv) → layout reconciliation. Any failure
+ * returns a clear message and the
  * caller keeps its current model. Semantic problems do not block opening (FR-073).
  */
 import { validateCanonicalModel } from "contracts";
@@ -27,6 +28,29 @@ function describeValidationError(): string {
   const error = validateCanonicalModel.errors?.[0];
   if (!error) return "unknown structural problem";
   return `${error.instancePath || "the file"} ${error.message ?? "is invalid"}`;
+}
+
+/**
+ * Rule 11 (contracts/canonical-schema-v1.md): every string and object key must be well-formed
+ * Unicode. A JSON escape for an unpaired surrogate decodes to a lone surrogate, which JSON Schema
+ * cannot reject, so readers check after parsing. Iterative, so deep nesting cannot overflow.
+ */
+function isWellFormedDeep(root: unknown): boolean {
+  const stack: unknown[] = [root];
+  while (stack.length > 0) {
+    const value = stack.pop();
+    if (typeof value === "string") {
+      if (!value.isWellFormed()) return false;
+    } else if (Array.isArray(value)) {
+      for (const item of value) stack.push(item);
+    } else if (value !== null && typeof value === "object") {
+      for (const [key, child] of Object.entries(value)) {
+        if (!key.isWellFormed()) return false;
+        stack.push(child);
+      }
+    }
+  }
+  return true;
 }
 
 /** Positions on the grid; tables without a position are placed without overlap (FR-012). */
@@ -72,6 +96,8 @@ export function safeParse(bytes: Uint8Array): ParseResult {
   } catch {
     return fail("The file is not valid JSON.");
   }
+
+  if (!isWellFormedDeep(data)) return fail("The file contains invalid Unicode text.");
 
   if (
     data === null ||

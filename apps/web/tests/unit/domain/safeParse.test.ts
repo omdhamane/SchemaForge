@@ -71,10 +71,12 @@ describe("prototype pollution (V.6)", () => {
   });
 
   it("drops dangerous keys at any depth", () => {
+    // JSON.stringify output is compact ("layout":{), so match that exactly.
     const evil = JSON.stringify(minimal()).replace(
-      '"layout": {',
-      '"layout": {"__proto__": {"polluted": 1},',
+      '"layout":{',
+      '"layout":{"__proto__":{"polluted":1},',
     );
+    expect(evil).toContain('"__proto__"');
     const result = safeParse(bytes(evil));
     expect(result.ok).toBe(true);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
@@ -166,5 +168,31 @@ describe("layout reconciliation", () => {
       x: 96,
       y: 64,
     });
+  });
+});
+
+describe("well-formed Unicode (rule 11, T077a)", () => {
+  it.each(readdirSync(join(FIXTURES_DIR, "refused")).sort())("refuses refused/%s", (file) => {
+    expect(fail(readFileSync(join(FIXTURES_DIR, "refused", file)))).toBe(
+      "The file contains invalid Unicode text.",
+    );
+  });
+
+  it("checks object keys as well as values", () => {
+    // The JSON text must contain the six-character escape \udc00 (a raw lone surrogate would be
+    // replaced by U+FFFD when encoded to bytes, hiding the problem).
+    const escape = `${String.fromCharCode(92)}udc00`;
+    const evil = JSON.stringify(minimal()).replace('"layout":{', `"layout":{"bad${escape}key":1,`);
+    expect(evil).toContain(escape);
+    expect(fail(bytes(evil))).toBe("The file contains invalid Unicode text.");
+  });
+
+  it("accepts properly paired surrogates (e.g. emoji)", () => {
+    const m = minimal();
+    const emoji = JSON.stringify({
+      ...m,
+      schema: { ...m.schema, tables: [{ ...m.schema.tables[0]!, name: "orders 😀" }] },
+    });
+    expect(safeParse(bytes(emoji)).ok).toBe(true);
   });
 });

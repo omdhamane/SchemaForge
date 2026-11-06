@@ -345,7 +345,7 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ### Phase 5 review follow-ups
 
-- [ ] T077a [US3] Refuse files that contain strings with unpaired surrogates (rule 11 in contracts/canonical-schema-v1.md). In `safeParse`, after `JSON.parse` and before structural validation, walk all string values and object keys with `String.prototype.isWellFormed()` and fail with "The file contains invalid Unicode text." Add the fixture packages/contracts/fixtures/canonical-schema/v1/refused/lone-surrogate.json (otherwise valid; a table name containing the escape `\ud800`), extend packages/contracts/tests/fixtures.contract.test.ts so `refused/` files pass the JSON Schema (proving the check is reader-level), and add a safeParse unit test that every `refused/` fixture is refused. Also make the name and default inputs reject unpaired surrogates (FR-084, IV.8)
+- [X] T077a [US3] Refuse files that contain strings with unpaired surrogates (rule 11 in contracts/canonical-schema-v1.md). In `safeParse`, after `JSON.parse` and before structural validation, walk all string values and object keys with `String.prototype.isWellFormed()` and fail with "The file contains invalid Unicode text." Add the fixture packages/contracts/fixtures/canonical-schema/v1/refused/lone-surrogate.json (otherwise valid; a table name containing the escape `\ud800`), extend packages/contracts/tests/fixtures.contract.test.ts so `refused/` files pass the JSON Schema (proving the check is reader-level), and add a safeParse unit test that every `refused/` fixture is refused. Also make the name and default inputs reject unpaired surrogates (FR-084, IV.8)
 
 ---
 
@@ -357,20 +357,20 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ### Tests for User Story 4 (write first, must fail)
 
-- [ ] T078 [P] [US4] Write apps/web/tests/component/IssuesPanel.test.tsx:
+- [X] T078 [P] [US4] Write apps/web/tests/component/IssuesPanel.test.tsx:
   - the badge reads "Valid" or "N errors, M warnings"
   - issues are listed in engine order, with severity icon + text (not color alone)
   - `Enter`/click calls `focusIssue`
   - the polite live region announces counts only, debounced (FR-070, FR-071, FR-091)
-- [ ] T079 [P] [US4] Write apps/web/tests/unit/app/focusIssue.test.ts. `focusIssue(issue)` sets the selection to the target (table, column, constraint, index or FK), requests the viewport to center `tableId`, and opens the matching Properties section (FR-071, SC-008)
-- [ ] T080 [P] [US4] Write the e2e spec apps/web/tests/e2e/us4-validation.spec.ts covering US-4 acceptance scenarios 1–4, including an issue on a table panned off screen and activation by keyboard, plus `expectNoA11yViolations`
+- [X] T079 [P] [US4] Write apps/web/tests/unit/app/focusIssue.test.ts. `focusIssue(issue)` sets the selection to the target (table, column, constraint, index or FK), requests the viewport to center `tableId`, and opens the matching Properties section (FR-071, SC-008)
+- [X] T080 [P] [US4] Write the e2e spec apps/web/tests/e2e/us4-validation.spec.ts covering US-4 acceptance scenarios 1–4, including an issue on a table panned off screen and activation by keyboard, plus `expectNoA11yViolations`
 
 ### Implementation for User Story 4
 
-- [ ] T081 [US4] Implement `focusIssue` (selection + viewport centering via the React Flow instance + Properties section routing) in apps/web/src/app/focusIssue.ts (FR-071)
-- [ ] T082 [US4] Implement the header `ValidationStatus` badge and the `IssuesPanel` list (severity icon + label, message, target path such as `order.customer_id`, the live region) in apps/web/src/components/validation/ValidationStatus.tsx and apps/web/src/components/validation/IssuesPanel.tsx (FR-070, FR-073)
-- [ ] T083 [US4] Highlight the affected element on canvas and in Properties when the selection comes from an issue (token `error`/`warning` outline + icon) in apps/web/src/components/canvas/TableNode.tsx and apps/web/src/components/properties/PropertiesPanel.tsx (US-4 #3)
-- [ ] T084 [US4] Register `validation.openPanel` (`Ctrl/Cmd+Shift+M`) and `validation.focusIssue` (`Enter` on an issue) in apps/web/src/app/registerViewCommands.ts
+- [X] T081 [US4] Implement `focusIssue` (selection + viewport centering via the React Flow instance + Properties section routing) in apps/web/src/app/focusIssue.ts (FR-071)
+- [X] T082 [US4] Implement the header `ValidationStatus` badge and the `IssuesPanel` list (severity icon + label, message, target path such as `order.customer_id`, the live region) in apps/web/src/components/validation/ValidationStatus.tsx and apps/web/src/components/validation/IssuesPanel.tsx (FR-070, FR-073)
+- [X] T083 [US4] Highlight the affected element on canvas and in Properties when the selection comes from an issue (token `error`/`warning` outline + icon) in apps/web/src/components/canvas/TableNode.tsx and apps/web/src/components/properties/PropertiesPanel.tsx (US-4 #3)
+- [X] T084 [US4] Register `validation.openPanel` (`Ctrl/Cmd+Shift+M`) and `validation.focusIssue` (`Enter` on an issue) in apps/web/src/app/registerViewCommands.ts
 
 **Checkpoint**: US4 works on top of any model (including opened files).
 

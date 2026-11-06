@@ -97,3 +97,16 @@ describe("naming fixtures (contracts/naming.md)", () => {
     });
   });
 });
+
+describe("refused fixtures (rules 10–11: reader-level checks)", () => {
+  it("exist", () => {
+    expect(jsonFiles("refused").length).toBeGreaterThanOrEqual(1);
+  });
+
+  describe.each(jsonFiles("refused"))("refused/%s", (name) => {
+    it("passes the JSON Schema, proving the refusal is a reader-level check", () => {
+      const ok = validate(load("refused", name));
+      expect(ok, errorsOf()).toBe(true);
+    });
+  });
+});

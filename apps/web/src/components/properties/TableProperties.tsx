@@ -6,6 +6,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { useEditor } from "@/app/store";
 import { domIds } from "@/app/ui";
 import { useModelActions } from "@/app/useModelActions";
+import { highlightClass, useIssueHighlightLookup } from "@/app/useIssueHighlight";
+import { IssueBadge } from "@/components/validation/IssueBadge";
 import { moveTable } from "@/domain/commands/layoutCommands";
 import type { Table } from "@/domain/model";
 import { ColumnEditor } from "./ColumnEditor";
@@ -21,13 +23,21 @@ const buttonClass = [
 
 export function TableProperties({ table }: { table: Table }) {
   const actions = useModelActions();
+  const tableSeverity = useIssueHighlightLookup()(table.id);
   const dispatch = useEditor((s) => s.dispatch);
   const position = useEditor((s) => s.model.layout.tables[table.id]) ?? { x: 0, y: 0 };
 
   return (
     <div className="flex flex-col gap-5">
-      <section aria-labelledby="table-heading" className="flex flex-col gap-2">
+      <section
+        aria-labelledby="table-heading"
+        data-issue-target={table.id}
+        data-issue-highlight={tableSeverity ?? undefined}
+        tabIndex={-1}
+        className={`flex flex-col gap-2 rounded-md ${highlightClass(tableSeverity)}`}
+      >
         <SectionHeading id="table-heading">Table</SectionHeading>
+        <IssueBadge severity={tableSeverity} />
         <TextField
           id={domIds.tableName}
           label="Table name"

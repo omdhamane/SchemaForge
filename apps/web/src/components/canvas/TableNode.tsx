@@ -8,12 +8,22 @@ import { memo } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { KeyRound } from "lucide-react";
 import type { TableFlowNode } from "@/app/canvasSelectors";
+import { useTableIssueHighlight } from "@/app/useIssueHighlight";
+import { IssueBadge } from "@/components/validation/IssueBadge";
 import { formatDataType } from "@/domain/dataTypes";
 
 function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
   const { table, label, tabStop, selected } = data;
   const pk = new Set(table.primaryKey?.columnIds ?? []);
   const name = table.name || "(unnamed)";
+  // Highlight while the selection is a validation issue's target in this table (T083).
+  const severity = useTableIssueHighlight(table.id);
+  const ring =
+    severity === "error"
+      ? "ring-2 ring-error"
+      : severity === "warning"
+        ? "ring-2 ring-warning"
+        : "";
 
   return (
     // Roving tabindex on a labelled group is required by contracts/ui-commands.md: the canvas is a
@@ -25,10 +35,12 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
       tabIndex={tabStop ? 0 : -1}
       data-region-focus={tabStop ? "" : undefined}
       data-table-id={table.id}
+      data-issue-highlight={severity ?? undefined}
       className={[
         "w-64 rounded-md border bg-surface text-ink shadow-sm",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
         selected ? "border-2 border-focus-ring" : "border-sf-input-border",
+        ring,
       ].join(" ")}
     >
       <Handle
@@ -48,6 +60,11 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
       <div className="truncate rounded-t-md bg-header px-3 py-2 text-sm font-semibold text-header-foreground">
         {name}
       </div>
+      {severity ? (
+        <div className="px-3 pt-1.5">
+          <IssueBadge severity={severity} />
+        </div>
+      ) : null}
       {table.columns.length === 0 ? (
         <p className="px-3 py-2 text-xs text-muted-foreground">No columns</p>
       ) : (

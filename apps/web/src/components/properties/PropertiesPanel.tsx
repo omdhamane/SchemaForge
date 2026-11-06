@@ -3,14 +3,19 @@
  * T066 adds the relationship editor.
  */
 import { useEditor } from "@/app/store";
-import { findForeignKey, findTable } from "@/domain/model";
+import { findForeignKey } from "@/domain/model";
+import { findOwningTable } from "@/domain/validation/targetPath";
 import { ForeignKeyProperties } from "./ForeignKeyProperties";
 import { TableProperties } from "./TableProperties";
 
 export function PropertiesPanel() {
   const selection = useEditor((s) => s.selection);
   const model = useEditor((s) => s.model);
-  const table = selection?.kind === "table" ? findTable(model, selection.id) : undefined;
+  // Columns, keys, and indexes are edited inside their table's properties.
+  const table =
+    selection && selection.kind !== "foreignKey"
+      ? findOwningTable(model, selection.kind, selection.id)
+      : undefined;
   const fk = selection?.kind === "foreignKey" ? findForeignKey(model, selection.id) : undefined;
 
   return (

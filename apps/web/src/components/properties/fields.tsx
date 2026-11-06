@@ -85,6 +85,12 @@ function DraftField<T>({
   }
 
   const commit = () => {
+    // Rule 11: a saved file must contain only well-formed Unicode (e.g. no unpaired surrogates
+    // from a bad paste), so such text is never committed to the model.
+    if (!draft.isWellFormed()) {
+      setError("Contains invalid Unicode text. Retype or paste it again.");
+      return;
+    }
     const parsed = parse(draft);
     if (parsed === undefined) {
       setDraft(formatted);

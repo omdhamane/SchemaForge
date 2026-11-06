@@ -15,6 +15,8 @@ import {
 import type { Table } from "@/domain/model";
 import { deriveNames, displayName } from "@/domain/naming";
 import { ColumnListPicker } from "./ColumnListPicker";
+import { highlightClass, useIssueHighlightLookup } from "@/app/useIssueHighlight";
+import { IssueBadge } from "@/components/validation/IssueBadge";
 import { IconButton, OptionalTextField, SectionHeading, selectClass } from "./fields";
 
 export function KeysSection({ table }: { table: Table }) {
@@ -22,13 +24,22 @@ export function KeysSection({ table }: { table: Table }) {
   const dispatch = useEditor((s) => s.dispatch);
   const names = useMemo(() => deriveNames(model), [model]);
   const pk = table.primaryKey;
+  const severityFor = useIssueHighlightLookup();
+  const pkSeverity = pk ? severityFor(pk.id) : null;
   const reason = (result: { ok: boolean; reason?: string }) =>
     result.ok ? null : (result.reason ?? null);
 
   return (
     <>
-      <section aria-labelledby="pk-heading" className="flex flex-col gap-2">
+      <section
+        aria-labelledby="pk-heading"
+        data-issue-target={pk?.id}
+        data-issue-highlight={pkSeverity ?? undefined}
+        tabIndex={-1}
+        className={`flex flex-col gap-2 rounded-md ${highlightClass(pkSeverity)}`}
+      >
         <SectionHeading id="pk-heading">Primary key</SectionHeading>
+        <IssueBadge severity={pkSeverity} />
         <ColumnListPicker
           id="pk-add-column"
           columns={table.columns}
@@ -59,8 +70,12 @@ export function KeysSection({ table }: { table: Table }) {
               role="group"
               aria-label={`Unique constraint ${label}`}
               data-unique-id={uq.id}
-              className="flex flex-col gap-2 rounded-md border border-border p-3"
+              data-issue-target={uq.id}
+              data-issue-highlight={severityFor(uq.id) ?? undefined}
+              tabIndex={-1}
+              className={`flex flex-col gap-2 rounded-md border border-border p-3 ${highlightClass(severityFor(uq.id))}`}
             >
+              <IssueBadge severity={severityFor(uq.id)} />
               <ColumnListPicker
                 columns={table.columns}
                 selected={uq.columnIds}

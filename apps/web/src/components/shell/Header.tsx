@@ -17,7 +17,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { summarize } from "@/domain/validation/engine";
+import { ValidationStatus } from "@/components/validation/ValidationStatus";
 
 const FILE_MENU: Array<{ command: CommandId; label: string }> = [
   { command: "model.new", label: "New model" },
@@ -106,9 +106,6 @@ function HeaderButton({
 }
 
 export function Header() {
-  const issues = useEditor((s) => s.issues);
-  const summary = summarize(issues);
-
   return (
     <header
       data-region="header"
@@ -137,11 +134,7 @@ export function Header() {
       <DocumentName />
 
       <div className="ml-auto flex items-center gap-3">
-        {/* T082 turns this into the button that opens the issues list. */}
-        <div role="status" aria-live="polite" className="text-sm">
-          <span className="sr-only">Validation: </span>
-          {summary.label}
-        </div>
+        <ValidationStatus />
         <HeaderButton
           command="help.shortcuts"
           label="Keyboard shortcuts"

@@ -8,6 +8,8 @@ import { useId } from "react";
 import { useEditor } from "@/app/store";
 import { domIds } from "@/app/ui";
 import { useModelActions } from "@/app/useModelActions";
+import { highlightClass, useIssueHighlightLookup } from "@/app/useIssueHighlight";
+import { IssueBadge } from "@/components/validation/IssueBadge";
 import {
   renameColumn,
   setIdentity,
@@ -46,6 +48,7 @@ export function ColumnEditor({
   const typeId = useId();
   const name = column.name || "(unnamed)";
   const inPk = table.primaryKey?.columnIds.includes(column.id) ?? false;
+  const severity = useIssueHighlightLookup()(column.id);
 
   const update = (patch: ColumnPatch): string | null => {
     const result = dispatch(updateColumn(column.id, patch));
@@ -63,8 +66,12 @@ export function ColumnEditor({
       role="group"
       aria-label={`Column ${name}`}
       data-column-id={column.id}
-      className="flex flex-col gap-2 rounded-md border border-border p-3"
+      data-issue-target={column.id}
+      data-issue-highlight={severity ?? undefined}
+      tabIndex={-1}
+      className={`flex flex-col gap-2 rounded-md border border-border p-3 ${highlightClass(severity)}`}
     >
+      <IssueBadge severity={severity} />
       <div className="flex items-end gap-1">
         <div className="min-w-0 flex-1">
           <TextField
