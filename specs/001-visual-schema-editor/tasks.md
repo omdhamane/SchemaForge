@@ -343,6 +343,12 @@ cites the requirement IDs it satisfies (Constitution I.2).
 
 ---
 
+### Phase 5 review follow-ups
+
+- [ ] T077a [US3] Refuse files that contain strings with unpaired surrogates (rule 11 in contracts/canonical-schema-v1.md). In `safeParse`, after `JSON.parse` and before structural validation, walk all string values and object keys with `String.prototype.isWellFormed()` and fail with "The file contains invalid Unicode text." Add the fixture packages/contracts/fixtures/canonical-schema/v1/refused/lone-surrogate.json (otherwise valid; a table name containing the escape `\ud800`), extend packages/contracts/tests/fixtures.contract.test.ts so `refused/` files pass the JSON Schema (proving the check is reader-level), and add a safeParse unit test that every `refused/` fixture is refused. Also make the name and default inputs reject unpaired surrogates (FR-084, IV.8)
+
+---
+
 ## Phase 6: User Story 4 — Live validation with click-to-focus (Priority: P2)
 
 **Goal**: A status badge and an issues list that update after every change. Activating an issue focuses the affected element.

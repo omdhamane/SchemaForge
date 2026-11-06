@@ -29,6 +29,10 @@
    are `{ x: integer, y: integer }`; `viewport` is `{ x: integer, y: integer, zoomPercent: integer 10–400 }`. Every number in the
    file is an integer.
 10. File size limit (10 MB) is enforced by the editor before parsing, not by the schema.
+11. Every string MUST be well-formed Unicode. A JSON escape for an unpaired surrogate (e.g.
+    `"\ud800"`) makes the file **refused**. JSON Schema cannot express this rule, so every reader
+    checks it after parsing and before structural validation. Without it, JavaScript would
+    round-trip the escape while Python could not write the file at all.
 
 **Not structural** (deliberately semantic, so WIP files open): referential integrity of IDs,
 uniqueness of names and IDs, type/length applicability, FK compatibility. See
@@ -90,6 +94,7 @@ Directory `packages/contracts/fixtures/canonical-schema/v1/`:
 | `valid/` | Passes structural validation; semantic engine reports **zero** issues; re-serializing yields the identical bytes |
 | `invalid-structure/` | Fails structural validation (file refused) |
 | `semantic/NAME.json` + `NAME.expected.json` | Passes structural validation; semantic engine reports exactly the issues in `expected` (`[{ "code", "targetId" }]`, order-insensitive) |
+| `refused/` | Structurally valid per the JSON Schema, but MUST be refused by every reader (rules 10–11), e.g. `lone-surrogate.json` |
 | `perf/` | Valid; used for performance measurements only |
 | `../../naming/` (`fixtures/naming/*.json`) | Each case gives a model and the expected derived name for every unnamed PK/UQ/IDX/FK; both engines must match exactly (see [naming.md](naming.md)) |
 
