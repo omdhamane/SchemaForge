@@ -42,9 +42,17 @@ function run(command, args, input) {
   return result;
 }
 
+/**
+ * Connection to the server inside the container: TCP on 127.0.0.1, never the Unix socket. The
+ * image's entrypoint first runs a temporary init server that listens only on the socket, then
+ * restarts; over TCP only the final server answers, so readiness can't race into that restart
+ * (CI saw "No such file or directory" on the socket).
+ */
+const SERVER = ["-h", "127.0.0.1", "-U", "postgres"];
+
 /** Runs psql against `database`; returns { status, stdout, stderr }. */
 function psql(database, args, input = "", pgOptions = "") {
-  const base = ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", database, ...args];
+  const base = ["-X", "-q", "-v", "ON_ERROR_STOP=1", ...SERVER, "-d", database, ...args];
   const env = pgOptions ? ["-e", `PGOPTIONS=${pgOptions}`] : [];
   return run("docker", ["exec", "-i", ...env, container, "psql", ...base], input);
 }
@@ -70,8 +78,8 @@ function startContainer() {
   if (started.status !== 0) throw new Error(`docker run failed: ${started.stderr}`);
   container = name;
   for (let i = 0; i < 60; i++) {
-    const ready = run("docker", ["exec", name, "pg_isready", "-U", "postgres", "-q"]);
-    // pg_isready can succeed during the image's init restart; also require a real query.
+    const ready = run("docker", ["exec", name, "pg_isready", ...SERVER, "-q"]);
+    // Over TCP this is the final server; a real query confirms it accepts work.
     if (ready.status === 0 && psql("postgres", ["-c", "select 1"]).status === 0) return;
     spawnSync(process.execPath, ["-e", "setTimeout(() => {}, 500)"]);
   }

@@ -147,3 +147,21 @@ verification summary):
    the engine restart alone did not reproduce it, so the exact Docker trigger is not isolated.
    Fix: the check's API requests use a new connection each time (`http.request` with
    `agent: false`) and report network errors instead of `null`.
+
+## CI failures on PR #5 (2026-11-08)
+
+1. **`sql-golden`: "No such file or directory" on the Unix socket.** The postgres image first runs
+   a temporary init server that listens only on the Unix socket, reports "ready to accept
+   connections", then shuts down; only the final server listens on TCP (container log: PID 43
+   socket only → shut down → PID 1 on 0.0.0.0:5432). Readiness and psql used the socket, so CI
+   could pass the check against the temporary server and then hit the restart. Fix:
+   `pg_isready` and `psql` connect with `-h 127.0.0.1`. Locally 10 of 10 runs of
+   `node infra/sql/verify-goldens.mjs` passed (23 scripts, 0 failures each); the race never showed
+   locally before either, so the CI run is the confirmation.
+2. **Trivy gate on `schemaforge/web:local`: CVE-2026-78661 (HIGH, `golang.org/x/net` v0.60.0 in
+   `usr/bin/caddy`, fixed in 0.62.0).** No fixed image exists: Caddy v2.11.9 is the latest release,
+   and its published tags (`2.11.9-alpine`, `2.11-alpine`/`2-alpine`, a rebuild with a different
+   digest) all bundle x/net v0.60.0 (`caddy build-info`) and fail the same scan. Accepted in
+   `.trivyignore.yaml`, scoped to `usr/bin/caddy`, with the statement "static file server never parses HTML input" and an expiry of 2026-12-08
+   (30 days). With the ignore file all four images pass the gate; without it the web image still
+   fails (exit 1).
