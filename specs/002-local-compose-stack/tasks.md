@@ -286,7 +286,7 @@ filesystem and privileges; try to connect from another machine (spec US-2).
   2. Hand-edit the rendered snippet in a scratch build → T024's unit test fails.
   3. Hard-code a different meta policy → T023 fails.
   Revert all three. Record the outcomes for T046.
-- [ ] T032 [US2] Manual LAN check (SC-005), recorded in specs/002-local-compose-stack/checklists/definition-of-done.md: from another device on the same network, open
+- [X] T032 [US2] Manual LAN check (SC-005), recorded in specs/002-local-compose-stack/checklists/definition-of-done.md: from another device on the same network, open
   `http://<LAN IP>:8080` and confirm the connection is refused or times out. Record the
   outcome for T046.
 
@@ -415,7 +415,7 @@ contracts/compose-stack.md#networks allows (spec US-4).
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T044 [P] Finish infra/compose/README.md:
+- [X] T044 [P] Finish infra/compose/README.md:
   - prerequisites (Docker Desktop 4.98+ with WSL2, or Docker Engine 29+)
   - health (`docker compose ps`), logs and what each access log field means
   - expected startup warnings (HTTP/2 and HTTP/3 skipped without TLS; admin endpoint disabled)
@@ -426,21 +426,21 @@ contracts/compose-stack.md#networks allows (spec US-4).
   - a hung container (`unhealthy` in `docker compose ps`) is not restarted by Docker; restart it
     with `docker compose restart web` (spec edge case)
   Constitution VII.4.
-- [ ] T045 [P] Update apps/web/README.md:
+- [X] T045 [P] Update apps/web/README.md:
   - the policy source location (apps/web/security/policy.json) and the rule that the preview
     server, the build and the container all derive from it
   - a "Run in Docker" section linking infra/compose/README.md
   - replace the "production hosting must also send the header" note with a pointer to the
     container
-- [ ] T046 Create specs/002-local-compose-stack/checklists/definition-of-done.md with Constitution
+- [X] T046 Create specs/002-local-compose-stack/checklists/definition-of-done.md with Constitution
   X.1–X.7 and evidence links: the CI `container` run, the Trivy report, the Playwright report,
   reproducibility and network check outputs. Include the T031 drift results, the T032 LAN
   result and the T036 negative-gate run URLs, plus a quickstart run record (SC-001 timings: first
   build and a warm start on the reference laptop).
-- [ ] T047 Finalize docs/adr/0006-local-compose-stack.md: set the status to "Accepted" once the
+- [X] T047 Finalize docs/adr/0006-local-compose-stack.md: set the status to "Accepted" once the
   project owner approves, and fill in the measured results (Trivy baseline, reproducibility,
   network checks).
-- [ ] T048 Run the full gate and record results in specs/002-local-compose-stack/checklists/definition-of-done.md:
+- [X] T048 Run the full gate and record results in specs/002-local-compose-stack/checklists/definition-of-done.md:
   - `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm contracts:check`, `pnpm test`
   - `pnpm --filter web e2e` (preview, both browsers)
   - `docker compose up --build -d --wait`

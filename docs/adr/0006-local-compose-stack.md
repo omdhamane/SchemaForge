@@ -1,9 +1,10 @@
 # ADR-0006: Local Compose stack: Caddy web container, single policy source, network layout
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-11-06
 - **Feature**: `specs/002-local-compose-stack` (FR-001 – FR-025)
 - **Deciders**: Project owner (Om Dhamane)
+- **Approved**: 2026-11-08 by Om Dhamane (project owner), after the implementation results
 - **Constitution**: I.4, II.1, IV.4 – IV.5, IV.8, VII (items 1, 2 and 5), IX.1, X.7
 - **Supersedes in part**: ADR-0004 decision 4 ("a `web` container (nginx)"): the web server is
   Caddy, for the reasons below.
@@ -89,6 +90,35 @@ the stack has a telemetry collector.
 
 Docker Compose is the environment Article X.7 itself requires. The web server is the only new
 runtime component; this ADR records it. No databases, brokers or caches are added.
+
+## Measured results (implementation, 2026-11-06 – 2026-11-08)
+
+Recorded in `specs/002-local-compose-stack/checklists/definition-of-done.md`.
+
+- **Scan**: Trivy reports 0 HIGH/CRITICAL vulnerabilities with a fix in the built image (Alpine
+  3.24.4, Caddy 2.11.9). The gate fails on an old base (`caddy:2.7.6-alpine`, 77 findings), shown
+  on a scratch PR. The OSV dependency scan passes after a `minimatch` override and one documented,
+  expiring exception (`deepmerge`, no fixed release, dev-only).
+- **Reproducibility**: a second build without cache produces the same 11 files under `/srv`; a
+  changed source line is detected.
+- **Policy drift**: four deliberate mismatches (source changed, generated snippet edited, import
+  removed, meta tag hard-coded) are each caught by a test that names the header or import.
+- **Hardening**: user `10001:10001`, read-only root filesystem, `CapDrop ALL`, no-new-privileges,
+  no mounts, published on `127.0.0.1` only; another device on the same Wi-Fi cannot connect.
+- **Networks**: `internal` and `sandbox` cannot reach the outside world (positive control from
+  `edge`), and `sandbox` cannot reach a service on `internal`. Compose creates unused networks only
+  through two `scale: 0` anchor services.
+- **Health and recovery**: healthy 6 s after start; restarted and healthy 5.8 s after the server
+  process exits; a hung server is unhealthy after 19 – 22 s. The planned 10 s interval took 44 s,
+  missing SC-006, so the health check runs every 5 s with a 2 s timeout.
+- **Docker behaviour found on the way**: Docker Desktop on Windows can publish `127.0.0.1:<port>`
+  while another program already listens on that port (EnterpriseDB on 8080), so `/health/live`
+  identifies the container and the checks name the conflict; `docker compose kill` does not
+  trigger `restart: unless-stopped`; `docker compose pause` marks a container unhealthy without
+  probing.
+- **Suites**: 63/63 Chromium e2e and accessibility tests against the container; the CI `container`
+  job passed on PR #2.
+- **Start times** (reference laptop): build without cache and start, 59 s; warm start, 6 s.
 
 ## Consequences
 

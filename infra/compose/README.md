@@ -4,8 +4,12 @@ Runs SchemaForge on your machine from production builds (Constitution X.7). This
 one service, `web`: the visual schema editor (feature 001), served by a Caddy container.
 Design and contracts: [`specs/002-local-compose-stack/`](../../specs/002-local-compose-stack/).
 
-> This README grows with each story of feature 002. Section still to come: health and log
-> fields.
+## Prerequisites
+
+- **Windows**: Docker Desktop 4.98 or later with the WSL2 backend.
+- **Linux**: Docker Engine 29 or later with the Compose plugin (v2 or later).
+- Nothing else for the stack itself. Running the tests against it also needs the repository's
+  Node.js 24 and pnpm setup (see the root README).
 
 ## Start
 
@@ -61,17 +65,54 @@ $env:SF_WEB_PORT = "8088"; docker compose up --build -d --wait
 An invalid value fails with `invalid hostPort`. If another program already uses the port, see
 [Another program answers on the editor's port](#another-program-answers-on-the-editors-port).
 
-## Logs
+## Health and logs
+
+```bash
+docker compose ps
+```
+
+`web` shows `running (healthy)` once it serves the editor. Docker checks
+`http://127.0.0.1:8080/health/ready` inside the container every 5 seconds; three failures in a row
+(about 20 seconds) turn it `unhealthy`. You can call the endpoints yourself:
+
+- `http://127.0.0.1:8080/health/live`: `{"status":"ok","service":"schemaforge-web"}` while the
+  server runs
+- `http://127.0.0.1:8080/health/ready`: `{"status":"ready"}` when the editor files are present
 
 ```bash
 docker compose logs -f web
 ```
 
+Each request is logged as one JSON line (Constitution VII.2):
+
+| Field           | Meaning                                                                                |
+| --------------- | -------------------------------------------------------------------------------------- |
+| `ts`            | Time, in Unix seconds                                                                  |
+| `correlationId` | Request ID: the caller's `X-Request-ID` if it is well-formed, otherwise a generated UUID; also sent back in the `X-Request-ID` response header |
+| `request`       | `method`, `uri` (path only, **never the query string**), `proto`, `host`, `remote_ip`, `client_ip` |
+| `status`        | HTTP status code                                                                       |
+| `size`          | Response size in bytes                                                                 |
+| `duration`      | Time to handle the request, in seconds                                                 |
+
+Request and response headers are never logged.
+
+**Expected warnings at start**: Caddy logs `admin endpoint disabled` and `HTTP/2 skipped because
+it requires TLS` (and the same for HTTP/3). Both are intended: the admin API is switched off, and
+TLS is out of scope for the local stack.
+
+**No traces or metrics yet**: `web` only serves static files, so under Article VII item 5 of the
+constitution (v1.0.2, [ADR-0005](../../docs/adr/0005-scope-observability-to-services.md)) it
+meets the health and logging rules but is exempt from OpenTelemetry until the stack has a
+telemetry collector. The feature that adds the collector also adds tracing here.
+
+## Settings
+
 | Setting       | Default | Meaning                                           |
 | ------------- | ------- | ------------------------------------------------- |
 | `SF_WEB_PORT` | `8080`  | Port on `127.0.0.1` where the editor is published |
 
-No other settings exist, and no secrets are needed.
+No other settings exist, no secrets are needed, and no `.env` file is required (Constitution
+VII.4). `SF_PROBE_OUTSIDE_HOST` only affects `verify-stack.mjs` (see [Networks](#networks)).
 
 ## Run the tests against the container
 
@@ -207,3 +248,37 @@ SF_WEB_PORT=8090
 
 Then restart: `docker compose down`, then `docker compose up --build -d --wait`, and open
 `http://127.0.0.1:8090`. Check with `node infra/compose/verify-stack.mjs`.
+
+### Docker isn't running
+
+**Symptom**: `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine` (or
+`Cannot connect to the Docker daemon`). **Fix**: start Docker Desktop and wait until it reports
+"Engine running", then repeat the command. After a reboot, Docker Desktop can take a minute to
+start.
+
+### The container shows `unhealthy`
+
+If the server process stops, Docker restarts the container by itself (`restart: unless-stopped`).
+If the server hangs instead, `docker compose ps` shows `unhealthy` after about 20 seconds, but
+Docker does **not** restart unhealthy containers. Restart it yourself and check the logs:
+
+```bash
+docker compose restart web
+```
+
+```bash
+docker compose logs --tail 50 web
+```
+
+### Git Bash rewrites container paths
+
+Git Bash on Windows turns arguments like `/tmp` into Windows paths (`C:/Program Files/Git/tmp`),
+so hand-typed `docker run … --tmpfs /tmp` commands fail with `invalid mount path`. Prefix such
+commands with `MSYS_NO_PATHCONV=1`, or use PowerShell. The repository's scripts
+(`infra/compose/*.mjs`) are Node.js and are not affected.
+
+### Line endings (CRLF checkouts)
+
+`.gitattributes` checks out `Dockerfile`, `Caddyfile`, `*.caddy`, `compose.yaml` and shell scripts
+with LF line endings, so a Windows checkout builds the same image. If an editor converts them to
+CRLF, Git restores LF on commit; Caddy and Docker also accept CRLF, so the build still works.
