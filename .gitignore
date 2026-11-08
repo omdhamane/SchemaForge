@@ -34,9 +34,12 @@ __pycache__/
 .ruff_cache/
 htmlcov/
 .coverage
+coverage.xml
 
 # ---- Tests / tooling output ----
 playwright-report/
+playwright-report-container/
+playwright-report-services/
 test-results/
 
 # ---- OS / IDE ----
@@ -47,3 +50,9 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+
+# Spec Kit extension per-machine state (contains a telemetry instance ID)
+**/.spec-context.json
+
+# Local check output (tools/verify.cmd)
+verify-result.txt

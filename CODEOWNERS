@@ -1,0 +1,13 @@
+# Ownership per Constitution II.1. Each path's owners review and approve changes to it.
+
+*                         @omdhamane
+
+/apps/web/                @omdhamane
+/packages/contracts/      @omdhamane
+/packages/design-tokens/  @omdhamane
+/services/api-gateway/    @omdhamane
+/services/schema-engine/  @omdhamane
+/docs/adr/                @omdhamane
+/.specify/memory/         @omdhamane
+/infra/                  @omdhamane
+/compose.yaml             @omdhamane

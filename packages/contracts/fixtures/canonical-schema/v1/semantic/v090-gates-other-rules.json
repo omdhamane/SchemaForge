@@ -1,0 +1,78 @@
+{
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JC8Q4Z6N7Y5V3K2M1H0G9F8E": {
+        "x": 96,
+        "y": 64
+      },
+      "tbl_01JD3000000000000000000901": {
+        "x": 400,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G9F8F",
+            "identity": true,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JC8Q4Z6N7Y5V3K2M1H0G9F8E",
+        "indexes": [],
+        "name": "customer",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JD3000000000000000000901"
+          ],
+          "id": "pk_01JC8Q4Z6N7Y5V3K2M1H0G9F8G",
+          "name": "  "
+        },
+        "uniqueConstraints": []
+      },
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JD3000000000000000000901",
+            "identity": true,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JD3000000000000000000901",
+        "indexes": [],
+        "name": "other",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JD3000000000000000000901"
+          ],
+          "id": "pk_01JD3000000000000000000901",
+          "name": null
+        },
+        "uniqueConstraints": []
+      }
+    ]
+  }
+}

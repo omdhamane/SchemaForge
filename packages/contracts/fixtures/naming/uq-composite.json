@@ -1,0 +1,67 @@
+{
+  "expected": {
+    "uq_01JC8Q4Z6N7Y5V3K2M1H0G90A3": "order_item_order_id_line_no_key"
+  },
+  "model": {
+    "dialect": "postgresql",
+    "formatVersion": 1,
+    "layout": {
+      "tables": {
+        "tbl_01JC8Q4Z6N7Y5V3K2M1H0G90A2": {
+          "x": 96,
+          "y": 64
+        }
+      },
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoomPercent": 100
+      }
+    },
+    "schema": {
+      "foreignKeys": [],
+      "tables": [
+        {
+          "columns": [
+            {
+              "dataType": "bigint",
+              "default": null,
+              "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A0",
+              "identity": false,
+              "length": null,
+              "name": "order_id",
+              "nullable": false,
+              "precision": null,
+              "scale": null
+            },
+            {
+              "dataType": "integer",
+              "default": null,
+              "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G90A1",
+              "identity": false,
+              "length": null,
+              "name": "line_no",
+              "nullable": false,
+              "precision": null,
+              "scale": null
+            }
+          ],
+          "id": "tbl_01JC8Q4Z6N7Y5V3K2M1H0G90A2",
+          "indexes": [],
+          "name": "order_item",
+          "primaryKey": null,
+          "uniqueConstraints": [
+            {
+              "columnIds": [
+                "col_01JC8Q4Z6N7Y5V3K2M1H0G90A0",
+                "col_01JC8Q4Z6N7Y5V3K2M1H0G90A1"
+              ],
+              "id": "uq_01JC8Q4Z6N7Y5V3K2M1H0G90A3",
+              "name": null
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

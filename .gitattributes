@@ -2,6 +2,14 @@
 # (The previously pending README/.gitignore diffs were line-ending/whitespace-only noise.)
 * text=auto eol=lf
 
+# Container and shell files must stay LF even on Windows checkouts (feature 002, research R6).
+# Covered by the rule above; listed explicitly so the intent survives edits.
+Dockerfile text eol=lf
+Caddyfile text eol=lf
+*.caddy text eol=lf
+compose.yaml text eol=lf
+*.sh text eol=lf
+
 # Windows-only scripts keep CRLF
 *.ps1 text eol=crlf
 *.cmd text eol=crlf

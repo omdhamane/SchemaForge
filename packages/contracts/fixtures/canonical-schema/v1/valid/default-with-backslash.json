@@ -1,0 +1,89 @@
+{
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JDA000000000000000000002": {
+        "x": 96,
+        "y": 64
+      },
+      "tbl_01JDA000000000000000000006": {
+        "x": 416,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JDA000000000000000000001",
+            "identity": true,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JDA000000000000000000002",
+        "indexes": [],
+        "name": "customer",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JDA000000000000000000001"
+          ],
+          "id": "pk_01JDA000000000000000000003",
+          "name": null
+        },
+        "uniqueConstraints": []
+      },
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JDA000000000000000000004",
+            "identity": true,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": "'\\'';DROP TABLE customer;--'",
+            "id": "col_01JDA000000000000000000005",
+            "identity": false,
+            "length": null,
+            "name": "body",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JDA000000000000000000006",
+        "indexes": [],
+        "name": "note",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JDA000000000000000000004"
+          ],
+          "id": "pk_01JDA000000000000000000007",
+          "name": null
+        },
+        "uniqueConstraints": []
+      }
+    ]
+  }
+}

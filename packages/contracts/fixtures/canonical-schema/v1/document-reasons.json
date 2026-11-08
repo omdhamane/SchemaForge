@@ -1,0 +1,27 @@
+{
+  "description": "Expected refusal reason for every file in invalid-structure/ and refused/ (feature 003, contracts/document-parsing.md). Both the editor and the schema engine must refuse each file at this stage. Files in reader/ must be accepted.",
+  "reasons": {
+    "invalid-structure/bad-fk-action.json": "SCHEMA_VIOLATION",
+    "invalid-structure/bad-id-pattern.json": "SCHEMA_VIOLATION",
+    "invalid-structure/constraint-name-too-long-200.json": "SCHEMA_VIOLATION",
+    "invalid-structure/default-too-long.json": "SCHEMA_VIOLATION",
+    "invalid-structure/empty-column-list.json": "SCHEMA_VIOLATION",
+    "invalid-structure/extra-root-property.json": "SCHEMA_VIOLATION",
+    "invalid-structure/format-version-true.json": "UNSUPPORTED_FORMAT_VERSION",
+    "invalid-structure/huge-number.json": "SCHEMA_VIOLATION",
+    "invalid-structure/id-prefix-mismatch.json": "SCHEMA_VIOLATION",
+    "invalid-structure/id-trailing-newline.json": "SCHEMA_VIOLATION",
+    "invalid-structure/layout-float-coordinate.json": "SCHEMA_VIOLATION",
+    "invalid-structure/layout-huge-integer.json": "SCHEMA_VIOLATION",
+    "invalid-structure/length-out-of-range.json": "SCHEMA_VIOLATION",
+    "invalid-structure/name-too-long-200.json": "SCHEMA_VIOLATION",
+    "invalid-structure/not-an-object.json": "NOT_A_MODEL",
+    "invalid-structure/unknown-data-type.json": "SCHEMA_VIOLATION",
+    "invalid-structure/wrong-dialect.json": "SCHEMA_VIOLATION",
+    "invalid-structure/wrong-format-version.json": "UNSUPPORTED_FORMAT_VERSION",
+    "invalid-structure/zoom-float.json": "SCHEMA_VIOLATION",
+    "invalid-structure/zoom-percent-out-of-range.json": "SCHEMA_VIOLATION",
+    "refused/lone-surrogate.json": "INVALID_UNICODE",
+    "refused/nan-literal.json": "INVALID_JSON"
+  }
+}

@@ -1,0 +1,11 @@
+# Accepted findings for the OSV scanner in CI (`Dependency scans` job; Constitution IV.8).
+# Same rule as .trivyignore.yaml: every entry needs a reason and an expiry date. After the date
+# the finding fails CI again, so it gets looked at.
+
+[[IgnoredVulns]]
+id = "GHSA-gcqx-w48m-w2h4"
+ignoreUntil = 2027-02-08T00:00:00Z
+reason = """deepmerge 4.3.1, prototype poisoning in mergeObject(). No fixed release exists. It is \
+only used by the shadcn CLI (shadcn -> @shadcn/registry) when developers add UI components; it is \
+not in the editor's bundle (apps/web/dist has no deepmerge code) and processes no untrusted input. \
+Re-check on expiry: a fixed deepmerge release, or a shadcn release without it."""

@@ -1,0 +1,22 @@
+{
+  "name": "design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SchemaForge design tokens: tokens.json built into CSS variables and a Tailwind v4 @theme",
+  "type": "module",
+  "exports": {
+    "./tokens.json": "./tokens.json",
+    "./tokens.css": "./dist/tokens.css"
+  },
+  "scripts": {
+    "build": "tsx scripts/build.ts",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.0"
+  }
+}

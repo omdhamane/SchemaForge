@@ -1,0 +1,18 @@
+node_modules/
+dist/
+build/
+coverage/
+playwright-report/
+playwright-report-container/
+playwright-report-services/
+test-results/
+pnpm-lock.yaml
+**/generated/
+# Spec Kit artifacts and governance docs are hand-formatted Markdown (tables, line wraps).
+.specify/
+.claude/
+specs/
+*.md
+# Golden fixtures are byte-exact canonical serializations (contracts/serialization.md).
+packages/contracts/fixtures/
+**/.venv/

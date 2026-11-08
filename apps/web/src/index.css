@@ -1,0 +1,132 @@
+@import "tailwindcss";
+/* Design tokens: the only source of colors (Constitution VIII.3). Resets Tailwind's palette. */
+@import "design-tokens/tokens.css";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@xyflow/react/dist/style.css";
+
+/* `dark:` utilities only apply under a `.dark` ancestor, which MVP 1 never sets (light only).
+   Without this, Tailwind would follow the OS dark-mode setting and mix themes. */
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn/ui semantic slots → utilities (bg-background, text-primary, …). */
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: "Geist Variable", sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * shadcn/ui slots mapped to SchemaForge tokens (packages/design-tokens/tokens.json).
+ * Every pair used here is contrast-tested there. No color literals allowed in this file
+ * (stylelint: color-no-hex, function-disallowed-list, color-named). Light theme only in MVP 1.
+ */
+:root {
+  --background: var(--color-surface);
+  --foreground: var(--color-ink);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-sf-navy);
+  --primary-foreground: var(--color-sf-white);
+  --secondary: var(--color-sf-surface-muted);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-sf-surface-muted);
+  --muted-foreground: var(--color-sf-muted-text);
+  --accent: var(--color-sf-surface-muted);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-error);
+  --border: var(--color-sf-divider);
+  --input: var(--color-sf-input-border);
+  --ring: var(--color-focus-ring);
+  --chart-1: var(--color-sf-navy);
+  --chart-2: var(--color-sf-blue-text);
+  --chart-3: var(--color-sf-teal-text);
+  --chart-4: var(--color-sf-amber-text);
+  --chart-5: var(--color-sf-muted-text);
+  --radius: 0.625rem;
+  --sidebar: var(--color-surface);
+  --sidebar-foreground: var(--color-ink);
+  --sidebar-primary: var(--color-sf-navy);
+  --sidebar-primary-foreground: var(--color-sf-white);
+  --sidebar-accent: var(--color-sf-surface-muted);
+  --sidebar-accent-foreground: var(--color-ink);
+  --sidebar-border: var(--color-sf-divider);
+  --sidebar-ring: var(--color-focus-ring);
+}
+
+/* React Flow canvas colors from tokens (its stylesheet's defaults are not token-based). */
+.react-flow {
+  --xy-background-color: var(--color-canvas);
+  --xy-background-pattern-dots-color-default: var(--color-sf-input-border);
+  --xy-minimap-background-color-default: var(--color-surface);
+  --xy-minimap-mask-background-color-default: color-mix(
+    in srgb,
+    var(--color-sf-surface-muted) 70%,
+    transparent
+  );
+  --xy-minimap-mask-stroke-color-default: var(--color-sf-input-border);
+}
+
+.sf-minimap-node {
+  fill: var(--color-sf-navy);
+}
+
+@layer base {
+  * {
+    /* Full-strength focus outline: a 50 % ring would drop below the 3:1 non-text minimum. */
+    @apply border-border outline-ring;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  /* The app shell fills the viewport and never scrolls the document; this replaces the scroll lock
+     Radix overlays would otherwise inject as inline styles (T098b, ADR-0002). */
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+}

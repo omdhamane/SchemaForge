@@ -1,0 +1,2 @@
+# hadolint settings for apps/web/Dockerfile (feature 002, T035a). Fail on warnings; no ignores.
+failure-threshold: warning
