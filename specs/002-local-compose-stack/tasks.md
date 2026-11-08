@@ -342,17 +342,17 @@ vulnerable base, a stale lockfile) and see it fail (spec US-3).
   (analysis A1): `hadolint/hadolint-action` pinned to a commit SHA for apps/web/Dockerfile,
   with a new .hadolint.yaml (failure threshold `warning`, no ignores), and
   `docker compose config -q` to validate compose.yaml. Fix any findings.
-- [ ] T036 [US3] Push the branch and get the `container` job green. Then, on two scratch branches
+- [X] T036 [US3] Push the branch and get the `container` job green. Then, on two scratch branches
   that are deleted afterwards, confirm the gates fail:
   1. a Dockerfile base image with a known fixed high vulnerability (an old patch version) → the
      Trivy step fails
   2. a `pnpm-lock.yaml` edit that no longer matches a manifest → the build fails at
      `pnpm install --frozen-lockfile`
   Record both run URLs for T046.
-- [ ] T037 [US3] Document in infra/compose/README.md (CI section) that `container` must be added
+- [X] T037 [US3] Document in infra/compose/README.md (CI section) that `container` must be added
   as a required status check in branch protection for `main`, and ask the project owner to
   enable it (this repository's protection rules are not managed in code).
-- [ ] T038 [US3] Clear feature 001's item in specs/001-visual-schema-editor/checklists/definition-of-done.md (FR-025, SC-009):
+- [X] T038 [US3] Clear feature 001's item in specs/001-visual-schema-editor/checklists/definition-of-done.md (FR-025, SC-009):
   check "Compose verification pending" and link the green `container` run and its artifacts (Playwright report, Trivy
   report). Update item X.7 there to "runs in the local Docker Compose environment (feature 002)".
 

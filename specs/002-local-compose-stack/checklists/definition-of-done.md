@@ -37,3 +37,35 @@ Run 2026-11-06 on the primary Windows machine, stack published on port 8090.
 - [ ] **From another device on the same network** (manual): open `http://192.168.1.4:8090` from a
       phone or another computer and confirm the connection is refused or times out. Pending: needs
       a second device.
+
+### T036 — CI gates (FR-020, FR-021)
+
+Runs on 2026-11-08 (pull requests into `main`; results read from the PR Checks pages by the project
+owner, shared as screenshots):
+
+| PR | Branch (head) | Purpose | Result |
+| --- | --- | --- | --- |
+| [#2](https://github.com/omdhamane/SchemaForge/pull/2/checks) | `002-local-compose-stack` (`2e776cd`) | Real feature | [x] `container` job **passed**; format/lint/build, E2E and Perf passed. **Dependency scans failed** (see below) |
+| [#3](https://github.com/omdhamane/SchemaForge/pull/3/checks) | `scratch/002-gate-vulnerable-base` (`9125df2`) | Base image `caddy:2.7.6-alpine` (77 HIGH/CRITICAL with a fix, measured locally) | [x] `container` job **failed**, as intended; other jobs as on #2 |
+| [#4](https://github.com/omdhamane/SchemaForge/pull/4/checks) | `scratch/002-gate-stale-lockfile` (`b1e55f6`) | `pnpm-lock.yaml` no longer matches `apps/web/package.json` | [x] **Failed one job earlier than the task assumed**: the `quality` job fails (it also runs `pnpm install --frozen-lockfile`), so `container`, E2E and Perf are skipped. Locally, `docker build` of this commit fails at `RUN pnpm install --frozen-lockfile` |
+
+Step-level detail: the screenshots show job results. The failing steps for #3 (Trivy gate) and #4
+(`pnpm install --frozen-lockfile`) match the local reproductions; their CI logs were not inspected.
+The scratch branches were deleted afterwards (closing PRs #3 and #4).
+
+**Dependency scans (pre-existing, not caused by feature 002)**: the `security` job fails on all
+three PRs. `pnpm audit --audit-level high` passes locally; so the failing step is most likely the
+OSV scanner, which fails on any severity (the CI log was not inspected). The OSV database lists two advisories in development-only packages:
+`deepmerge@4.3.1` (GHSA-gcqx-w48m-w2h4, low, via the shadcn CLI, no fixed version) and
+`minimatch@10.2.6` (GHSA-g3hv-75wg-m249, moderate, via ESLint, fixed in 11.0.1). Feature 002
+changed no dependencies (only an `e2e:container` script in `apps/web/package.json`); the same two
+advisories were recorded in feature 001's quickstart run.
+
+**Fixed (2026-11-08)**: reproduced locally with `ghcr.io/google/osv-scanner:v2.0.2` (exit 1 on
+exactly these two findings out of 716 packages). `minimatch` is forced to 11.0.5 by a documented
+override in `pnpm-workspace.yaml` (ESLint 10.14.0, the latest, still asks for ^10.2.6); ESLint's
+resolved config was byte-identical for five sample files before and after, with the same 163
+files linted and 0 errors. `deepmerge` has no fixed release; it is accepted in
+`osv-scanner.toml` with a reason and `ignoreUntil = 2027-02-08` (used only by the shadcn CLI, not
+in the editor bundle). After the fix the OSV scanner reports "No issues found" (exit 0) and
+`pnpm audit --audit-level high` passes. Pending: the CI run on PR #2 with these changes.

@@ -6,3 +6,10 @@ packages:
 # esbuild (Vite, tsx) installs its platform binary in postinstall.
 onlyBuiltDependencies:
   - esbuild
+
+# Security overrides (Constitution IV.8). Each entry names the advisory and when to remove it.
+overrides:
+  # GHSA-g3hv-75wg-m249 (minimatch < 11.0.1, ReDoS). ESLint 10.14.0, the latest release, still
+  # depends on minimatch ^10.2.6. minimatch 11 keeps the same API. Remove this override once
+  # ESLint depends on minimatch >= 11.0.1.
+  "minimatch@^10.0.0": "^11.0.5"

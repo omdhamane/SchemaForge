@@ -5,7 +5,7 @@ one service, `web`: the visual schema editor (feature 001), served by a Caddy co
 Design and contracts: [`specs/002-local-compose-stack/`](../../specs/002-local-compose-stack/).
 
 > This README grows with each story of feature 002. Sections still to come: health and log
-> fields, networks, CI.
+> fields, networks.
 
 ## Start
 
@@ -87,6 +87,51 @@ plus the container-only checks in `apps/web/tests/e2e/health.spec.ts`.
 Before any test runs, the suite checks that SchemaForge answers on the port and stops within
 seconds if it doesn't (see the troubleshooting entry below). `node infra/compose/verify-stack.mjs`
 makes the same check.
+
+## CI
+
+The `container` job in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs on every
+pull request and push to `main`. It:
+
+1. lints `apps/web/Dockerfile` with hadolint ([`.hadolint.yaml`](../../.hadolint.yaml): warnings
+   fail) and validates `compose.yaml` (`docker compose config -q`)
+2. builds the image (`docker compose build`; fails if `pnpm-lock.yaml` doesn't match the
+   manifests)
+3. scans it with Trivy and fails on any HIGH or CRITICAL vulnerability that has a fix
+4. checks reproducibility: a second build without cache must produce identical files under
+   `/srv` (`node infra/compose/check-reproducible.mjs`)
+5. starts the stack and runs the e2e and accessibility suites against it in Chromium
+   (`pnpm --filter web e2e:container`)
+6. checks the access log format (`node infra/compose/check-access-log.mjs`)
+7. uploads the evidence: the `playwright-report-container` artifact, and `container-evidence`
+   (Trivy SARIF and table, Compose logs)
+
+### Required check (project owner)
+
+The `container` job must be a **required status check** for `main`. Branch protection is not
+managed in this repository's code, so the project owner enables it on GitHub:
+**Settings → Branches → Branch protection rules → `main` → Require status checks to pass →**
+add `Container (lint, build, scan, reproducibility, e2e against Compose)`.
+
+### Accepted vulnerabilities
+
+Two scanners gate CI: Trivy scans the container image (this job), and the OSV scanner scans
+`pnpm-lock.yaml` (the `Dependency scans` job). Prefer fixing: upgrade the package, or add a
+documented override in `pnpm-workspace.yaml` (for example the `minimatch` override until ESLint
+depends on a fixed version). Only when no fix exists, accept the finding with a reason and an
+expiry date: image findings in [`.trivyignore.yaml`](../../.trivyignore.yaml), dependency
+findings in [`osv-scanner.toml`](../../osv-scanner.toml) (`[[IgnoredVulns]]` with `id`,
+`reason` and `ignoreUntil`).
+
+For the image, add the finding to
+[`.trivyignore.yaml`](../../.trivyignore.yaml) with `id`, a `statement` explaining why, and an
+`expired_at` date. Entries need review; after the date the finding fails the build again.
+
+Run the same scan locally (Git Bash: prefix with `MSYS_NO_PATHCONV=1`):
+
+```bash
+docker run --rm -v //var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed schemaforge/web:local
+```
 
 ## Troubleshooting
 

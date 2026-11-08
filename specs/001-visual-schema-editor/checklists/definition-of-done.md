@@ -37,16 +37,20 @@ X.1).
 - [x] **X.6 Documentation is updated.** `apps/web/README.md`, `packages/contracts/README.md`,
       `packages/design-tokens/README.md`, ADR-0001 and ADR-0002, spec/plan/contracts under
       `specs/001-visual-schema-editor/`, corrected quickstart scenario 2.
-- [ ] **X.7 It runs in the local Docker Compose environment.** Satisfied by running natively under
-      the temporary amendment; see the tracked item below.
+- [x] **X.7 It runs in the local Docker Compose environment (feature 002).** The editor runs in
+      the Compose stack (`docker compose up --build -d --wait`, `infra/compose/README.md`); the
+      e2e and accessibility suites pass against the container (63/63 Chromium locally; CI
+      `container` job green on [PR #2](https://github.com/omdhamane/SchemaForge/pull/2/checks), commit `2e776cd`).
 
 ## Tracked items
 
-- [ ] **Compose verification pending** (Article X temporary amendment). Docker is not available on
-      the primary development machine; the feature was verified natively (Node.js 24, `vite
-      preview` with the production CSP). When Docker or an approved alternative is installed,
-      run the editor in the local Compose environment, record the result here, and check this
-      item. **Must be cleared before the MVP 1 release.**
+- [x] **Compose verification pending** (Article X temporary amendment, retired by ADR-0004).
+      Cleared 2026-11-08 by feature 002 (FR-025, SC-009): the editor runs in the local Compose
+      environment, and the existing e2e and accessibility suites pass against the container.
+      Evidence: the CI `Container (lint, build, scan, reproducibility, e2e against Compose)`
+      job passed on [PR #2](https://github.com/omdhamane/SchemaForge/pull/2/checks) (commit `2e776cd`; its uploaded artifacts, `playwright-report-container` and `container-evidence`, are listed on the run page; their presence was not checked), and locally 63/63
+      Chromium tests against the container (specs/002-local-compose-stack/checklists/
+      definition-of-done.md).
 - [ ] Manual checks still open from [quickstart-run.md](quickstart-run.md#still-needs-a-person):
       native file dialogs (scenario 4), hands-on keyboard-only pass (scenario 6), screen-reader spot
       check, SC-001 new-user timing.
