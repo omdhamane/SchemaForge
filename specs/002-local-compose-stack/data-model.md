@@ -34,7 +34,7 @@ Fields and values in [compose-stack.md](contracts/compose-stack.md#web-this-feat
 
 ```text
 starting ──(first success within start period + retries)──▶ healthy
-healthy  ──(3 consecutive failures, ~30 s)──────────────────▶ unhealthy
+healthy  ──(3 consecutive failures, ~21 s)──────────────────▶ unhealthy
 unhealthy ─(next success)──────────────────────────────────▶ healthy
 ```
 

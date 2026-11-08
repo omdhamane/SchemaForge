@@ -35,7 +35,7 @@ All settings are optional and listed in `.env.example`. No `.env` file and no se
 | User          | `10001:10001` (non-root)                                                      | FR-011         |
 | Filesystem    | `read_only: true`; writable only `tmpfs /tmp` (16 MB)                         | FR-012         |
 | Privileges    | `cap_drop: [ALL]`, `no-new-privileges:true`; no volumes, no Docker socket     | FR-013         |
-| Health check  | `GET /health/ready` every 10 s, timeout 3 s, 3 retries, start period 5 s      | FR-014, SC-006 |
+| Health check  | `GET /health/ready` every 5 s, timeout 2 s, 3 retries, start period 5 s (a hang shows as unhealthy within about 21 s) | FR-014, SC-006 |
 | Restart       | `unless-stopped`                                                              | FR-017         |
 | Networks      | `edge` only                                                                   | FR-018         |
 
@@ -72,5 +72,10 @@ One script covers networks, the loopback binding, runtime hardening and health t
 | Published port of `web` binds `127.0.0.1` only                  | true                | FR-004        |
 | `web` runtime: user ≠ 0, `ReadonlyRootfs`, `CapDrop` ALL, `no-new-privileges` | true  | FR-011 – FR-013 |
 | `docker compose up -d --wait` until `web` is healthy              | ≤ 30 s              | SC-006        |
-| After `docker compose kill -s SIGKILL web`: running and healthy again | ≤ 30 s          | FR-017        |
-| After `docker compose pause web`: health status `unhealthy`       | ≤ 40 s (3 × 10 s + 3 s timeout), then unpause | SC-006 |
+| After the server process exits inside `web` (`kill -TERM 1`): restarted and healthy again | ≤ 30 s | FR-017 |
+| After freezing the server with `SIGSTOP` from the host: health status `unhealthy`, then healthy again after `SIGCONT` | ≤ 30 s | SC-006 |
+
+Why not `docker compose kill` and `docker compose pause` (measured, T043a): Docker treats a kill
+as a deliberate stop, so `restart: unless-stopped` does not restart the container; and it marks a
+paused container unhealthy at once without running the health check. Neither tests what FR-017 and
+SC-006 describe.

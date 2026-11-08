@@ -4,8 +4,8 @@ Runs SchemaForge on your machine from production builds (Constitution X.7). This
 one service, `web`: the visual schema editor (feature 001), served by a Caddy container.
 Design and contracts: [`specs/002-local-compose-stack/`](../../specs/002-local-compose-stack/).
 
-> This README grows with each story of feature 002. Sections still to come: health and log
-> fields, networks.
+> This README grows with each story of feature 002. Section still to come: health and log
+> fields.
 
 ## Start
 
@@ -87,6 +87,41 @@ plus the container-only checks in `apps/web/tests/e2e/health.spec.ts`.
 Before any test runs, the suite checks that SchemaForge answers on the port and stops within
 seconds if it doesn't (see the troubleshooting entry below). `node infra/compose/verify-stack.mjs`
 makes the same check.
+
+## Networks
+
+The stack defines three networks so later services join the right one from the start
+(Constitution IV.5; [contract](../../specs/002-local-compose-stack/contracts/compose-stack.md#networks)):
+
+| Network                | Outside access | Who joins                                                                                                                                          |
+| ---------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaforge_edge`     | yes            | Browser-facing containers: `web` now; the API gateway later                                                                                        |
+| `schemaforge_internal` | **no**         | Service-to-service traffic: the API gateway (also on `edge`), identity, project and schema-engine services, the sandbox orchestrator, their stores |
+| `schemaforge_sandbox`  | **no**         | Disposable SQL workers only. How the orchestrator reaches the workers is decided by the sandbox feature (Constitution IV.4 – IV.5)                 |
+
+`internal` and `sandbox` are Compose `internal` networks: no route to the outside world, and no
+route to each other. Rules for later features:
+
+1. A container joins the fewest networks it needs.
+2. Only a designated gateway joins both `edge` and `internal`.
+3. No container joins both `sandbox` and `internal` unless an ADR approves it.
+4. Ports are published on `127.0.0.1` only.
+
+No service joins `internal` or `sandbox` yet, and Compose only creates networks a service uses.
+So `compose.yaml` has two placeholder services, `internal-anchor` and `sandbox-anchor`, with
+`scale: 0`: they run no containers and only make Compose create and remove the networks. Delete
+each anchor once a real service joins its network.
+
+Check the layout and the isolation (with the stack running):
+
+```bash
+node infra/compose/verify-stack.mjs
+```
+
+It starts throwaway, locked-down probe containers on each network. Before claiming that
+`internal` and `sandbox` cannot reach the outside world, it checks that `edge` can (a positive
+control); the outside host is `example.com`, probed by IP. If your network blocks it, set
+`SF_PROBE_OUTSIDE_HOST` to another host that answers plain HTTP.
 
 ## CI
 

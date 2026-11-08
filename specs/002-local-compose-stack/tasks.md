@@ -370,7 +370,7 @@ contracts/compose-stack.md#networks allows (spec US-4).
 
 ### Tests for User Story 4 (write first, must fail)
 
-- [ ] T039 [US4] Extend infra/compose/verify-stack.mjs with the network checks from
+- [X] T039 [US4] Extend infra/compose/verify-stack.mjs with the network checks from
   contracts/compose-stack.md#verification:
   - networks `schemaforge_edge`, `schemaforge_internal` and `schemaforge_sandbox` exist, and
     `web` is on `edge` only
@@ -387,24 +387,28 @@ contracts/compose-stack.md#networks allows (spec US-4).
 
 ### Implementation for User Story 4
 
-- [ ] T040 [US4] Add the `internal` and `sandbox` networks to compose.yaml, both with
+- [X] T040 [US4] Add the `internal` and `sandbox` networks to compose.yaml, both with
   `internal: true`, each with a comment stating who may join (contracts/compose-stack.md#networks
   and its four rules). `web` stays on `edge` only.
-- [ ] T041 [US4] Add `node infra/compose/verify-stack.mjs` to the `container` CI job in
+- [X] T041 [US4] Add `node infra/compose/verify-stack.mjs` to the `container` CI job in
   .github/workflows/ci.yml, after `docker compose up -d --wait`, and upload its output.
-- [ ] T042 [US4] Write the "Networks" section of infra/compose/README.md: the table from
+- [X] T042 [US4] Write the "Networks" section of infra/compose/README.md: the table from
   contracts/compose-stack.md#networks and the four rules for later features. Mark the
   orchestrator-to-worker path as decided by the sandbox feature (Constitution IV.4 – IV.5).
-- [ ] T043 [US4] Run `docker compose up --build -d --wait` and
+- [X] T043 [US4] Run `docker compose up --build -d --wait` and
   `node infra/compose/verify-stack.mjs`; every check passes.
 
-- [ ] T043a [US4] Extend infra/compose/verify-stack.mjs with the health timing and recovery checks
+- [X] T043a [US4] Extend infra/compose/verify-stack.mjs with the health timing and recovery checks
   from contracts/compose-stack.md#verification (analysis G1):
   - time `docker compose up -d --wait` until `web` is healthy: ≤ 30 s (SC-006)
   - `docker compose kill -s SIGKILL web`: running and healthy again within 30 s (FR-017)
   - `docker compose pause web`: health status `unhealthy` within 40 s, then `docker compose
     unpause web` (SC-006)
   Confirm the checks pass locally; T041's CI step runs the whole script.
+  Done differently (measured): a crash is the server process exiting inside the container (`kill`
+  is treated as a deliberate stop, so no restart), and a hang is `SIGSTOP` from the host (`pause`
+  marks the container unhealthy without probing). The health check moved to 5 s / 2 s because
+  10 s / 3 s took 44 s to report a hang.
 **Checkpoint**: network layout in place and verified.
 
 ---

@@ -127,6 +127,8 @@ jobs:
         run: node infra/compose/check-reproducible.mjs
       - name: Start the stack
         run: docker compose up -d --wait
+      - name: Verify stack (hardening, networks, health timing)
+        run: node infra/compose/verify-stack.mjs | tee verify-stack.txt
       - name: Install Playwright browsers
         run: pnpm --filter web exec playwright install --with-deps chromium
       - name: Run e2e and accessibility tests against the container
@@ -152,6 +154,7 @@ jobs:
             trivy-results.sarif
             trivy-results.txt
             compose-logs.txt
+            verify-stack.txt
           if-no-files-found: ignore
       - name: Stop the stack
         if: always()

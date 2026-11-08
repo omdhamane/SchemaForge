@@ -150,8 +150,9 @@ Findings marked **(measured)** were checked on the primary machine (Windows 11, 
   - `user: "10001:10001"`, `read_only: true`, `cap_drop: [ALL]`,
     `security_opt: ["no-new-privileges:true"]`, `tmpfs: ["/tmp:size=16m,mode=1777"]`
   - `healthcheck`: `wget -q --spider http://127.0.0.1:8080/health/ready` (busybox wget is in the
-    image), interval 10 s, timeout 3 s, retries 3, start period 5 s. This meets SC-006 (healthy
-    within 30 s; unhealthy within about 30 s of a failure).
+    image), interval 5 s, timeout 2 s, retries 3, start period 5 s. This meets SC-006
+    (measured in T043a: healthy 6 s after start; a frozen server unhealthy after 19 – 22 s). The
+    first values, 10 s / 3 s, took 44 s to report a hang.
   - `restart: unless-stopped` (FR-017: recovers from crashes, stays down after `docker compose
     stop`/`down`).
   - `networks: [edge]`

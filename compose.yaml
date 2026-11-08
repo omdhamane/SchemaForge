@@ -15,8 +15,10 @@ services:
       - "127.0.0.1:${SF_WEB_PORT:-8080}:8080"
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/health/ready"]
-      interval: 10s
-      timeout: 3s
+      # A hung server must show as unhealthy within 30 s (SC-006): 3 failed probes take about
+      # 3 × (5 s + 2 s). Measured with 10 s / 3 s: 44 s, too slow (T043a).
+      interval: 5s
+      timeout: 2s
       retries: 3
       start_period: 5s
     restart: unless-stopped
@@ -30,6 +32,33 @@ services:
     networks:
       - edge
 
+  # Network anchors. Compose only creates networks that a service uses, and no service joins
+  # internal or sandbox yet. These run no containers (scale: 0); they only make Compose create
+  # and remove the two networks with the stack. Delete each anchor once a real service joins its
+  # network. One anchor per network, so nothing joins both (rule 3 below).
+  internal-anchor:
+    image: schemaforge/web:local
+    pull_policy: never
+    scale: 0
+    networks: [internal]
+  sandbox-anchor:
+    image: schemaforge/web:local
+    pull_policy: never
+    scale: 0
+    networks: [sandbox]
+
+# Network layout for this and later services (FR-018; contracts/compose-stack.md#networks).
+# Rules: (1) join the fewest networks needed; (2) only a designated gateway joins both edge and
+# internal; (3) nothing joins both sandbox and internal without an ADR; (4) publish ports on
+# 127.0.0.1 only.
 networks:
-  # Browser-facing traffic (published ports on 127.0.0.1).
+  # Browser-facing traffic (published ports on 127.0.0.1). Joined by web; later the API gateway.
   edge: {}
+  # Service-to-service traffic, no outside access. Joined later by the API gateway (also on edge),
+  # the domain services, the schema engine, the sandbox orchestrator and their stores.
+  internal:
+    internal: true
+  # Disposable SQL workers only, no outside access and no route to internal (Constitution IV.5).
+  # How the orchestrator reaches workers is decided by the sandbox feature.
+  sandbox:
+    internal: true

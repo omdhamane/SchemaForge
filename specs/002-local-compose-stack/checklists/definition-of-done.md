@@ -69,3 +69,28 @@ files linted and 0 errors. `deepmerge` has no fixed release; it is accepted in
 `osv-scanner.toml` with a reason and `ignoreUntil = 2027-02-08` (used only by the shadcn CLI, not
 in the editor bundle). After the fix the OSV scanner reports "No issues found" (exit 0) and
 `pnpm audit --audit-level high` passes. Pending: the CI run on PR #2 with these changes.
+
+### T039 – T043a — networks, health timing and recovery (FR-017, FR-018, SC-006, SC-007)
+
+Run 2026-11-08 on the primary Windows machine, after deleting the `schemaforge/web:local` image
+(fresh-clone state; `docker compose up --build -d --wait` rebuilt it). `node infra/compose/verify-stack.mjs`:
+21 of 21 checks passed.
+
+- [x] Networks `schemaforge_edge`, `schemaforge_internal`, `schemaforge_sandbox` exist; internal and
+      sandbox are `Internal: true`; `web` joins `edge` only; a probe on `edge` reaches `web:8080`.
+- [x] Egress: with a positive control from `edge` (`example.com` by IP, with a Host header),
+      probes on `internal` and `sandbox` cannot reach it. (1.1.1.1 is blocked on this network even
+      for the host, so it cannot serve as the target.)
+- [x] Sandbox cannot reach a service on internal (probe listener at its internal IP, after a
+      positive control from inside `internal`).
+- [x] Startup: healthy in 6.0 s. Crash (server process exits): restarted and healthy in 5.8 s.
+      Hang (`SIGSTOP`): unhealthy in 19.0 s, healthy again 5.7 s after `SIGCONT`.
+
+Findings that changed the plan (recorded in the contract and research R9):
+- With the planned health check (10 s interval, 3 s timeout) a hang took **44 s** to show as
+  unhealthy, missing SC-006 (30 s). Now 5 s / 2 s: 19 – 22 s.
+- `docker compose kill` does not trigger `restart: unless-stopped` (Docker treats it as a deliberate
+  stop), and `docker compose pause` marks the container unhealthy instantly without probing. The
+  checks simulate a crash and a hang instead.
+- Compose only creates networks a service uses; two `scale: 0` anchor services create `internal`
+  and `sandbox` until real services join them.
