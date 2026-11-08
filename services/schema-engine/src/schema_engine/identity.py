@@ -11,6 +11,7 @@ import hmac
 import os
 import secrets
 import tempfile
+import time
 from pathlib import Path
 
 TOKEN_BYTES = 32  # 256 bits; base64url without padding is 43 characters
@@ -32,17 +33,34 @@ def write_token(path: Path) -> str:
         with os.fdopen(fd, "w", encoding="ascii") as handle:
             handle.write(token)
         os.chmod(temp_name, 0o440)
-        if os.name == "nt" and path.exists():
-            # Windows (development only) refuses to replace a read-only file; POSIX checks only
-            # the directory's permissions, so the container never takes this branch.
-            os.chmod(path, 0o600)
-        os.replace(temp_name, path)
+        if os.name == "nt":
+            _replace_on_windows(temp_name, path)
+        else:
+            os.replace(temp_name, path)
     except BaseException:
         if os.name == "nt" and Path(temp_name).exists():
             os.chmod(temp_name, 0o600)
         Path(temp_name).unlink(missing_ok=True)
         raise
     return token
+
+
+def _replace_on_windows(temp_name: str, path: Path) -> None:
+    """Development on Windows only; the container (Linux) never takes this path.
+
+    Windows refuses to replace a read-only file (POSIX checks only the directory), and a file
+    scanner can hold a just-written file for a moment ("Access is denied"), so retry briefly.
+    """
+    for attempt in range(20):
+        try:
+            if path.exists():
+                os.chmod(path, 0o600)
+            os.replace(temp_name, path)
+            return
+        except PermissionError:
+            if attempt == 19:
+                raise
+            time.sleep(0.05)
 
 
 class TokenVerifier:

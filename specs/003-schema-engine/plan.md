@@ -229,6 +229,22 @@ Editor changes follow feature 001's layout (`src/app`, `src/components/dialogs`)
 | 100-table generation slower than budget in Python | perf fixture timed in unit tests (≤ 300 ms engine time) before UI work |
 | Identity file race at startup | gateway readiness requires a readable token; gateway re-reads on 401 |
 
+## Decisions recorded during implementation
+
+- **Session options are set, not assumed (T035a, review finding).** The script sets every
+  session option its text depends on, directly after `BEGIN;`:
+  `SET LOCAL standard_conforming_strings = on;` and `SET LOCAL client_encoding = 'UTF8';`.
+  String defaults are emitted exactly as written. Without the first line, a server or role with
+  `standard_conforming_strings = off` would read the allowed default `'\'';DROP TABLE customer;--'`
+  as a string that ends early. `pnpm sql:verify` (and the CI `sql-golden` job) applies the
+  fixture `valid/default-with-backslash` in a session started with that option off. The table is
+  created, `customer` survives, and the default reads back as literal text. With the
+  `SET LOCAL` line removed, the same check fails: PostgreSQL stops with a syntax error at the
+  injected `;`.
+- **`sql:verify` runs psql inside the pinned PostgreSQL 17 image**, locally and in CI, instead of
+  a CI service container with the runner's (older) psql. Golden scripts already wrap themselves
+  in one transaction, so they are applied without `--single-transaction`.
+
 ## Complexity Tracking
 
 No Constitution violations to justify.

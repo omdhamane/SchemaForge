@@ -29,6 +29,7 @@ export default tseslint.config(
       "**/generated/**",
       "**/playwright-report/**",
       "**/playwright-report-container/**",
+      "**/playwright-report-services/**",
       "**/test-results/**",
       ".specify/**",
       ".claude/**",

@@ -39,6 +39,7 @@ coverage.xml
 # ---- Tests / tooling output ----
 playwright-report/
 playwright-report-container/
+playwright-report-services/
 test-results/
 
 # ---- OS / IDE ----

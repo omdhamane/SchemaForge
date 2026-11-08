@@ -14,6 +14,10 @@ call :step lint       pnpm lint
 call :step typecheck  pnpm typecheck
 call :step contracts  pnpm contracts:check
 call :step unit       pnpm test
+call :step engine-lint  uv run --directory services/schema-engine ruff check .
+call :step engine-format uv run --directory services/schema-engine ruff format --check .
+call :step engine-types uv run --directory services/schema-engine mypy src tests
+call :step engine-tests uv run --directory services/schema-engine pytest -q
 
 if /i "%~1"=="full" (
   call :step build          pnpm build

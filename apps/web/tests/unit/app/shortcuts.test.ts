@@ -52,6 +52,7 @@ beforeEach(() => {
       open: async () => {},
       save: async (saveAs) => void saves.push(saveAs),
     },
+    sqlExport: { generate: async () => {} },
   });
   setCanvasController(controller());
   editor.getState().dispatch(createTable({ name: "customer" }));

@@ -6,6 +6,9 @@ const PORT = 4173;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  // Tests tagged @services need the schema engine and gateway (feature 003); they run under
+  // playwright.services.config.ts (and, from US5, against the Compose stack).
+  grepInvert: /@services/,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

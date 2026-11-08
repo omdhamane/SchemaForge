@@ -1,0 +1,149 @@
+{
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JDD000000000000000000004": {
+        "x": 96,
+        "y": 64
+      },
+      "tbl_01JDD000000000000000000009": {
+        "x": 416,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [
+      {
+        "childColumnIds": [
+          "col_01JDD000000000000000000008"
+        ],
+        "childTableId": "tbl_01JDD000000000000000000009",
+        "id": "fk_01JDD000000000000000000011",
+        "name": null,
+        "onDelete": "NO ACTION",
+        "onUpdate": "NO ACTION",
+        "parentColumnIds": [
+          "col_01JDD000000000000000000002"
+        ],
+        "parentTableId": "tbl_01JDD000000000000000000004"
+      },
+      {
+        "childColumnIds": [
+          "col_01JDD000000000000000000003"
+        ],
+        "childTableId": "tbl_01JDD000000000000000000004",
+        "id": "fk_01JDD000000000000000000012",
+        "name": null,
+        "onDelete": "NO ACTION",
+        "onUpdate": "NO ACTION",
+        "parentColumnIds": [
+          "col_01JDD000000000000000000007"
+        ],
+        "parentTableId": "tbl_01JDD000000000000000000009"
+      }
+    ],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JDD000000000000000000001",
+            "identity": true,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "varchar",
+            "default": null,
+            "id": "col_01JDD000000000000000000002",
+            "identity": false,
+            "length": 20,
+            "name": "code",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JDD000000000000000000003",
+            "identity": false,
+            "length": null,
+            "name": "m_id",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JDD000000000000000000004",
+        "indexes": [
+          {
+            "columnIds": [
+              "col_01JDD000000000000000000002"
+            ],
+            "id": "idx_01JDD000000000000000000006",
+            "name": null,
+            "unique": true
+          }
+        ],
+        "name": "n",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JDD000000000000000000001"
+          ],
+          "id": "pk_01JDD000000000000000000005",
+          "name": null
+        },
+        "uniqueConstraints": []
+      },
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JDD000000000000000000007",
+            "identity": true,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "varchar",
+            "default": null,
+            "id": "col_01JDD000000000000000000008",
+            "identity": false,
+            "length": 20,
+            "name": "n_code",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JDD000000000000000000009",
+        "indexes": [],
+        "name": "m",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JDD000000000000000000007"
+          ],
+          "id": "pk_01JDD000000000000000000010",
+          "name": null
+        },
+        "uniqueConstraints": []
+      }
+    ]
+  }
+}

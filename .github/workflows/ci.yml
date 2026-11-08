@@ -85,6 +85,40 @@ jobs:
           path: apps/web/playwright-report
           if-no-files-found: ignore
 
+  e2e-services:
+    # Feature 003 (T055): SQL export journeys against the real schema engine and API gateway,
+    # started natively next to `vite preview` (playwright.services.config.ts, tests tagged
+    # @services). From US5 the same tests also run against the Compose stack.
+    name: E2E against engine and gateway (SQL export)
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/schema-engine/uv.lock
+      - run: pnpm install --frozen-lockfile
+      - name: Install schema engine dependencies
+        run: uv sync --frozen --python 3.13
+        working-directory: services/schema-engine
+      - name: Install Playwright Chromium
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Run SQL export journeys
+        run: pnpm --filter web e2e:services
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-services
+          path: apps/web/playwright-report-services
+          if-no-files-found: ignore
+
   engine:
     name: Schema engine (ruff, mypy, pytest with coverage)
     runs-on: ubuntu-latest
@@ -114,6 +148,21 @@ jobs:
           name: coverage-schema-engine
           path: services/schema-engine/coverage.xml
           if-no-files-found: ignore
+
+  sql-golden:
+    # FR-060, SC-006, SC-009; ADR-0009. Applies every golden SQL script to a disposable
+    # PostgreSQL 17 (pinned image, no volume, no published port) and checks that PostgreSQL
+    # invented no constraint or index names. The backslash fixture is also applied with
+    # standard_conforming_strings = off (T035a). Same command locally: pnpm sql:verify.
+    name: Golden SQL on PostgreSQL 17
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Apply golden scripts to a disposable PostgreSQL 17
+        run: node infra/sql/verify-goldens.mjs
 
   container:
     name: Container (lint, build, scan, reproducibility, e2e against Compose)

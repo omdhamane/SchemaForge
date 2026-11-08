@@ -8,6 +8,7 @@ import { registerCoreCommands } from "./registerCoreCommands";
 import { registerFileCommands, type FileActions } from "./registerFileCommands";
 import { registerHelpCommands } from "./registerHelpCommands";
 import { registerModelCommands } from "./registerModelCommands";
+import { registerSqlCommands } from "./registerSqlCommands";
 import { registerViewCommands } from "./registerViewCommands";
 import type { SettingsStore } from "./settings";
 import type { EditorStore } from "./store";
@@ -19,6 +20,8 @@ export interface AppCommandDeps {
   ui: UiStore;
   settings: SettingsStore;
   fileActions: FileActions;
+  /** "Generate SQL" (feature 003); omitted in tests that don't need it. */
+  sqlExport?: { generate(): Promise<void> };
 }
 
 export function registerAppCommands({
@@ -27,6 +30,7 @@ export function registerAppCommands({
   ui,
   settings,
   fileActions,
+  sqlExport,
 }: AppCommandDeps): () => void {
   const offs = [
     registerCoreCommands(registry),
@@ -35,6 +39,7 @@ export function registerAppCommands({
     registerViewCommands(registry, editor, ui),
     registerFileCommands(registry, fileActions),
     registerHelpCommands(registry, ui, settings),
+    ...(sqlExport ? [registerSqlCommands(registry, sqlExport)] : []),
   ];
   return () => offs.forEach((off) => off());
 }

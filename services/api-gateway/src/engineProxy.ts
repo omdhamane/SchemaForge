@@ -3,8 +3,9 @@
  *
  * The gateway never parses, validates or rewrites the model: it adds the service credential and
  * the correlation ID, and returns the engine's 200, 413 and 422 answers byte for byte. Any other
- * outcome means the engine can't serve the request right now (refined in US3: timeouts, rate
- * limits).
+ * outcome means the engine can't serve the request right now: no answer within the timeout is
+ * `timeout`, everything else (refused connection, 5xx, a credential still rejected after
+ * re-reading it) is `unavailable` (FR-043).
  */
 import type { ServiceIdentity } from "./identity.js";
 
@@ -12,17 +13,30 @@ import type { ServiceIdentity } from "./identity.js";
 const PASS_THROUGH = new Set([200, 413, 422]);
 
 export type ProxyResult =
-  { kind: "response"; status: number; contentType: string; body: Buffer } | { kind: "unavailable" };
+  | { kind: "response"; status: number; contentType: string; body: Buffer }
+  | { kind: "unavailable" }
+  | { kind: "timeout" };
 
 export interface EngineProxy {
   forward(path: string, body: Buffer, correlationId: string): Promise<ProxyResult>;
 }
 
-export function createEngineProxy(engineUrl: string, identity: ServiceIdentity): EngineProxy {
-  const call = async (path: string, body: Buffer, correlationId: string, token: string) =>
+export function createEngineProxy(
+  engineUrl: string,
+  identity: ServiceIdentity,
+  timeoutMs: number,
+): EngineProxy {
+  const call = async (
+    path: string,
+    body: Buffer,
+    correlationId: string,
+    token: string,
+    signal: AbortSignal,
+  ) =>
     fetch(new URL(path, engineUrl), {
       method: "POST",
       body,
+      signal,
       headers: {
         "content-type": "application/json",
         authorization: `Bearer ${token}`,
@@ -32,12 +46,14 @@ export function createEngineProxy(engineUrl: string, identity: ServiceIdentity):
 
   return {
     async forward(path, body, correlationId) {
+      // One time budget for the whole exchange, including a retry after a 401.
+      const signal = AbortSignal.timeout(timeoutMs);
       try {
-        let response = await call(path, body, correlationId, await identity.token());
+        let response = await call(path, body, correlationId, await identity.token(), signal);
         if (response.status === 401) {
           // The engine restarted and wrote a new credential: read it once and retry once.
           await response.arrayBuffer();
-          response = await call(path, body, correlationId, await identity.refresh());
+          response = await call(path, body, correlationId, await identity.refresh(), signal);
         }
         if (!PASS_THROUGH.has(response.status)) {
           await response.arrayBuffer();
@@ -50,6 +66,7 @@ export function createEngineProxy(engineUrl: string, identity: ServiceIdentity):
           body: Buffer.from(await response.arrayBuffer()),
         };
       } catch {
+        if (signal.aborted) return { kind: "timeout" };
         // Connection refused, DNS failure or a missing credential file.
         return { kind: "unavailable" };
       }

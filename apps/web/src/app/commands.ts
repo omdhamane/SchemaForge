@@ -41,6 +41,7 @@ export const COMMAND_IDS = [
   "validation.openPanel",
   "validation.focusIssue",
   "help.shortcuts",
+  "sql.generate",
   "palette.open",
 ] as const;
 

@@ -7,6 +7,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./support/a11y";
 import { installFsAccessFake, stageFile } from "./support/fsAccessFake";
+import { openFixture, sqlDialog, sqlText } from "./support/sqlExport";
 
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const tools = (page: Page) => page.getByRole("complementary", { name: "Modeling Tools" });
@@ -187,5 +188,19 @@ test.describe("dialogs: no violations, and focus returns to where it was", () =>
     await page.keyboard.press("Escape");
     await expect(message).toBeHidden();
     await expect(node(page, "orders")).toBeFocused();
+  });
+});
+
+// Feature 003 (T056): the "Generate SQL" dialog with a script, against the real services.
+test.describe("@services Generate SQL dialog", () => {
+  test("has no violations and returns focus to the header button", async ({ page }) => {
+    await openFixture(page, "valid", "junction-table");
+    const button = header(page).getByRole("button", { name: "Generate SQL" });
+    await button.click();
+    await expect(sqlText(page)).toHaveValue(/CREATE TABLE/);
+    await expectNoA11yViolations(page);
+    await page.keyboard.press("Escape");
+    await expect(sqlDialog(page)).toBeHidden();
+    await expect(button).toBeFocused();
   });
 });

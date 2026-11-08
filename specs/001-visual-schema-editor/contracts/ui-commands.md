@@ -21,6 +21,7 @@ Properties, issues list).
 | `model.open` | Open file (guarded if dirty) | `Ctrl/Cmd+O` | Header menu | FR-084 |
 | `model.save` | Save (re-write handle if available) | `Ctrl/Cmd+S` | Header button | FR-080 |
 | `model.saveAs` | Save as new file | `Ctrl/Cmd+Shift+S` | Header menu | FR-080 |
+| `sql.generate` | Generate PostgreSQL SQL (preview, copy, download), *added by feature 003* | `Ctrl/Cmd+Alt+G` | Header button, palette | 003 FR-001 |
 | `table.create` | Create table, select + focus its name field | `T` | Modeling Tools button | FR-010/012 |
 | `table.rename` | Rename selected table | `F2` | Properties name field | FR-010/011 |
 | `table.delete` | Delete selected table (confirm) | `Delete` | Properties / context menu | FR-013 |

@@ -1,0 +1,312 @@
+{
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JDF000000000000000000026": {
+        "x": 96,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JDF000000000000000000001",
+            "identity": true,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "char",
+            "default": null,
+            "id": "col_01JDF000000000000000000002",
+            "identity": false,
+            "length": 3,
+            "name": "c3",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "char",
+            "default": null,
+            "id": "col_01JDF000000000000000000003",
+            "identity": false,
+            "length": null,
+            "name": "c",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "varchar",
+            "default": null,
+            "id": "col_01JDF000000000000000000004",
+            "identity": false,
+            "length": 255,
+            "name": "v255",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "varchar",
+            "default": null,
+            "id": "col_01JDF000000000000000000005",
+            "identity": false,
+            "length": null,
+            "name": "v",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "numeric",
+            "default": null,
+            "id": "col_01JDF000000000000000000006",
+            "identity": false,
+            "length": null,
+            "name": "n10",
+            "nullable": true,
+            "precision": 10,
+            "scale": null
+          },
+          {
+            "dataType": "numeric",
+            "default": null,
+            "id": "col_01JDF000000000000000000007",
+            "identity": false,
+            "length": null,
+            "name": "n10_2",
+            "nullable": true,
+            "precision": 10,
+            "scale": 2
+          },
+          {
+            "dataType": "decimal",
+            "default": null,
+            "id": "col_01JDF000000000000000000008",
+            "identity": false,
+            "length": null,
+            "name": "d12_4",
+            "nullable": true,
+            "precision": 12,
+            "scale": 4
+          },
+          {
+            "dataType": "decimal",
+            "default": null,
+            "id": "col_01JDF000000000000000000009",
+            "identity": false,
+            "length": null,
+            "name": "d",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "numeric",
+            "default": null,
+            "id": "col_01JDF000000000000000000010",
+            "identity": false,
+            "length": null,
+            "name": "n",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "smallint",
+            "default": null,
+            "id": "col_01JDF000000000000000000011",
+            "identity": false,
+            "length": null,
+            "name": "t_smallint",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "integer",
+            "default": null,
+            "id": "col_01JDF000000000000000000012",
+            "identity": false,
+            "length": null,
+            "name": "t_integer",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "real",
+            "default": null,
+            "id": "col_01JDF000000000000000000013",
+            "identity": false,
+            "length": null,
+            "name": "t_real",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "double precision",
+            "default": null,
+            "id": "col_01JDF000000000000000000014",
+            "identity": false,
+            "length": null,
+            "name": "t_double_precision",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "boolean",
+            "default": null,
+            "id": "col_01JDF000000000000000000015",
+            "identity": false,
+            "length": null,
+            "name": "t_boolean",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": null,
+            "id": "col_01JDF000000000000000000016",
+            "identity": false,
+            "length": null,
+            "name": "t_text",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "date",
+            "default": null,
+            "id": "col_01JDF000000000000000000017",
+            "identity": false,
+            "length": null,
+            "name": "t_date",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "time",
+            "default": null,
+            "id": "col_01JDF000000000000000000018",
+            "identity": false,
+            "length": null,
+            "name": "t_time",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "timestamp",
+            "default": null,
+            "id": "col_01JDF000000000000000000019",
+            "identity": false,
+            "length": null,
+            "name": "t_timestamp",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "timestamptz",
+            "default": null,
+            "id": "col_01JDF000000000000000000020",
+            "identity": false,
+            "length": null,
+            "name": "t_timestamptz",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "interval",
+            "default": null,
+            "id": "col_01JDF000000000000000000021",
+            "identity": false,
+            "length": null,
+            "name": "t_interval",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "uuid",
+            "default": null,
+            "id": "col_01JDF000000000000000000022",
+            "identity": false,
+            "length": null,
+            "name": "t_uuid",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "json",
+            "default": null,
+            "id": "col_01JDF000000000000000000023",
+            "identity": false,
+            "length": null,
+            "name": "t_json",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "jsonb",
+            "default": null,
+            "id": "col_01JDF000000000000000000024",
+            "identity": false,
+            "length": null,
+            "name": "t_jsonb",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "bytea",
+            "default": null,
+            "id": "col_01JDF000000000000000000025",
+            "identity": false,
+            "length": null,
+            "name": "t_bytea",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JDF000000000000000000026",
+        "indexes": [],
+        "name": "types",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JDF000000000000000000001"
+          ],
+          "id": "pk_01JDF000000000000000000027",
+          "name": null
+        },
+        "uniqueConstraints": []
+      }
+    ]
+  }
+}

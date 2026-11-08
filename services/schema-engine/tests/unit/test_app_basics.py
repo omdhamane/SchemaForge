@@ -7,6 +7,7 @@ import json
 import logging
 import re
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -18,7 +19,7 @@ UUID4 = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9
 
 
 @pytest.fixture
-def client(tmp_path: Path) -> TestClient:
+def client(tmp_path: Path) -> Iterator[TestClient]:
     app = create_app(Settings(identity_file=tmp_path / "token"))
 
     @app.get("/boom")
@@ -26,7 +27,7 @@ def client(tmp_path: Path) -> TestClient:
         raise RuntimeError("secret detail that must not reach the client")
 
     with TestClient(app, raise_server_exceptions=False) as test_client:
-        yield test_client  # type: ignore[misc]
+        yield test_client
 
 
 class TestHealth:

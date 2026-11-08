@@ -1,9 +1,10 @@
 /**
- * Navy application header (T031, T077, FR-001): product name, Open/Save, the File menu (New,
+ * Navy application header (T031, T077, FR-001): product name, Open/Save, Generate SQL (feature
+ * 003), the File menu (New,
  * Open, Save, Save as) with shortcuts, the current file name and unsaved state, validation status,
  * and help. Buttons run registered commands and are disabled until a command is registered.
  */
-import { ChevronDown, CircleHelp, FolderOpen, Save } from "lucide-react";
+import { ChevronDown, CircleHelp, FileCode, FolderOpen, Save } from "lucide-react";
 import type { ReactNode } from "react";
 import { useStore } from "zustand";
 import { commandRegistry, type CommandId } from "@/app/commands";
@@ -139,6 +140,11 @@ export function Header() {
           command="model.save"
           label="Save"
           icon={<Save aria-hidden="true" className="size-4" />}
+        />
+        <HeaderButton
+          command="sql.generate"
+          label="Generate SQL"
+          icon={<FileCode aria-hidden="true" className="size-4" />}
         />
       </nav>
 

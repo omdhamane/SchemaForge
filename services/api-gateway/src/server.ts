@@ -3,6 +3,7 @@
  * and the service credential towards the schema engine; no business logic (Constitution II.4).
  */
 import type { Writable } from "node:stream";
+import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance } from "fastify";
 import { stdTimeFunctions } from "pino";
 import { correlationIdFrom } from "./correlation.js";
@@ -14,9 +15,24 @@ import { ServiceIdentity } from "./identity.js";
 /** The editor's file limit (MAX_FILE_BYTES); larger bodies are refused before reading on. */
 export const MAX_BODY_BYTES = 10 * 1024 * 1024;
 
+export const DEFAULT_ENGINE_TIMEOUT_MS = 5000;
+export const DEFAULT_RATE_LIMIT_PER_MINUTE = 60;
+
+declare module "fastify" {
+  interface FastifyInstance {
+    /** Effective settings, for tests and logs. */
+    engineTimeoutMs: number;
+    rateLimitPerMinute: number;
+  }
+}
+
 export interface GatewayOptions {
   engineUrl: string;
   identityFile: string;
+  /** Give up on one engine call after this long (FR-043). */
+  engineTimeoutMs?: number;
+  /** Requests per minute per client address, both API endpoints together (FR-043). */
+  rateLimitPerMinute?: number;
   logLevel?: string;
   /** Destination for JSON log lines (tests); stdout by default. */
   logStream?: Writable;
@@ -66,6 +82,9 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
   });
 
   app.setErrorHandler((error: { code?: string; statusCode?: number }, request, reply) => {
+    if (error.statusCode === 429) {
+      return sendError(request, reply, 429, "RATE_LIMITED");
+    }
     if (error.code === "FST_ERR_CTP_BODY_TOO_LARGE" || error.statusCode === 413) {
       return sendError(request, reply, 413, "DOCUMENT_TOO_LARGE");
     }
@@ -78,18 +97,33 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
 
   app.setNotFoundHandler((request, reply) => sendError(request, reply, 404, "NOT_FOUND"));
 
-  const identity = new ServiceIdentity(options.identityFile);
-  const proxy = createEngineProxy(options.engineUrl, identity);
+  const engineTimeoutMs = options.engineTimeoutMs ?? DEFAULT_ENGINE_TIMEOUT_MS;
+  const rateLimitPerMinute = options.rateLimitPerMinute ?? DEFAULT_RATE_LIMIT_PER_MINUTE;
+  app.decorate("engineTimeoutMs", engineTimeoutMs);
+  app.decorate("rateLimitPerMinute", rateLimitPerMinute);
 
-  for (const path of API_ROUTES) {
-    app.post(path, async (request, reply) => {
-      const result = await proxy.forward(path, request.body as Buffer, request.id);
-      if (result.kind === "unavailable") {
-        return sendError(request, reply, 503, "ENGINE_UNAVAILABLE");
-      }
-      return reply.code(result.status).type(result.contentType).send(result.body);
+  const identity = new ServiceIdentity(options.identityFile);
+  const proxy = createEngineProxy(options.engineUrl, identity, engineTimeoutMs);
+
+  // The API routes live in their own scope so the rate limit doesn't apply to health checks.
+  void app.register(async (api) => {
+    await api.register(rateLimit, {
+      max: rateLimitPerMinute,
+      timeWindow: 60_000,
+      // Thrown to the error handler, which answers with the envelope; Retry-After is set.
+      errorResponseBuilder: (_request, context) => ({ statusCode: 429, ttl: context.ttl }),
     });
-  }
+    for (const path of API_ROUTES) {
+      api.post(path, async (request, reply) => {
+        const result = await proxy.forward(path, request.body as Buffer, request.id);
+        if (result.kind === "timeout") return sendError(request, reply, 504, "ENGINE_TIMEOUT");
+        if (result.kind === "unavailable") {
+          return sendError(request, reply, 503, "ENGINE_UNAVAILABLE");
+        }
+        return reply.code(result.status).type(result.contentType).send(result.body);
+      });
+    }
+  });
 
   registerHealth(app, options.engineUrl, identity);
   return app;

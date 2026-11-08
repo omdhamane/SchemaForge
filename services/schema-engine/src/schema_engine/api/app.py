@@ -19,6 +19,7 @@ from schema_engine.api.correlation import CorrelationMiddleware
 from schema_engine.api.errors import ErrorCode, error_response
 from schema_engine.api.health import SERVICE
 from schema_engine.api.health import router as health_router
+from schema_engine.api.routes import router as api_router
 from schema_engine.identity import TokenVerifier, write_token
 from schema_engine.logging import configure_logging
 
@@ -59,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.verifier = None
     app.include_router(health_router)
+    app.include_router(api_router)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_request: Request, exc: StarletteHTTPException) -> JSONResponse:

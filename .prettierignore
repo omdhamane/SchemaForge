@@ -4,6 +4,7 @@ build/
 coverage/
 playwright-report/
 playwright-report-container/
+playwright-report-services/
 test-results/
 pnpm-lock.yaml
 **/generated/
