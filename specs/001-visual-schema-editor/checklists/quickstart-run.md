@@ -97,17 +97,25 @@ are listed at the end.
 | 1   | Tables & keys (US-1)         | [x] `T` twice created `customer` and `order`; renaming `order` to `Customer` was rejected with "Name already in use". `id bigint` identity added to both and set as PK → Nullable unchecked and disabled ("Primary key columns are always NOT NULL")                                                                                                                                                                                                                  |
 | 2   | Relationship (US-2)          | [x] `R` on `order` → form pre-selects parent key `customer_pkey (id)` and pairs `customer_id`; 1:N edge. With `customer_id` nullable the parent end is **optional**; after setting NOT NULL it is **mandatory** (FR-052; the quickstart text now says to set NOT NULL first). Unique constraint on `customer_id` → one-to-one. Type changed to `text` → FK kept, error SF-V062 "customer_id (text) and id (bigint) have incompatible types". Also `us2-relationships.spec.ts` |
 | 3   | Validation focus (US-4)      | [x] Default `random()` → SF-V040. Canvas panned until `customer` was off screen; `Enter` on the issue → table centered, selected in Properties, error highlight on the table, focus on the affected column's field. Also `us4-validation.spec.ts`                                                                                                                                                                                                                      |
-| 4   | Save/open (US-3)             | [x] Automated: `us3-save-open.spec.ts` (save, reopen identical, Save as, refused `formatVersion: 2` leaves the model unchanged, download/upload fallback) and the SC-002 round-trip contract tests (save → open → save byte-identical over all fixtures). [ ] Native Chrome save/open dialogs and the `git diff --no-index` comparison by hand: pending a person (the agent cannot operate native file dialogs)                                                       |
+| 4   | Save/open (US-3)             | [x] Automated: `us3-save-open.spec.ts` (save, reopen identical, Save as, refused `formatVersion: 2` leaves the model unchanged, download/upload fallback) and the SC-002 round-trip contract tests (save → open → save byte-identical over all fixtures). [x] Native Chrome save/open dialogs and the `git diff --no-index` comparison by hand: done by Om Dhamane: pass (see below)                                                       |
 | 5   | Layout separation (US-5)     | [x] Automated: `us5-canvas.spec.ts` scenario 4 (drag/move then save → only `layout` differs; Shift+L → schema unchanged). Browser pane: Shift+L on the scenario model → no overlapping tables. Perf suite: 0 overlaps for 100 tables                                                                                                                                                                                                                                 |
-| 6   | Keyboard only (US-6)         | [x] Automated with real key presses and no pointer: `us6-keyboard.spec.ts` (Tab/F6 to regions, arrows between tables, Shift+Arrow move, `R`, `Enter` on an issue, save; one Tab leaves the canvas; `T` in a name field inserts a letter), in Chromium and Firefox. [ ] Hands-on keyboard-only pass by a person: pending                                                                                                                                               |
+| 6   | Keyboard only (US-6)         | [x] Automated with real key presses and no pointer: `us6-keyboard.spec.ts` (Tab/F6 to regions, arrows between tables, Shift+Arrow move, `R`, `Enter` on an issue, save; one Tab leaves the canvas; `T` in a name field inserts a letter), in Chromium and Firefox. [x] Hands-on keyboard-only pass by a person: pass (see below)                                                                                                                                               |
 | 7   | View is not a change (FR-087) | [x] Automated: `us3-save-open.spec.ts` and `us5-canvas.spec.ts` scenario 5 (pan/zoom after save or open → no unsaved-changes state; opening another file asks nothing)                                                                                                                                                                                                                                                                                             |
 
 ### Still needs a person
 
-- [ ] Scenario 4 with the real Chrome file dialogs, and `git diff --no-index` on two saved files.
-- [ ] Scenario 6 hands-on, keyboard only.
-- [ ] Screen-reader spot check (NVDA + Firefox or Chrome): table, column, relationship and issue
-      announcements (FR-091; automated axe checks cover only part of WCAG).
-- [ ] SC-001: a new user builds a three-table schema with keys and two FKs in under 5 minutes
-      without documentation.
+Run by Om Dhamane on 2026-11-08/09, Chrome on the primary Windows machine, editor served by the
+local Compose stack (`http://127.0.0.1:8090`).
+
+- [x] Scenario 4 with the real Chrome file dialogs: saved `a.schemaforge.json`, reloaded, reopened
+      (identical diagram), saved as `b.schemaforge.json`; `git diff --no-index` printed nothing.
+      **Pass.**
+- [x] Scenario 6 hands-on, keyboard only (no pointer): new model, tables and columns, primary keys,
+      relationship form, arrow navigation, Shift+Arrow move, issue focus, shortcuts dialog, save.
+      **Pass.**
+- [x] Screen-reader spot check with NVDA in Chrome: tables, columns, relationships and validation
+      issues announced clearly (FR-091). **Pass.**
+- [x] SC-001: a colleague who had never seen SchemaForge built three tables with primary keys and
+      two relationships, without help or documentation, in **3 min 40 s** (target under 5 min).
+      **Pass.**
 - [x] Fit-view gap after auto-layout of large models: fixed (ADR-0003).
