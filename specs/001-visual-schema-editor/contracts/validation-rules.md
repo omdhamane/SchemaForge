@@ -20,8 +20,9 @@ Issue shape (in-memory, never saved):
 | SF-V001 | error | table | Table name duplicates another table name (case-insensitive) — reported on every table in the group except the lowest ID | FR-011 |
 | SF-V002 | error | table/column/constraint/index/fk | Name is empty (after trim) — not applicable to `null` constraint names | Edge Cases |
 | SF-V003 | error | same | Name longer than 63 UTF-8 bytes (for null names: generated name is truncated, never flagged) | Edge Cases |
-| SF-V004 | warning | same | Name requires quoting (not `^[a-z_][a-z0-9_$]*$`) or is a reserved keyword in the pinned list `packages/contracts/naming/postgresql-17-reserved-keywords.json` (see [naming.md](naming.md)). Not reported on a name that already has SF-V002 or SF-V003 | Edge Cases |
+| SF-V004 | warning | same | Name requires quoting (not `^[a-z_][a-z0-9_$]*$`) or is a reserved keyword in the pinned list `packages/contracts/naming/postgresql-17-reserved-keywords.json` (see [naming.md](naming.md)). Not reported on a name that already has SF-V002, SF-V003 or SF-V006 | Edge Cases |
 | SF-V005 | error | constraint/index/fk | Explicit name collides (case-insensitive) with another constraint, index, or FK name model-wide, including generated names derived per [naming.md](naming.md) — reported on every element in the group except the lowest ID; blank names are excluded (they get SF-V002) (generated names never collide, because derivation avoids every explicit name) | FR-036 |
+| SF-V006 | error | table/column/constraint/index/fk | Name contains a character PostgreSQL does not accept: U+0000 (NUL). PostgreSQL rejects it anywhere in SQL text, even in a quoted identifier. Not applicable to `null` constraint names. *Added by feature 003 (research R14).* | 003 FR-021, SC-009 |
 
 ## Tables and columns
 
@@ -42,7 +43,7 @@ Issue shape (in-memory, never saved):
 | SF-V031 | error | column | Identity on a non-integer type (`smallint`, `integer`, `bigint` allowed) | FR-023 |
 | SF-V032 | error | column | Identity column is nullable | FR-023 |
 | SF-V033 | error | column | Identity column has a default | FR-023 |
-| SF-V040 | error | column | Default is not an allowed literal or allow-listed expression | FR-024 |
+| SF-V040 | error | column | Default is not an allowed literal or allow-listed expression, or contains U+0000 (NUL), which PostgreSQL rejects in SQL text *(NUL part added by feature 003, research R14)* | FR-024 |
 | SF-V041 | error | column | Default form is allowed but incompatible with the column type | FR-024 |
 
 **Default grammar** (case-insensitive keywords, surrounding whitespace trimmed):
@@ -51,7 +52,7 @@ Issue shape (in-memory, never saved):
 |---|---|
 | integer literal `-?[0-9]+` | smallint, integer, bigint, numeric, decimal, real, double precision |
 | decimal literal `-?[0-9]+\.[0-9]+`, or with exponent `-?[0-9]+(\.[0-9]+)?[eE][+-]?[0-9]+` (e.g. `1.5e3`, `2E-4`, `1e5`; no leading `+`, `.5`, or `1.`) | numeric, decimal, real, double precision |
-| string literal `'…'` (`''` escapes a quote) | char, varchar, text, date, time, timestamp, timestamptz, interval, uuid, json, jsonb, bytea (content not checked) |
+| string literal `'…'` (`''` escapes a quote; must not contain U+0000) | char, varchar, text, date, time, timestamp, timestamptz, interval, uuid, json, jsonb, bytea (content not checked) |
 | `true` / `false` | boolean |
 | `NULL` | any nullable column (on a NOT NULL column → V041) |
 | `now()`, `current_timestamp` | date, time, timestamp, timestamptz |

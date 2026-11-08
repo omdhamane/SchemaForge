@@ -24,6 +24,12 @@ function load(folder: string, name: string): unknown {
   return JSON.parse(readFileSync(join(FIXTURES, folder, name), "utf8"));
 }
 
+const REASONS = (
+  JSON.parse(readFileSync(join(FIXTURES, "document-reasons.json"), "utf8")) as {
+    reasons: Record<string, string>;
+  }
+).reasons;
+
 function errorsOf(): string {
   return JSON.stringify(validate.errors ?? [], null, 2);
 }
@@ -104,9 +110,49 @@ describe("refused fixtures (rules 10–11: reader-level checks)", () => {
   });
 
   describe.each(jsonFiles("refused"))("refused/%s", (name) => {
-    it("passes the JSON Schema, proving the refusal is a reader-level check", () => {
-      const ok = validate(load("refused", name));
-      expect(ok, errorsOf()).toBe(true);
-    });
+    const reason = REASONS[`refused/${name}`];
+    if (reason === "INVALID_JSON" || reason === "INVALID_UTF8") {
+      it("is not parseable JSON text, so the reader refuses it before the schema", () => {
+        expect(() => load("refused", name)).toThrow();
+      });
+    } else {
+      it("passes the JSON Schema, proving the refusal is a reader-level check", () => {
+        const ok = validate(load("refused", name));
+        expect(ok, errorsOf()).toBe(true);
+      });
+    }
+  });
+});
+
+/**
+ * Expected refusal stage per file (feature 003, contracts/document-parsing.md). The editor and the
+ * schema engine both assert against this manifest, so it must name every refused and
+ * structurally invalid file, and nothing else.
+ */
+describe("document-reasons.json", () => {
+  const STAGES = [
+    "INVALID_UTF8",
+    "INVALID_JSON",
+    "INVALID_UNICODE",
+    "NOT_A_MODEL",
+    "UNSUPPORTED_FORMAT_VERSION",
+    "SCHEMA_VIOLATION",
+  ];
+
+  it("lists exactly the files in invalid-structure/ and refused/", () => {
+    const listed = Object.keys(REASONS).sort();
+    const present = [
+      ...jsonFiles("invalid-structure").map((f) => `invalid-structure/${f}`),
+      ...jsonFiles("refused").map((f) => `refused/${f}`),
+    ].sort();
+    expect(listed).toEqual(present);
+  });
+
+  it("uses only known refusal stages", () => {
+    for (const reason of Object.values(REASONS)) expect(STAGES).toContain(reason);
+  });
+
+  it("has reader/ fixtures that the reader must accept", () => {
+    expect(jsonFiles("reader")).toEqual(["bom-prefixed.json", "integral-float.json"]);
   });
 });

@@ -15,5 +15,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "tests", "security/**/*.ts", "security/**/*.json"]
+  "include": ["src", "tests", "security/**/*.ts", "security/**/*.json", "dev/**/*.ts"]
 }

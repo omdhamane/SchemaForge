@@ -38,7 +38,16 @@ jobs:
         run: pnpm lint
       - name: Typecheck
         run: pnpm typecheck
-      - name: Contracts drift check (generated code matches canonical-schema.v1)
+      # contracts:check also regenerates the schema engine's Pydantic models (T010), which needs
+      # uv and the engine's locked dev dependencies.
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/schema-engine/uv.lock
+      - name: Install schema engine dependencies (for model generation)
+        run: uv sync --frozen --python 3.13
+        working-directory: services/schema-engine
+      - name: Contracts drift check (generated code matches canonical-schema.v1 and the OpenAPI document)
         run: pnpm contracts:check
       - name: Unit and contract tests with coverage
         run: pnpm -r --if-present test --coverage
@@ -74,6 +83,36 @@ jobs:
         with:
           name: playwright-report
           path: apps/web/playwright-report
+          if-no-files-found: ignore
+
+  engine:
+    name: Schema engine (ruff, mypy, pytest with coverage)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/schema-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/schema-engine/uv.lock
+      - name: Install Python 3.13 and locked dependencies
+        run: uv sync --frozen --python 3.13
+      - name: Format check
+        run: uv run ruff format --check .
+      - name: Lint
+        run: uv run ruff check .
+      - name: Typecheck (mypy --strict)
+        run: uv run mypy
+      - name: Tests with coverage (80 % floor, Constitution V.2)
+        run: uv run pytest --cov=schema_engine --cov-report=term-missing --cov-report=xml --cov-fail-under=80
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-schema-engine
+          path: services/schema-engine/coverage.xml
           if-no-files-found: ignore
 
   container:
@@ -205,3 +244,4 @@ jobs:
         with:
           scan-args: |-
             --lockfile=pnpm-lock.yaml
+            --lockfile=services/schema-engine/uv.lock

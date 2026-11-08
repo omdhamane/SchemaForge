@@ -16,6 +16,7 @@
     "playwright.perf.config.ts",
     "playwright.container.config.ts",
     "security/**/*.ts",
+    "dev/**/*.ts",
     "security/**/*.json"
   ]
 }

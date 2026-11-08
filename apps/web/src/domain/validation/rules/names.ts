@@ -1,5 +1,6 @@
 /**
- * Name rules SF-V001–SF-V005 (T048, FR-011, FR-036, Edge Cases).
+ * Name rules SF-V001–SF-V006 (T048, FR-011, FR-036, Edge Cases; SF-V006 added by feature 003,
+ * research R14).
  * Case-insensitive comparison = Unicode default lowercase, no locale, no trimming (naming.md).
  */
 import reservedKeywords from "contracts/naming/postgresql-17-reserved-keywords.json";
@@ -74,6 +75,8 @@ function namedElements(model: Model): NamedElement[] {
 }
 
 const isBlank = (name: string) => isBlankAscii(name);
+/** U+0000 can't appear anywhere in PostgreSQL SQL text, not even in a quoted identifier. */
+const hasNul = (name: string) => name.includes(String.fromCharCode(0));
 const isTooLong = (name: string) => utf8ByteLength(name) > MAX_IDENTIFIER_BYTES;
 const hit = (e: NamedElement, message: string): RuleHit => ({
   targetKind: e.targetKind,
@@ -129,7 +132,7 @@ export const V004: Rule = {
   severity: "warning",
   check: (model) =>
     namedElements(model).flatMap((e) => {
-      if (e.name === null || isBlank(e.name) || isTooLong(e.name)) return [];
+      if (e.name === null || isBlank(e.name) || isTooLong(e.name) || hasNul(e.name)) return [];
       if (RESERVED.has(e.name.toLowerCase())) {
         return [hit(e, `${e.label} name "${e.name}" is a reserved word and must be quoted`)];
       }
@@ -163,4 +166,15 @@ export const V005: Rule = {
   },
 };
 
-export const NAME_RULES: readonly Rule[] = [V001, V002, V003, V004, V005];
+export const V006: Rule = {
+  code: "SF-V006",
+  severity: "error",
+  check: (model) =>
+    namedElements(model)
+      .filter((e) => e.name !== null && hasNul(e.name))
+      .map((e) =>
+        hit(e, `${e.label} name contains a NUL character, which PostgreSQL does not accept`),
+      ),
+};
+
+export const NAME_RULES: readonly Rule[] = [V001, V002, V003, V004, V005, V006];

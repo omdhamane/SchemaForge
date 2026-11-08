@@ -34,6 +34,7 @@ __pycache__/
 .ruff_cache/
 htmlcov/
 .coverage
+coverage.xml
 
 # ---- Tests / tooling output ----
 playwright-report/
@@ -51,3 +52,6 @@ Thumbs.db
 
 # Spec Kit extension per-machine state (contains a telemetry instance ID)
 **/.spec-context.json
+
+# Local check output (tools/verify.cmd)
+verify-result.txt

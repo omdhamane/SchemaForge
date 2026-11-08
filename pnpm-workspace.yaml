@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "services/*"
 
 # pnpm 10 blocks dependency install scripts by default. Allow only the ones we need:
 # esbuild (Vite, tsx) installs its platform binary in postinstall.

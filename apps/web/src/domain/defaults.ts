@@ -50,7 +50,11 @@ const STRING_TYPES: ReadonlySet<DataType> = new Set([
   "bytea",
 ]);
 
+/** U+0000: PostgreSQL rejects it anywhere in SQL text (feature 003, research R14). */
+const NUL = String.fromCharCode(0);
+
 function formOf(text: string): Form | null {
+  if (text.includes(NUL)) return null;
   const value = trimAscii(text);
   const lower = value.toLowerCase();
   if (INTEGER.test(value)) return "integer";

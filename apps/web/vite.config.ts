@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { apiProxy } from "./dev/apiProxy";
 import { contentSecurityPolicy, securityHeaders } from "./security/policy";
 
 /*
@@ -51,8 +52,13 @@ export default defineConfig({
   // A CSP <meta> tag does not apply to Web Workers; workers get their policy from the HTTP
   // header of the worker script. `vite preview` sends the full header set, like the web container
   // (infra/compose), so e2e tests run the elk worker under the real policy (FR-007).
+  // Same-origin `/api` → API gateway (feature 003, dev/apiProxy.ts); the CSP is unchanged.
+  server: {
+    proxy: apiProxy(process.env),
+  },
   preview: {
     headers: securityHeaders(),
+    proxy: apiProxy(process.env),
   },
   build: {
     target: "es2022",

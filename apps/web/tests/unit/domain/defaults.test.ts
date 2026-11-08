@@ -95,6 +95,22 @@ describe("not allowed (SF-V040)", () => {
   });
 });
 
+describe("NUL characters (SF-V040, feature 003 research R14)", () => {
+  // PostgreSQL rejects U+0000 anywhere in SQL text, so such a default could never be emitted.
+  const NUL = String.fromCharCode(0);
+  it.each(["text", "varchar", "bytea", "json"] as const)(
+    "a string literal with NUL on %s",
+    (type) => {
+      expect(kind(`'a${NUL}b'`, type)).toBe("notAllowed");
+      expect(kind(`'${NUL}'`, type)).toBe("notAllowed");
+    },
+  );
+
+  it("still allows other control characters in a string literal", () => {
+    expect(kind(`'a${String.fromCharCode(1)}b'`, "text")).toBe("ok");
+  });
+});
+
 describe("safety (Constitution IV.3)", () => {
   it("never evaluates its input", () => {
     const spy = vi.spyOn(globalThis, "eval");

@@ -1,0 +1,57 @@
+[project]
+name = "schema-engine"
+version = "0.1.0"
+description = "SchemaForge schema engine: validates canonical models and generates PostgreSQL 17 DDL. Never executes SQL."
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "pydantic>=2.9",
+    "jsonschema>=4.23",
+    "opentelemetry-sdk>=1.28",
+    "opentelemetry-instrumentation-fastapi>=0.49b0",
+    "opentelemetry-exporter-otlp-proto-http>=1.28",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "openapi-core>=0.19",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "types-jsonschema",
+    "datamodel-code-generator>=0.26",
+    "httpx2>=2.16.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+# Generated from the canonical schema (camelCase fields mirror the JSON); formatted, not linted.
+exclude = ["src/schema_engine/model/canonical.py"]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "N"]
+ignore = ["S101"]  # assert is the pytest idiom
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "N802"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+mypy_path = "src"
+packages = ["schema_engine"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+
+[tool.coverage.run]
+source = ["schema_engine"]
+omit = ["*/schema_engine/model/canonical.py"]

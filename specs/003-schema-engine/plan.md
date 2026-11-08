@@ -93,7 +93,7 @@ All Technical Context items are resolved; [research.md](research.md) records the
 | II.1 | ownership, own Dockerfile/contract/tests | ✅ | ✅ | `services/api-gateway`, `services/schema-engine`; CODEOWNERS entries |
 | II.2 – II.3 | no shared DB; no source imports across services | ✅ | ✅ | only `packages/contracts` shared; Python reads fixtures/schema files, not TS code |
 | II.4 | gateway without business logic | ✅ | ✅ | forwards raw bytes; pass-through tests ([api.md](contracts/api.md)) |
-| III.1 – III.2 | `/api/v1`, OpenAPI 3.1 | ✅ | ✅ | [openapi.v1.yaml](contracts/openapi.v1.yaml) |
+| III.1 – III.2 | `/api/v1`, OpenAPI 3.1 | ✅ | ✅ | [schema-engine.v1.yaml](../../packages/contracts/openapi/schema-engine.v1.yaml) |
 | III.3 | canonical schema is the source of truth | ✅ | ✅ | engine validates against the same `canonical-schema.v1.json`; Pydantic models generated from it |
 | III.4 | generated clients, drift fails CI | ✅ | ✅ | `openapi-typescript`; `contracts:check` |
 | III.6 | error envelope; 422 validation | ✅ | ✅ | `MODEL_INVALID`, `DOCUMENT_REFUSED` |
@@ -128,7 +128,6 @@ specs/003-schema-engine/
 ├── quickstart.md         # Phase 1
 ├── contracts/
 │   ├── api.md                # HTTP behaviour, status codes, limits, logs
-│   ├── openapi.v1.yaml       # OpenAPI 3.1 draft → packages/contracts/openapi/
 │   ├── sql-generation.md     # DDL rules and worked example
 │   ├── document-parsing.md   # parsing parity with the editor
 │   ├── compose-stack.md      # services, networks, identity, telemetry, stack checks
@@ -177,7 +176,7 @@ apps/web/
 └── tests/ and e2e/                # unit + e2e/a11y for US-1 – US-3
 
 packages/contracts/
-├── openapi/schema-engine.v1.yaml  # from contracts/openapi.v1.yaml
+├── openapi/schema-engine.v1.yaml  # moved from specs/003-schema-engine/contracts/ (T009)
 ├── fixtures/canonical-schema/v1/  # + new fixtures (data-model §7)
 ├── fixtures/sql/v1/               # golden SQL (new)
 └── scripts/                       # + client/model generation, drift check

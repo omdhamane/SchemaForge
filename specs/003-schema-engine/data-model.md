@@ -49,8 +49,8 @@ As in the shared catalogue (`specs/001-visual-schema-editor/contracts/validation
 | `tableId` | string \| null | Owning table, for focusing in the editor |
 | `message` | string | Engine-specific wording, not compared |
 
-Ordering in responses: by severity (errors first), then `code`, then `targetId` (code-unit
-order), so responses are deterministic. Parity compares the `{code, targetId}` **set**.
+Ordering in responses: the editor's order (`compareIssues`): severity (errors first), then
+`tableId`, then `code`, then `targetId`, all by code units, so responses are deterministic. Parity compares the `{code, targetId}` **set**.
 
 **Catalogue change in this feature** (research R14): new **SF-V006** (error, any named element,
 name contains U+0000); **SF-V040** also covers a string default containing U+0000. SF-V004 is
@@ -120,8 +120,7 @@ New fixtures added by this feature (with `.expected.json` where semantic):
 | `semantic/astral-names` | names with characters above U+FFFF (ordering and byte limits) |
 | `semantic/nul-in-name` | SF-V006 (refused) |
 | `semantic/nul-in-default` | SF-V040 (refused) |
-| `valid/bom-prefixed` | starts with U+FEFF; accepted with the BOM dropped (the editor already does this) |
-| `refused/nan-literal.json` | `INVALID_JSON` |
+| `reader/*`, `refused/nan-literal.json`, `invalid-structure/{format-version-true,huge-number}.json` | document parsing parity; see [contracts/document-parsing.md](contracts/document-parsing.md#fixtures) and `document-reasons.json` |
 
 The editor's parity tests read the same fixtures, so every new fixture is checked by both engines.
 

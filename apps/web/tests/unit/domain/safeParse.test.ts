@@ -172,8 +172,10 @@ describe("layout reconciliation", () => {
 });
 
 describe("well-formed Unicode (rule 11, T077a)", () => {
-  it.each(readdirSync(join(FIXTURES_DIR, "refused")).sort())("refuses refused/%s", (file) => {
-    expect(fail(readFileSync(join(FIXTURES_DIR, "refused", file)))).toBe(
+  // Other refused/ files (for example nan-literal.json) are covered stage by stage in
+  // tests/contract/document-fixtures.test.ts (feature 003).
+  it("refuses refused/lone-surrogate.json", () => {
+    expect(fail(readFileSync(join(FIXTURES_DIR, "refused", "lone-surrogate.json")))).toBe(
       "The file contains invalid Unicode text.",
     );
   });

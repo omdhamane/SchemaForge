@@ -7,21 +7,35 @@
  *                                 so the editor can run under a CSP without `unsafe-eval`)
  *   - generated/ts/validate.d.ts  Types for the validator
  *   - generated/ts/index.ts       Barrel export
+ *   - services/schema-engine/src/schema_engine/model/canonical.py
+ *                                 Pydantic v2 models for the schema engine (feature 003, T010;
+ *                                 Constitution VI.3), via datamodel-code-generator run with `uv`
+ *
+ * and from the schema engine's OpenAPI document (openapi/schema-engine.v1.yaml):
+ *   - apps/web/src/lib/api/generated/schema-engine.ts
+ *                                 Editor client types (openapi-typescript; FR-007, III.4)
  *
  * Usage:
  *   tsx scripts/generate.ts           write the files
  *   tsx scripts/generate.ts --check   exit 1 if any generated file differs from the schema output
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import standaloneCode from "ajv/dist/standalone/index.js";
 import { compile } from "json-schema-to-typescript";
+import openapiTS, { astToString } from "openapi-typescript";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SCHEMA_PATH = join(ROOT, "canonical-schema/v1/canonical-schema.v1.json");
 const OUT_DIR = join(ROOT, "generated/ts");
+const REPO_ROOT = join(ROOT, "../..");
+const OPENAPI_PATH = join(ROOT, "openapi/schema-engine.v1.yaml");
+const ENGINE_DIR = join(REPO_ROOT, "services/schema-engine");
+const ENGINE_MODELS = join(ENGINE_DIR, "src/schema_engine/model/canonical.py");
+const EDITOR_CLIENT = join(REPO_ROOT, "apps/web/src/lib/api/generated/schema-engine.ts");
 
 const BANNER = `/* eslint-disable */
 // GENERATED FILE — DO NOT EDIT.
@@ -71,6 +85,70 @@ function inlineRuntimeHelpers(code: string): string {
   );
 }
 
+const OPENAPI_BANNER = `/* eslint-disable */
+// GENERATED FILE — DO NOT EDIT.
+// Source: packages/contracts/openapi/schema-engine.v1.yaml
+// Regenerate with: pnpm --filter contracts generate
+`;
+
+/** Editor client types for the schema engine API (openapi-typescript). */
+async function generateEditorClient(): Promise<string> {
+  const ast = await openapiTS(pathToFileURL(OPENAPI_PATH));
+  return `${OPENAPI_BANNER}\n${astToString(ast)}`;
+}
+
+/**
+ * Pydantic v2 models for the schema engine. datamodel-code-generator runs from the engine's own
+ * directory with output on stdout, so its ruff formatting always uses the engine's pyproject.toml
+ * settings and the result is byte-stable. The engine validates documents with `jsonschema`
+ * against the same schema file first (research R1); these models only give typed access.
+ */
+function generateEngineModels(): string {
+  const args = [
+    "run",
+    "--frozen",
+    "--quiet",
+    "datamodel-codegen",
+    "--input",
+    SCHEMA_PATH,
+    "--input-file-type",
+    "jsonschema",
+    "--output-model-type",
+    "pydantic_v2.BaseModel",
+    "--target-python-version",
+    "3.13",
+    "--disable-timestamp",
+    "--enable-faux-immutability",
+    "--use-annotated",
+    "--use-standard-collections",
+    "--use-union-operator",
+    "--use-title-as-name",
+    "--collapse-root-models",
+    "--use-type-alias",
+    "--extra-fields",
+    "forbid",
+    "--formatters",
+    "ruff-format",
+  ];
+  const result = spawnSync("uv", args, { cwd: ENGINE_DIR, encoding: "utf8" });
+  if (result.error || result.status !== 0) {
+    throw new Error(
+      `datamodel-codegen failed (is uv installed? run "uv sync" in services/schema-engine):\n` +
+        `${result.error?.message ?? ""}${result.stderr ?? ""}`,
+    );
+  }
+  // The generator writes the input path into its header; keep the file machine-independent.
+  const body = result.stdout
+    .replace(/\r\n/g, "\n")
+    .replace(/^#\s+filename:.*\n/m, "#   filename:  canonical-schema.v1.json\n");
+  return (
+    "# GENERATED FILE — DO NOT EDIT.\n" +
+    "# Source: packages/contracts/canonical-schema/v1/canonical-schema.v1.json\n" +
+    "# Regenerate with: pnpm --filter contracts generate\n" +
+    body
+  );
+}
+
 const VALIDATOR_TYPES = `${BANNER}
 import type { ErrorObject } from "ajv";
 import type { Model } from "./types";
@@ -92,20 +170,20 @@ async function main(): Promise<void> {
   const check = process.argv.includes("--check");
   const schema = JSON.parse(readFileSync(SCHEMA_PATH, "utf8")) as Record<string, unknown>;
 
+  // Absolute path → content.
   const outputs: Record<string, string> = {
-    "types.ts": await generateTypes(schema),
-    "validate.js": generateValidator(schema),
-    "validate.d.ts": VALIDATOR_TYPES,
-    "index.ts": INDEX,
+    [join(OUT_DIR, "types.ts")]: await generateTypes(schema),
+    [join(OUT_DIR, "validate.js")]: generateValidator(schema),
+    [join(OUT_DIR, "validate.d.ts")]: VALIDATOR_TYPES,
+    [join(OUT_DIR, "index.ts")]: INDEX,
+    [EDITOR_CLIENT]: await generateEditorClient(),
+    [ENGINE_MODELS]: generateEngineModels(),
   };
 
   if (check) {
     const stale = Object.entries(outputs)
-      .filter(([file, content]) => {
-        const path = join(OUT_DIR, file);
-        return !existsSync(path) || readFileSync(path, "utf8") !== content;
-      })
-      .map(([file]) => relative(ROOT, join(OUT_DIR, file)));
+      .filter(([path, content]) => !existsSync(path) || readFileSync(path, "utf8") !== content)
+      .map(([path]) => relative(REPO_ROOT, path));
     if (stale.length > 0) {
       console.error(
         `Generated contract code is out of date (Constitution III.4):\n  ${stale.join("\n  ")}\n` +
@@ -117,11 +195,10 @@ async function main(): Promise<void> {
     return;
   }
 
-  for (const [file, content] of Object.entries(outputs)) {
-    const path = join(OUT_DIR, file);
+  for (const [path, content] of Object.entries(outputs)) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, content, "utf8");
-    console.log(`wrote ${relative(ROOT, path)}`);
+    console.log(`wrote ${relative(REPO_ROOT, path)}`);
   }
 }
 

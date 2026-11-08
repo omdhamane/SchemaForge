@@ -1,0 +1,216 @@
+{
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JD3000000000000000000001": {
+        "x": 96,
+        "y": 64
+      },
+      "tbl_01JD3000000000000000000002": {
+        "x": 396,
+        "y": 64
+      },
+      "tbl_01JD3000000000000000000003": {
+        "x": 696,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [
+      {
+        "childColumnIds": [
+          "col_01JD3000000000000000000012"
+        ],
+        "childTableId": "tbl_01JD3000000000000000000001",
+        "id": "fk_01JD3000000000000000000001",
+        "name": "fk */ DROP",
+        "onDelete": "CASCADE",
+        "onUpdate": "NO ACTION",
+        "parentColumnIds": [
+          "col_01JD3000000000000000000021"
+        ],
+        "parentTableId": "tbl_01JD3000000000000000000002"
+      }
+    ],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JD3000000000000000000011",
+            "identity": true,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JD3000000000000000000012",
+            "identity": false,
+            "length": null,
+            "name": "Customer Id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": "'x''; DROP TABLE customer; --'",
+            "id": "col_01JD3000000000000000000013",
+            "identity": false,
+            "length": null,
+            "name": "note",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JD3000000000000000000001",
+        "indexes": [
+          {
+            "columnIds": [
+              "col_01JD3000000000000000000012"
+            ],
+            "id": "idx_01JD3000000000000000000001",
+            "name": null,
+            "unique": false
+          }
+        ],
+        "name": "order",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JD3000000000000000000011"
+          ],
+          "id": "pk_01JD3000000000000000000001",
+          "name": "PK; DROP TABLE x; --"
+        },
+        "uniqueConstraints": []
+      },
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JD3000000000000000000021",
+            "identity": true,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": null,
+            "id": "col_01JD3000000000000000000022",
+            "identity": false,
+            "length": null,
+            "name": "semi;colon",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": null,
+            "id": "col_01JD3000000000000000000023",
+            "identity": false,
+            "length": null,
+            "name": "dash--comment",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": null,
+            "id": "col_01JD3000000000000000000024",
+            "identity": false,
+            "length": null,
+            "name": "slash/*star*/",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": null,
+            "id": "col_01JD3000000000000000000025",
+            "identity": false,
+            "length": null,
+            "name": "select",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JD3000000000000000000002",
+        "indexes": [
+          {
+            "columnIds": [
+              "col_01JD3000000000000000000023",
+              "col_01JD3000000000000000000024"
+            ],
+            "id": "idx_01JD3000000000000000000002",
+            "name": "Idx Mixed Case",
+            "unique": true
+          }
+        ],
+        "name": "say\"hi",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JD3000000000000000000021"
+          ],
+          "id": "pk_01JD3000000000000000000002",
+          "name": null
+        },
+        "uniqueConstraints": [
+          {
+            "columnIds": [
+              "col_01JD3000000000000000000022"
+            ],
+            "id": "uq_01JD3000000000000000000002",
+            "name": "uq\"; --"
+          }
+        ]
+      },
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JD3000000000000000000031",
+            "identity": true,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JD3000000000000000000003",
+        "indexes": [],
+        "name": "user",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JD3000000000000000000031"
+          ],
+          "id": "pk_01JD3000000000000000000003",
+          "name": null
+        },
+        "uniqueConstraints": []
+      }
+    ]
+  }
+}

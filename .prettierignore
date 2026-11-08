@@ -14,3 +14,4 @@ specs/
 *.md
 # Golden fixtures are byte-exact canonical serializations (contracts/serialization.md).
 packages/contracts/fixtures/
+**/.venv/

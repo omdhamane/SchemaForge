@@ -1,0 +1,478 @@
+/* eslint-disable */
+// GENERATED FILE — DO NOT EDIT.
+// Source: packages/contracts/openapi/schema-engine.v1.yaml
+// Regenerate with: pnpm --filter contracts generate
+
+export interface paths {
+    "/api/v1/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate a model document and return its issues. */
+        post: operations["validateModel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/generate-sql": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate a PostgreSQL 17 DDL script, or refuse with every issue. */
+        post: operations["generateSql"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        Error: {
+            /** @enum {string} */
+            code: "DOCUMENT_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "ENGINE_UNAVAILABLE" | "ENGINE_TIMEOUT" | "INTERNAL_ERROR" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "UNAUTHENTICATED";
+            message: string;
+            path?: string;
+            correlationId: string;
+        };
+        DocumentRefusedError: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            code: "DOCUMENT_REFUSED";
+            message: string;
+            /** @description JSON Pointer of the first schema violation. */
+            path?: string;
+            correlationId: string;
+            /** @enum {string} */
+            reason: "INVALID_UTF8" | "INVALID_JSON" | "INVALID_UNICODE" | "NOT_A_MODEL" | "UNSUPPORTED_FORMAT_VERSION" | "SCHEMA_VIOLATION";
+        };
+        ModelInvalidError: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            code: "MODEL_INVALID";
+            message: string;
+            correlationId: string;
+            issues: components["schemas"]["Issue"][];
+            summary: components["schemas"]["Summary"];
+        };
+        Issue: {
+            code: string;
+            /** @enum {string} */
+            severity: "error" | "warning";
+            /** @enum {string} */
+            targetKind: "table" | "column" | "primaryKey" | "uniqueConstraint" | "index" | "foreignKey";
+            targetId: string;
+            tableId: string | null;
+            message: string;
+        };
+        Summary: {
+            errors: number;
+            warnings: number;
+        };
+        ValidationResult: {
+            issues: components["schemas"]["Issue"][];
+            summary: components["schemas"]["Summary"];
+        };
+        GenerationScript: {
+            /** @description UTF-8 PostgreSQL 17 DDL, LF line endings, final newline. Deterministic. */
+            sql: string;
+            warnings: components["schemas"]["Issue"][];
+        };
+        /** ColumnId */
+        ColumnId: string;
+        /**
+         * ObjectName
+         * @description Table or column name as entered. Empty and over-63-byte names are semantic errors (SF-V002, SF-V003), not structural ones.
+         */
+        ObjectName: string;
+        /**
+         * DataType
+         * @enum {string}
+         */
+        DataType: "smallint" | "integer" | "bigint" | "numeric" | "decimal" | "real" | "double precision" | "boolean" | "char" | "varchar" | "text" | "date" | "time" | "timestamp" | "timestamptz" | "interval" | "uuid" | "json" | "jsonb" | "bytea";
+        /** PrimaryKeyId */
+        PrimaryKeyId: string;
+        /**
+         * OptionalName
+         * @description Constraint, index, or foreign-key name. null means a derived default name (contracts/naming.md).
+         */
+        OptionalName: string | null;
+        /** ColumnIdList */
+        ColumnIdList: components["schemas"]["ColumnId"][];
+        /** UniqueConstraintId */
+        UniqueConstraintId: string;
+        /** IndexId */
+        IndexId: string;
+        /** TableId */
+        TableId: string;
+        /** Column */
+        Column: {
+            id: components["schemas"]["ColumnId"];
+            name: components["schemas"]["ObjectName"];
+            dataType: components["schemas"]["DataType"];
+            length: number | null;
+            precision: number | null;
+            scale: number | null;
+            nullable: boolean;
+            /** @description Default value exactly as entered. Classified against the default grammar, never evaluated (SF-V040, SF-V041). */
+            default: string | null;
+            identity: boolean;
+        };
+        /** PrimaryKey */
+        PrimaryKey: {
+            id: components["schemas"]["PrimaryKeyId"];
+            name: components["schemas"]["OptionalName"];
+            columnIds: components["schemas"]["ColumnIdList"];
+        };
+        /** UniqueConstraint */
+        UniqueConstraint: {
+            id: components["schemas"]["UniqueConstraintId"];
+            name: components["schemas"]["OptionalName"];
+            columnIds: components["schemas"]["ColumnIdList"];
+        };
+        /**
+         * Index
+         * @description B-tree index over an ordered column list (FR-034, FR-035).
+         */
+        Index: {
+            id: components["schemas"]["IndexId"];
+            name: components["schemas"]["OptionalName"];
+            columnIds: components["schemas"]["ColumnIdList"];
+            unique: boolean;
+        };
+        /** ForeignKeyId */
+        ForeignKeyId: string;
+        /**
+         * ReferentialAction
+         * @enum {string}
+         */
+        ReferentialAction: "NO ACTION" | "RESTRICT" | "CASCADE" | "SET NULL" | "SET DEFAULT";
+        /** Table */
+        Table: {
+            id: components["schemas"]["TableId"];
+            name: components["schemas"]["ObjectName"];
+            columns: components["schemas"]["Column"][];
+            primaryKey: components["schemas"]["PrimaryKey"] | null;
+            uniqueConstraints: components["schemas"]["UniqueConstraint"][];
+            indexes: components["schemas"]["Index"][];
+        };
+        /** ForeignKey */
+        ForeignKey: {
+            id: components["schemas"]["ForeignKeyId"];
+            name: components["schemas"]["OptionalName"];
+            childTableId: components["schemas"]["TableId"];
+            childColumnIds: components["schemas"]["ColumnIdList"];
+            parentTableId: components["schemas"]["TableId"];
+            parentColumnIds: components["schemas"]["ColumnIdList"];
+            onDelete: components["schemas"]["ReferentialAction"];
+            onUpdate: components["schemas"]["ReferentialAction"];
+        };
+        /** TablePosition */
+        TablePosition: {
+            x: number;
+            y: number;
+        };
+        /** Viewport */
+        Viewport: {
+            x: number;
+            y: number;
+            zoomPercent: number;
+        };
+        /** Schema */
+        Schema: {
+            tables: components["schemas"]["Table"][];
+            foreignKeys: components["schemas"]["ForeignKey"][];
+        };
+        /**
+         * Layout
+         * @description Canvas positions and view state only; carries no schema meaning (FR-063).
+         */
+        Layout: {
+            tables: {
+                [key: string]: components["schemas"]["TablePosition"];
+            };
+            viewport: components["schemas"]["Viewport"];
+        };
+        /**
+         * Model
+         * @description SchemaForge canonical model file, format version 1 (PostgreSQL). Normative summary: specs/001-visual-schema-editor/contracts/canonical-schema-v1.md. Structural rules only; semantic rules (references, uniqueness, type applicability) are in contracts/validation-rules.md so work-in-progress files still open.
+         */
+        "canonical-schema.v1": {
+            /** @constant */
+            formatVersion: 1;
+            /** @constant */
+            dialect: "postgresql";
+            schema: components["schemas"]["Schema"];
+            layout: components["schemas"]["Layout"];
+            $defs: {
+                /** TableId */
+                TableId: string;
+                /** ColumnId */
+                ColumnId: string;
+                /** PrimaryKeyId */
+                PrimaryKeyId: string;
+                /** UniqueConstraintId */
+                UniqueConstraintId: string;
+                /** IndexId */
+                IndexId: string;
+                /** ForeignKeyId */
+                ForeignKeyId: string;
+                /** ColumnIdList */
+                ColumnIdList: components["schemas"]["ColumnId"][];
+                /**
+                 * ObjectName
+                 * @description Table or column name as entered. Empty and over-63-byte names are semantic errors (SF-V002, SF-V003), not structural ones.
+                 */
+                ObjectName: string;
+                /**
+                 * OptionalName
+                 * @description Constraint, index, or foreign-key name. null means a derived default name (contracts/naming.md).
+                 */
+                OptionalName: string | null;
+                /**
+                 * DataType
+                 * @enum {string}
+                 */
+                DataType: "smallint" | "integer" | "bigint" | "numeric" | "decimal" | "real" | "double precision" | "boolean" | "char" | "varchar" | "text" | "date" | "time" | "timestamp" | "timestamptz" | "interval" | "uuid" | "json" | "jsonb" | "bytea";
+                /**
+                 * ReferentialAction
+                 * @enum {string}
+                 */
+                ReferentialAction: "NO ACTION" | "RESTRICT" | "CASCADE" | "SET NULL" | "SET DEFAULT";
+                /** Column */
+                Column: {
+                    id: components["schemas"]["ColumnId"];
+                    name: components["schemas"]["ObjectName"];
+                    dataType: components["schemas"]["DataType"];
+                    length: number | null;
+                    precision: number | null;
+                    scale: number | null;
+                    nullable: boolean;
+                    /** @description Default value exactly as entered. Classified against the default grammar, never evaluated (SF-V040, SF-V041). */
+                    default: string | null;
+                    identity: boolean;
+                };
+                /** PrimaryKey */
+                PrimaryKey: {
+                    id: components["schemas"]["PrimaryKeyId"];
+                    name: components["schemas"]["OptionalName"];
+                    columnIds: components["schemas"]["ColumnIdList"];
+                };
+                /** UniqueConstraint */
+                UniqueConstraint: {
+                    id: components["schemas"]["UniqueConstraintId"];
+                    name: components["schemas"]["OptionalName"];
+                    columnIds: components["schemas"]["ColumnIdList"];
+                };
+                /**
+                 * Index
+                 * @description B-tree index over an ordered column list (FR-034, FR-035).
+                 */
+                Index: {
+                    id: components["schemas"]["IndexId"];
+                    name: components["schemas"]["OptionalName"];
+                    columnIds: components["schemas"]["ColumnIdList"];
+                    unique: boolean;
+                };
+                /** Table */
+                Table: {
+                    id: components["schemas"]["TableId"];
+                    name: components["schemas"]["ObjectName"];
+                    columns: components["schemas"]["Column"][];
+                    primaryKey: components["schemas"]["PrimaryKey"] | null;
+                    uniqueConstraints: components["schemas"]["UniqueConstraint"][];
+                    indexes: components["schemas"]["Index"][];
+                };
+                /** ForeignKey */
+                ForeignKey: {
+                    id: components["schemas"]["ForeignKeyId"];
+                    name: components["schemas"]["OptionalName"];
+                    childTableId: components["schemas"]["TableId"];
+                    childColumnIds: components["schemas"]["ColumnIdList"];
+                    parentTableId: components["schemas"]["TableId"];
+                    parentColumnIds: components["schemas"]["ColumnIdList"];
+                    onDelete: components["schemas"]["ReferentialAction"];
+                    onUpdate: components["schemas"]["ReferentialAction"];
+                };
+                /** Schema */
+                Schema: {
+                    tables: components["schemas"]["Table"][];
+                    foreignKeys: components["schemas"]["ForeignKey"][];
+                };
+                /** TablePosition */
+                TablePosition: {
+                    x: number;
+                    y: number;
+                };
+                /** Viewport */
+                Viewport: {
+                    x: number;
+                    y: number;
+                    zoomPercent: number;
+                };
+                /**
+                 * Layout
+                 * @description Canvas positions and view state only; carries no schema meaning (FR-063).
+                 */
+                Layout: {
+                    tables: {
+                        [key: string]: components["schemas"]["TablePosition"];
+                    };
+                    viewport: components["schemas"]["Viewport"];
+                };
+            };
+        };
+    };
+    responses: {
+        /** @description Error envelope. */
+        Error: {
+            headers: {
+                "X-Request-ID": components["headers"]["RequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Document larger than 10 MB. */
+        TooLarge: {
+            headers: {
+                "X-Request-ID": components["headers"]["RequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Too many requests from this client. */
+        RateLimited: {
+            headers: {
+                "X-Request-ID": components["headers"]["RequestId"];
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Document refused by the parsing rules. */
+        DocumentRefused: {
+            headers: {
+                "X-Request-ID": components["headers"]["RequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["DocumentRefusedError"];
+            };
+        };
+    };
+    parameters: {
+        /** @description Correlation ID. Replaced with a UUID if absent or not matching the pattern. */
+        RequestId: string;
+    };
+    requestBodies: {
+        /** @description The canonical model document (canonical-schema.v1), at most 10 MB. Sent as raw JSON; the engine applies the editor's parsing rules to the bytes. */
+        ModelDocument: {
+            content: {
+                "application/json": components["schemas"]["canonical-schema.v1"];
+            };
+        };
+    };
+    headers: {
+        /** @description The correlation ID used for this request. */
+        RequestId: string;
+    };
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+    validateModel: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Correlation ID. Replaced with a UUID if absent or not matching the pattern. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ModelDocument"];
+        responses: {
+            /** @description Validation ran. The model may still have errors. */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationResult"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["Error"];
+            422: components["responses"]["DocumentRefused"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+            504: components["responses"]["Error"];
+        };
+    };
+    generateSql: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Correlation ID. Replaced with a UUID if absent or not matching the pattern. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["ModelDocument"];
+        responses: {
+            /** @description Script generated. Warnings, if any, are listed. */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationScript"];
+                };
+            };
+            413: components["responses"]["TooLarge"];
+            415: components["responses"]["Error"];
+            /** @description Document refused, or model has validation errors. */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentRefusedError"] | components["schemas"]["ModelInvalidError"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+            504: components["responses"]["Error"];
+        };
+    };
+}

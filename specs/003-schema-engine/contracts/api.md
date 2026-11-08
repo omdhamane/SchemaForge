@@ -1,7 +1,8 @@
 # Contract: HTTP API (FR-040 – FR-045)
 
-The normative OpenAPI 3.1 document is drafted in [openapi.v1.yaml](openapi.v1.yaml) and moves to
-`packages/contracts/openapi/schema-engine.v1.yaml` during implementation. This page explains the
+The normative OpenAPI 3.1 document is
+[`packages/contracts/openapi/schema-engine.v1.yaml`](../../../packages/contracts/openapi/schema-engine.v1.yaml)
+(moved there from this folder by T009). This page explains the
 behaviour the schema can't express.
 
 ## Endpoints

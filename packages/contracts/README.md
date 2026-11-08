@@ -39,7 +39,13 @@ and the JSON Schema disagree, the JSON Schema wins and the document is corrected
 - `semantic/`: structurally valid files with semantic errors; each declares the issue codes it
   must produce (see the existing files and `validation-rules.md`).
 - `invalid-structure/`: files the JSON Schema must reject, one structural rule per file.
-- `refused/`: files the editor must refuse to open, e.g. a newer `formatVersion`.
+- `refused/`: files the reader must refuse before the schema check (invalid JSON, invalid Unicode).
+- `reader/`: files the reader must **accept** although their bytes are not canonical (a leading
+  UTF-8 BOM, `1.0` for an integer). Kept out of `valid/`, whose files must re-serialize byte for
+  byte (feature 003).
+- `document-reasons.json`: the refusal stage (`INVALID_JSON`, `SCHEMA_VIOLATION`, …) of every file
+  in `invalid-structure/` and `refused/`. The editor and the schema engine both check it
+  (`specs/003-schema-engine/contracts/document-parsing.md`); a contracts test keeps it complete.
 - `perf/`: generated only (`perf-fixture`), never edited by hand.
 
 Fixture files are canonical (`serialization.md`): keys sorted, 2-space indent, trailing newline.

@@ -1,0 +1,48 @@
+{
+  "dialect": "postgresql",
+  "formatVersion": 1.0,
+  "layout": {
+    "tables": {
+      "tbl_01JC8Q4Z6N7Y5V3K2M1H0G9F8E": {
+        "x": 96.0,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G9F8F",
+            "identity": true,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JC8Q4Z6N7Y5V3K2M1H0G9F8E",
+        "indexes": [],
+        "name": "customer",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JC8Q4Z6N7Y5V3K2M1H0G9F8F"
+          ],
+          "id": "pk_01JC8Q4Z6N7Y5V3K2M1H0G9F8G",
+          "name": null
+        },
+        "uniqueConstraints": []
+      }
+    ]
+  }
+}

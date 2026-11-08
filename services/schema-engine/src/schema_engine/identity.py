@@ -1,0 +1,59 @@
+"""Per-start service credential shared with the API gateway (FR-044; ADR-0007).
+
+At every start the engine writes a new random token to a file on a volume that only the gateway
+also mounts (read-only). The gateway sends it as `Authorization: Bearer <token>`. Nothing is
+committed, configured or logged, and a token from an earlier start stops working because the
+file is replaced.
+"""
+
+import base64
+import hmac
+import os
+import secrets
+import tempfile
+from pathlib import Path
+
+TOKEN_BYTES = 32  # 256 bits; base64url without padding is 43 characters
+_BEARER = "Bearer "
+
+
+def write_token(path: Path) -> str:
+    """Writes a fresh token to `path` atomically (mode 0440) and returns it."""
+    token = base64.urlsafe_b64encode(secrets.token_bytes(TOKEN_BYTES)).rstrip(b"=").decode("ascii")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    previous_umask = os.umask(0o337)
+    try:
+        # A temporary file in the same directory, then a rename: readers never see a partial
+        # token, and the rename replaces the previous start's token in one step.
+        fd, temp_name = tempfile.mkstemp(prefix=".token-", dir=path.parent)
+    finally:
+        os.umask(previous_umask)
+    try:
+        with os.fdopen(fd, "w", encoding="ascii") as handle:
+            handle.write(token)
+        os.chmod(temp_name, 0o440)
+        if os.name == "nt" and path.exists():
+            # Windows (development only) refuses to replace a read-only file; POSIX checks only
+            # the directory's permissions, so the container never takes this branch.
+            os.chmod(path, 0o600)
+        os.replace(temp_name, path)
+    except BaseException:
+        if os.name == "nt" and Path(temp_name).exists():
+            os.chmod(temp_name, 0o600)
+        Path(temp_name).unlink(missing_ok=True)
+        raise
+    return token
+
+
+class TokenVerifier:
+    """Checks `Authorization` headers against this start's token in constant time."""
+
+    def __init__(self, token: str) -> None:
+        self._expected = token.encode("ascii")
+
+    def verify(self, authorization: str | None) -> bool:
+        if not authorization or not authorization.startswith(_BEARER):
+            return False
+        presented = authorization[len(_BEARER) :].encode("utf-8", "surrogatepass")
+        # compare_digest takes time independent of where the values differ.
+        return hmac.compare_digest(presented, self._expected)
