@@ -1,6 +1,6 @@
 # ADR-0007: Per-start service identity between the API gateway and the schema engine
 
-- **Status**: Proposed
+- **Status**: Proposed (implemented and measured; awaiting the project owner's acceptance)
 - **Date**: 2026-11-08
 - **Feature**: `specs/003-schema-engine` (FR-044, SC-007; Clarifications Q1)
 - **Deciders**: Project owner (Om Dhamane)
@@ -46,6 +46,19 @@ users or projects yet (IV.2 applies when they arrive).
 Two non-root containers with read-only root filesystems and all capabilities dropped: the writer
 produced a new token on each start; the file was `-r--r----- 10001 10001`; a read-only mount by
 uid 10001 could read it; a container running as uid 20002 got "Permission denied".
+
+## Measured results (implementation, 2026-11-08)
+
+Recorded in `specs/003-schema-engine/checklists/quickstart-run.md` (`verify-stack.mjs`).
+
+- In the Compose stack the token file is `0440`, owned by `10001:10001`; a container on `internal`
+  without the token or with a wrong one gets 401, with the current one 200.
+- `docker compose restart schema-engine` writes a new token; the previous one gets 401, and the
+  gateway still succeeds: its first call gets 401, it re-reads the file and the retry gets 200 (also
+  visible as two engine spans in one trace).
+- The stack starts without a `.env` file; nothing in the repository holds a token.
+- Windows (development only): replacing the read-only token file needs a short retry because a
+  file scanner can hold the new file for a moment; the Linux container never takes that path.
 
 ## Alternatives considered
 

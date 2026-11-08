@@ -100,19 +100,36 @@ Request and response headers are never logged.
 it requires TLS` (and the same for HTTP/3). Both are intended: the admin API is switched off, and
 TLS is out of scope for the local stack.
 
-**No traces or metrics yet**: `web` only serves static files, so under Article VII item 5 of the
-constitution (v1.0.2, [ADR-0005](../../docs/adr/0005-scope-observability-to-services.md)) it
-meets the health and logging rules but is exempt from OpenTelemetry until the stack has a
-telemetry collector. The feature that adds the collector also adds tracing here.
+**Traces and metrics** (feature 003, Article VII item 5): `web` traces each `/api/*` request
+(OTLP/HTTP to the collector; the trace continues in the gateway and the engine) and serves request
+metrics on `:9180`, which the collector scrapes. Port 9180 is not published.
+
+## Services (feature 003)
+
+| Service          | Networks                | Published                     | Notes                                                                                     |
+| ---------------- | ----------------------- | ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `web`            | `edge`, `telemetry`     | `127.0.0.1:${SF_WEB_PORT}`     | Editor; proxies `/api/*` to the gateway (same origin, CSP unchanged)                       |
+| `api-gateway`    | `edge`, `internal`      | `127.0.0.1:${SF_GATEWAY_PORT}` | Limits, timeouts, correlation IDs; reads the engine's credential from a read-only volume  |
+| `schema-engine`  | `internal`              | none                          | Validation and SQL generation; writes a new credential at every start (ADR-0007)          |
+| `otel-collector` | `internal`, `telemetry` | none                          | Writes the telemetry it receives to its log: `docker compose logs otel-collector` (ADR-0008) |
+
+All four run as uid 10001 with a read-only root filesystem, all capabilities dropped and no
+privilege escalation. Health: `web`, `api-gateway` and `schema-engine` have Compose health checks;
+the gateway is ready only while the engine is. The collector image has no shell, so its health
+(`:13133`) is checked by `verify-stack.mjs`.
 
 ## Settings
 
-| Setting       | Default | Meaning                                           |
-| ------------- | ------- | ------------------------------------------------- |
-| `SF_WEB_PORT` | `8080`  | Port on `127.0.0.1` where the editor is published |
+| Setting                    | Default | Meaning                                                      |
+| -------------------------- | ------- | ------------------------------------------------------------ |
+| `SF_WEB_PORT`              | `8080`  | Port on `127.0.0.1` where the editor is published            |
+| `SF_GATEWAY_PORT`          | `8081`  | Port on `127.0.0.1` where the API gateway is published       |
+| `SF_RATE_LIMIT_PER_MINUTE` | `60`    | API requests per minute per client (the web container is one) |
+| `SF_ENGINE_TIMEOUT_MS`     | `5000`  | How long the gateway waits for the engine                    |
+| `SF_LOG_LEVEL`             | `info`  | Gateway and engine log level                                 |
 
-No other settings exist, no secrets are needed, and no `.env` file is required (Constitution
-VII.4). `SF_PROBE_OUTSIDE_HOST` only affects `verify-stack.mjs` (see [Networks](#networks)).
+No secrets are needed and no `.env` file is required (Constitution VII.4); each service's README
+lists its own variables. `SF_PROBE_OUTSIDE_HOST` only affects `verify-stack.mjs` (see [Networks](#networks)).
 
 ## Run the tests against the container
 
@@ -131,17 +148,18 @@ makes the same check.
 
 ## Networks
 
-The stack defines three networks so later services join the right one from the start
+The stack defines four networks so services join the right one
 (Constitution IV.5; [contract](../../specs/002-local-compose-stack/contracts/compose-stack.md#networks)):
 
 | Network                | Outside access | Who joins                                                                                                                                          |
 | ---------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schemaforge_edge`     | yes            | Browser-facing containers: `web` now; the API gateway later                                                                                        |
+| `schemaforge_edge`     | yes            | Browser-facing containers: `web` and the API gateway                                                                                               |
 | `schemaforge_internal` | **no**         | Service-to-service traffic: the API gateway (also on `edge`), identity, project and schema-engine services, the sandbox orchestrator, their stores |
 | `schemaforge_sandbox`  | **no**         | Disposable SQL workers only. How the orchestrator reaches the workers is decided by the sandbox feature (Constitution IV.4 – IV.5)                 |
+| `schemaforge_telemetry`| **no**         | `web` and the telemetry collector, so `web` never joins `internal` (feature 003, ADR-0008)                                                          |
 
-`internal` and `sandbox` are Compose `internal` networks: no route to the outside world, and no
-route to each other. Rules for later features:
+`internal`, `sandbox` and `telemetry` are Compose `internal` networks: no route to the outside
+world, and no route to each other. Rules for later features:
 
 1. A container joins the fewest networks it needs.
 2. Only a designated gateway joins both `edge` and `internal`.

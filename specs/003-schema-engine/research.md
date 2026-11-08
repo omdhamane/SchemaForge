@@ -240,3 +240,17 @@ Findings marked **(measured)** were checked on the primary machine (Windows 11, 
 - **Rationale**: the editor and engine must agree (FR-030), so the fix belongs in the shared
   catalogue, not only in the generator. Other control characters are valid in quoted identifiers
   and literals and need no rule.
+
+## R15. Schema validation speed (found in T084)
+
+- **Finding**: on the 100-table / 1,000-column model, the pure-Python `jsonschema` check took
+  140 of the engine's 150 ms natively and 250 – 1,300 ms inside the Alpine container, which made
+  the browser's p95 miss SC-001 (1,370 ms against 1 s). Validation, planning and rendering took
+  about 20 ms together.
+- **Decision**: stage 7 asks `jsonschema-rs` (Rust, draft 2020-12) whether the document is valid;
+  only an invalid document goes through the Python `jsonschema` validator, which stays the
+  reference for the reported path and message. `jsonschema-rs` already treats a pattern's final
+  `$`, integral floats, booleans and infinities as JavaScript does; a differential test requires
+  both validators to agree on every shared fixture.
+- **Measured**: engine median 174 → 35 ms natively; request through the gateway ~250 → ~60 ms in
+  the container; browser p95 for the 100-table preview 1,370 → 163 ms (quickstart-run.md).

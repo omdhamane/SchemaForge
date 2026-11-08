@@ -176,14 +176,29 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Lint Dockerfile (hadolint)
+      - name: Lint Dockerfile (hadolint) - web
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
         with:
           dockerfile: apps/web/Dockerfile
           config: .hadolint.yaml
+      - name: Lint Dockerfile (hadolint) - api-gateway
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: services/api-gateway/Dockerfile
+          config: .hadolint.yaml
+      - name: Lint Dockerfile (hadolint) - schema-engine
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: services/schema-engine/Dockerfile
+          config: .hadolint.yaml
+      - name: Lint Dockerfile (hadolint) - otel-collector
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: infra/otel/Dockerfile
+          config: .hadolint.yaml
       - name: Validate compose.yaml
         run: docker compose config -q
-      - name: Build image
+      - name: Build images (web, api-gateway, schema-engine, otel-collector)
         run: docker compose build
       - name: Scan image (report, SARIF)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -208,14 +223,27 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
+      - name: Scan the feature 003 images (gate on high/critical with a fix)
+        # Same scanner settings as the web image's gate; the pinned Trivy image scans the locally
+        # built images through the Docker socket.
+        run: |
+          set -o pipefail
+          for image in schemaforge/api-gateway:local schemaforge/schema-engine:local schemaforge/otel-collector:local; do
+            echo "== $image" | tee -a trivy-results.txt
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$PWD/.trivyignore.yaml:/trivyignore.yaml:ro" \
+              aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
+              image --quiet --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /trivyignore.yaml \
+              --exit-code 1 --format table "$image" | tee -a trivy-results.txt
+          done
       - name: Show scan report
         if: always()
         run: cat trivy-results.txt || true
-      - name: Check reproducibility (identical /srv files)
+      - name: Check reproducibility (web, api-gateway, schema-engine)
         run: node infra/compose/check-reproducible.mjs
       - name: Start the stack
         run: docker compose up -d --wait
-      - name: Verify stack (hardening, networks, health timing)
+      - name: Verify stack (hardening, networks, isolation, service identity, health timing)
         run: node infra/compose/verify-stack.mjs | tee verify-stack.txt
       - name: Install Playwright browsers
         run: pnpm --filter web exec playwright install --with-deps chromium
@@ -223,9 +251,13 @@ jobs:
         run: pnpm --filter web e2e:container
       - name: Check access log format
         run: node infra/compose/check-access-log.mjs
-      - name: Collect container logs
+      - name: Collect container logs (all services, including the collector's telemetry)
         if: always()
-        run: docker compose logs --no-color > compose-logs.txt || true
+        run: |
+          docker compose logs --no-color > compose-logs.txt || true
+          for service in web api-gateway schema-engine otel-collector; do
+            docker compose logs --no-color --no-log-prefix "$service" > "logs-$service.txt" || true
+          done
       - name: Upload Playwright report (container)
         if: always()
         uses: actions/upload-artifact@v4
@@ -242,6 +274,7 @@ jobs:
             trivy-results.sarif
             trivy-results.txt
             compose-logs.txt
+            logs-*.txt
             verify-stack.txt
           if-no-files-found: ignore
       - name: Stop the stack

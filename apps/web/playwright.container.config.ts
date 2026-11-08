@@ -3,8 +3,9 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 import base from "./playwright.config";
 
-// The existing e2e and accessibility suites against the containerized editor (feature 002,
-// FR-021, research R10). Start the stack first: `docker compose up --build -d --wait`.
+// The e2e and accessibility suites against the containerized editor (feature 002, FR-021,
+// research R10), including the SQL export journeys against the gateway and engine (feature 003,
+// T083). Start the stack first: `docker compose up --build -d --wait`.
 // No webServer: the Compose stack serves the production build on 127.0.0.1.
 /**
  * SF_WEB_PORT as Compose sees it: the shell environment first, then the repository's .env file
@@ -22,9 +23,19 @@ function webPort(): string {
 }
 
 const port = webPort();
+// SQL export tests (feature 003) stop and start the engine with Compose here, not the native
+// launcher of playwright.services.config.ts (tests/e2e/support/engineControl.ts).
+process.env.SF_E2E_TARGET = "container";
 
 export default defineConfig({
   ...base,
+  // All journeys, including the @services ones (feature 003, T083); not the tests that need a
+  // missing gateway (@preview-only).
+  grep: undefined,
+  grepInvert: /@preview-only/,
+  // US3 stops the shared engine; nothing else may run meanwhile.
+  workers: 1,
+  fullyParallel: false,
   webServer: undefined,
   // Abort early if another program, not the web container, answers on the port (T021a).
   globalSetup: "./tests/e2e/support/container-global-setup.ts",

@@ -13,6 +13,7 @@ import uuid
 from contextvars import ContextVar
 from typing import Any
 
+from opentelemetry import trace
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 HEADER = "x-request-id"
@@ -48,6 +49,8 @@ class CorrelationMiddleware:
         incoming = _header(scope, HEADER)
         correlation_id = accept_request_id(incoming) or str(uuid.uuid4())
         token = _correlation_id.set(correlation_id)
+        # The request's server span (started by the OpenTelemetry middleware around this one).
+        trace.get_current_span().set_attribute("schemaforge.correlation_id", correlation_id)
         started = time.perf_counter()
         status = 500
         response_started = False

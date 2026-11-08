@@ -1,6 +1,6 @@
 # ADR-0009: Disposable PostgreSQL 17 in CI to verify golden SQL
 
-- **Status**: Proposed
+- **Status**: Proposed (implemented and measured; awaiting the project owner's acceptance)
 - **Date**: 2026-11-08
 - **Feature**: `specs/003-schema-engine` (FR-060, SC-006, SC-008, SC-009; Clarifications Q3)
 - **Deciders**: Project owner (Om Dhamane)
@@ -37,6 +37,19 @@ IV.3 forbids executing **untrusted** SQL against a **persistent application** da
 - **Not untrusted input**: it runs only scripts the engine generated from committed fixtures,
   reviewed in pull requests. It never receives user input.
 - The engine itself still has no database driver (checked by a test over `uv.lock`).
+
+## Measured results (implementation, 2026-11-08)
+
+- `pnpm sql:verify` locally: PostgreSQL 17.11, 23 golden scripts applied, 0 failures; every
+  database held exactly the model's tables and only names the script set (perf model: 100 tables,
+  342 names).
+- Negative controls: a script with one `CONSTRAINT <name>` removed is reported (PostgreSQL invents
+  the name); without the script's `SET LOCAL standard_conforming_strings = on`, the backslash
+  fixture fails in a session with that option off.
+- As built, psql runs inside the pinned PostgreSQL 17 image locally and in CI (no service container:
+  the runner's psql is an older major version), and scripts are applied without
+  `--single-transaction` because each is one transaction already.
+- CI `sql-golden` job: see the pull request's checks (first run after this push).
 
 ## Alternatives considered
 

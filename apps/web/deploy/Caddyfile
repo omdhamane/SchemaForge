@@ -5,6 +5,10 @@
 	admin off
 	auto_https off
 	persist_config off
+	# HTTP request metrics for the telemetry collector (feature 003, Article VII item 5).
+	servers {
+		metrics
+	}
 }
 
 import security-headers.caddy
@@ -43,6 +47,20 @@ import security-headers.caddy
 		respond `{"status":"ok","service":"schemaforge-web"}` 200
 	}
 
+	# Same-origin API (feature 003, FR-006): the editor calls /api/... on its own origin, so the
+	# CSP keeps connect-src 'self'. Routing only; the gateway enforces limits and identity.
+	handle /api/* {
+		# Traces (feature 003, FR-055; ADR-0008): one server span per API request, exported over
+		# OTLP/HTTP to the collector; the trace context is passed on to the gateway. Static files and
+		# health checks are not traced (request metrics still count them).
+		tracing {
+			span schemaforge-web
+		}
+		reverse_proxy api-gateway:8081 {
+			header_up X-Request-ID {cid}
+		}
+	}
+
 	@ready file /index.html
 	handle /health/ready {
 		header Content-Type application/json
@@ -64,4 +82,10 @@ import security-headers.caddy
 		header Content-Type "text/plain; charset=utf-8"
 		respond "{err.status_code} {err.status_text}"
 	}
+}
+
+# Metrics for the collector's Prometheus receiver (feature 003). Not published by Compose; only
+# containers on the stack's networks can reach it, and it exposes request counters only.
+:9180 {
+	metrics
 }

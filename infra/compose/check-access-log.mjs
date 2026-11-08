@@ -9,7 +9,8 @@
  *
  * Fails (exit 1) if there are no access lines, or if any access line is not JSON, lacks a
  * non-empty `correlationId`, has a query string in `request.uri`, or contains request or response
- * headers.
+ * headers. For the Compose stack (feature 003) there must also be `/api/*` lines (requests proxied
+ * to the API gateway), which follow the same rules.
  */
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -31,6 +32,7 @@ const raw = execFileSync("docker", args, {
 
 const problems = [];
 let accessLines = 0;
+let apiLines = 0;
 for (const [index, line] of raw.split(/\r?\n/).entries()) {
   if (!line.includes("http.log.access")) continue;
   let entry;
@@ -42,6 +44,7 @@ for (const [index, line] of raw.split(/\r?\n/).entries()) {
   }
   if (!String(entry.logger ?? "").startsWith("http.log.access")) continue;
   accessLines += 1;
+  if (String(entry.request?.uri ?? "").startsWith("/api/")) apiLines += 1;
   const where = `line ${index + 1} (${entry.request?.method ?? "?"} ${entry.request?.uri ?? "?"})`;
   if (typeof entry.correlationId !== "string" || entry.correlationId === "") {
     problems.push(`${where}: no correlationId`);
@@ -54,8 +57,11 @@ for (const [index, line] of raw.split(/\r?\n/).entries()) {
 }
 
 if (accessLines === 0) problems.push("no access log lines found");
+if (!container && apiLines === 0) problems.push("no /api/* access log lines found (feature 003)");
 for (const problem of problems.slice(0, 20)) console.log(`FAIL  ${problem}`);
 if (problems.length > 20) console.log(`FAIL  … and ${problems.length - 20} more`);
 if (problems.length === 0)
-  console.log(`PASS  ${accessLines} access log lines are well-formed JSON`);
+  console.log(
+    `PASS  ${accessLines} access log lines (${apiLines} for /api/*) are well-formed JSON`,
+  );
 process.exit(problems.length === 0 ? 0 : 1);

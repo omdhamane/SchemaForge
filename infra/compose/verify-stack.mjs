@@ -10,24 +10,33 @@
  * while the browser reaches the other program. Then the runtime hardening and port binding of the
  * `web` container (T025), the networks and their isolation (T039), and health timing and recovery
  * (T043a; it restarts and briefly freezes `web`, then leaves it healthy).
+ *
+ * Feature 003 (T073; specs/003-schema-engine/contracts/compose-stack.md#stack-checks): the API
+ * gateway, schema engine and telemetry collector: their hardening and ports, the telemetry
+ * network, the engine's isolation, the per-start service credential, the /api route through the
+ * web container, the collector's health and the gateway's readiness following the engine.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { lookup } from "node:dns/promises";
+import http from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
-/** SF_WEB_PORT as Compose sees it: shell environment, then the repository's .env, then 8080. */
-function webPort() {
-  if (process.env.SF_WEB_PORT) return process.env.SF_WEB_PORT;
+/** A port setting as Compose sees it: shell environment, then the repository's .env, then default. */
+function portSetting(name, fallback) {
+  if (process.env[name]) return process.env[name];
   const envFile = `${REPO_ROOT}.env`;
   if (existsSync(envFile)) {
-    const match = /^\s*SF_WEB_PORT\s*=\s*"?(\d+)"?\s*$/m.exec(readFileSync(envFile, "utf8"));
+    const pattern = new RegExp(`^\\s*${name}\\s*=\\s*"?(\\d+)"?\\s*$`, "m");
+    const match = pattern.exec(readFileSync(envFile, "utf8"));
     if (match?.[1]) return match[1];
   }
-  return "8080";
+  return fallback;
 }
+const webPort = () => portSetting("SF_WEB_PORT", "8080");
+const gatewayPort = () => portSetting("SF_GATEWAY_PORT", "8081");
 
 let failures = 0;
 function report(ok, name, detail = "") {
@@ -35,10 +44,10 @@ function report(ok, name, detail = "") {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
 }
 
-/** The editor's web container, not another program, answers on the published port. */
-async function checkPortIdentity(port) {
-  const name = `SchemaForge answers on 127.0.0.1:${port}`;
-  const fix = "Set SF_WEB_PORT in .env (see infra/compose/README.md).";
+/** The expected container, not another program, answers on the published port. */
+async function checkPortIdentity(port, service = "schemaforge-web", setting = "SF_WEB_PORT") {
+  const name = `${service} answers on 127.0.0.1:${port}`;
+  const fix = `Set ${setting} in .env (see infra/compose/README.md).`;
   let body;
   try {
     const response = await fetch(`http://127.0.0.1:${port}/health/live`, {
@@ -49,7 +58,7 @@ async function checkPortIdentity(port) {
     report(false, name, `nothing answered within 5 s; start the stack first. ${fix}`);
     return false;
   }
-  if (body?.service !== "schemaforge-web") {
+  if (body?.service !== service) {
     report(
       false,
       name,
@@ -70,45 +79,59 @@ function docker(...args) {
   }).trim();
 }
 
-/** The web container's runtime restrictions (FR-011 – FR-013) and loopback-only port (FR-004). */
-function checkRuntime() {
-  const id = docker("compose", "ps", "-q", "web");
+/**
+ * Runtime restrictions (FR-011 – FR-013; feature 003 FR-052, FR-055a) and published ports
+ * (FR-004; feature 003 FR-051) of one service. `port` is the container port that must be
+ * published on 127.0.0.1, or null when the service must publish nothing.
+ */
+function checkRuntime(service, port) {
+  const id = docker("compose", "ps", "-q", service);
   if (!id) {
-    report(false, "web container is running", "docker compose ps shows no web container");
+    report(false, `${service} container is running`, `docker compose ps shows no ${service}`);
     return;
   }
   const [info] = JSON.parse(docker("inspect", id));
+  const label = (text) => (service === "web" ? text : `${service}: ${text}`);
   const user = info.Config.User ?? "";
   report(
     user !== "" && !/^(0|root)(:|$)/.test(user),
-    "runs as a non-root user (FR-011)",
+    label("runs as a non-root user (FR-011)"),
     `user "${user || "(image default: root)"}"`,
   );
-  report(info.HostConfig.ReadonlyRootfs === true, "root filesystem is read-only (FR-012)");
+  report(info.HostConfig.ReadonlyRootfs === true, label("root filesystem is read-only (FR-012)"));
   const capDrop = info.HostConfig.CapDrop ?? [];
   report(
     capDrop.map((c) => c.toUpperCase()).includes("ALL"),
-    "all Linux capabilities dropped (FR-013)",
+    label("all Linux capabilities dropped (FR-013)"),
     `CapDrop ${JSON.stringify(capDrop)}`,
   );
   const securityOpt = info.HostConfig.SecurityOpt ?? [];
   report(
     securityOpt.some((o) => /^no-new-privileges(:true)?$/.test(o)),
-    "privilege escalation disabled (FR-013)",
+    label("privilege escalation disabled (FR-013)"),
     `SecurityOpt ${JSON.stringify(securityOpt)}`,
   );
   const mounts = info.Mounts ?? [];
   report(
     !mounts.some((m) => m.Type === "bind" || /docker\.sock/.test(m.Source ?? "")),
-    "no host directories or Docker socket mounted (FR-013)",
+    label("no host directories or Docker socket mounted (FR-013)"),
     mounts.length ? JSON.stringify(mounts.map((m) => `${m.Type}:${m.Destination}`)) : "",
   );
-  const bindings = info.NetworkSettings.Ports?.["8080/tcp"] ?? [];
-  report(
-    bindings.length > 0 && bindings.every((b) => b.HostIp === "127.0.0.1"),
-    "published only on 127.0.0.1 (FR-004)",
-    JSON.stringify(bindings.map((b) => `${b.HostIp}:${b.HostPort}`)),
+  const published = Object.entries(info.NetworkSettings.Ports ?? {}).flatMap(([key, value]) =>
+    (value ?? []).map((b) => `${key}->${b.HostIp}:${b.HostPort}`),
   );
+  if (port === null) {
+    report(published.length === 0, label("publishes no port"), JSON.stringify(published));
+  } else {
+    const bindings = info.NetworkSettings.Ports?.[`${port}/tcp`] ?? [];
+    report(
+      bindings.length > 0 &&
+        bindings.every((b) => b.HostIp === "127.0.0.1") &&
+        published.length === bindings.length,
+      label("published only on 127.0.0.1 (FR-004)"),
+      JSON.stringify(published),
+    );
+  }
 }
 
 /** Runs docker and reports only whether it exited 0 (for probes that are expected to fail). */
@@ -126,7 +149,16 @@ const NETWORKS = {
   edge: `${PROJECT}_edge`,
   internal: `${PROJECT}_internal`,
   sandbox: `${PROJECT}_sandbox`,
+  telemetry: `${PROJECT}_telemetry`,
 };
+/** Exact network membership per service (feature 003, contracts/compose-stack.md#networks). */
+const MEMBERSHIP = {
+  web: ["edge", "telemetry"],
+  "api-gateway": ["edge", "internal"],
+  "schema-engine": ["internal"],
+  "otel-collector": ["internal", "telemetry"],
+};
+const IDENTITY_VOLUME = `${PROJECT}_service-identity`;
 const IMAGE = "schemaforge/web:local";
 /**
  * Outside host for the egress checks. Probed by IP (resolved on the host) with a Host header, so a
@@ -171,7 +203,7 @@ async function checkNetworks() {
       report(false, `network ${name} exists`, "not found (is it defined in compose.yaml?)");
     }
   }
-  for (const role of ["internal", "sandbox"]) {
+  for (const role of ["internal", "sandbox", "telemetry"]) {
     if (present[role]) {
       report(
         present[role].Internal === true,
@@ -180,13 +212,18 @@ async function checkNetworks() {
     }
   }
 
-  const id = docker("compose", "ps", "-q", "web");
-  if (id) {
+  for (const [service, roles] of Object.entries(MEMBERSHIP)) {
+    const id = docker("compose", "ps", "-q", service);
+    if (!id) {
+      report(false, `${service} joins exactly ${roles.join(" + ")}`, "not running");
+      continue;
+    }
     const [info] = JSON.parse(docker("inspect", id));
     const joined = Object.keys(info.NetworkSettings.Networks ?? {}).sort();
+    const expected = roles.map((r) => NETWORKS[r]).sort();
     report(
-      joined.length === 1 && joined[0] === NETWORKS.edge,
-      "web joins the edge network only",
+      JSON.stringify(joined) === JSON.stringify(expected),
+      `${service} joins exactly ${roles.join(" + ")}`,
       JSON.stringify(joined),
     );
   }
@@ -208,7 +245,7 @@ async function checkNetworks() {
   const outside = outsideIp ? [`http://${outsideIp}/`, "--header", `Host: ${OUTSIDE_HOST}`] : null;
   const outsideReachable =
     present.edge && outside ? probe(NETWORKS.edge, outside[0], ...outside.slice(1)) : false;
-  for (const role of ["internal", "sandbox"]) {
+  for (const role of ["internal", "sandbox", "telemetry"]) {
     if (!present[role]) continue;
     const name = `a container on ${role} cannot reach the outside world (${OUTSIDE_HOST} at ${outsideIp ?? "?"})`;
     if (!outsideReachable) {
@@ -275,6 +312,189 @@ async function checkNetworks() {
       dockerSucceeds("rm", "-f", listener);
     }
   }
+}
+
+/**
+ * One HTTP request from a throwaway, locked-down container; returns the status code, or null if
+ * nothing answered. busybox wget prints the response headers with -S (not with -q) and exits non-zero on 4xx,
+ * so the status is read from its output rather than its exit code.
+ */
+function httpStatus(network, url, { postData, headers = [] } = {}) {
+  const args = ["run", "--rm", "--network", network, "--read-only", "--cap-drop", "ALL"];
+  args.push("--entrypoint", "wget", IMAGE, "-S", "-T", "5", "-O", "/dev/null");
+  for (const header of headers) args.push("--header", header);
+  if (postData !== undefined) args.push("--post-data", postData);
+  args.push(url);
+  // Headers go to stderr, success or not.
+  const result = spawnSync("docker", args, { cwd: REPO_ROOT, encoding: "utf8", timeout: 30_000 });
+  const match = /HTTP\/1\.\d (\d{3})/.exec(`${result.stdout ?? ""}${result.stderr ?? ""}`);
+  return match ? Number(match[1]) : null;
+}
+
+const MINIMAL_MODEL = readFileSync(
+  `${REPO_ROOT}packages/contracts/fixtures/canonical-schema/v1/valid/minimal.json`,
+  "utf8",
+);
+const JSON_HEADER = "Content-Type: application/json";
+
+/** The current service credential, read the way the gateway reads it (uid 10001, read-only). */
+function currentToken() {
+  return docker(
+    "run",
+    "--rm",
+    "--user",
+    "10001:10001",
+    "--read-only",
+    "--cap-drop",
+    "ALL",
+    "-v",
+    `${IDENTITY_VOLUME}:/run/sf-identity:ro`,
+    "--entrypoint",
+    "cat",
+    IMAGE,
+    "/run/sf-identity/token",
+  );
+}
+
+/**
+ * One HTTP request from the host on a new TCP connection (`agent: false`), returning
+ * { status, json, error }.
+ *
+ * Never a pooled keep-alive connection: global fetch would reuse the socket opened by the
+ * port-identity check a minute earlier, while this script restarts the engine and starts and
+ * removes probe containers. Measured on Docker Desktop (Windows): that reused socket was sometimes
+ * closed underneath the request ("other side closed"), the gateway never saw the request, and
+ * the check reported the gateway as failing.
+ */
+function requestFromHost(url, { method = "GET", body, headers = {} } = {}) {
+  return new Promise((resolve) => {
+    const request = http.request(
+      url,
+      {
+        method,
+        agent: false,
+        timeout: 10_000,
+        headers: body === undefined ? headers : { "Content-Type": "application/json", ...headers },
+      },
+      (response) => {
+        let text = "";
+        response.setEncoding("utf8");
+        response.on("data", (chunk) => (text += chunk));
+        response.on("end", () => {
+          let json = null;
+          try {
+            json = JSON.parse(text);
+          } catch {
+            // Not JSON: the caller only checks the status.
+          }
+          resolve({ status: response.statusCode ?? null, json, error: "" });
+        });
+      },
+    );
+    request.on("timeout", () => request.destroy(new Error("no answer within 10 s")));
+    // Report why nothing came back (a swallowed error once hid the cause of a failure).
+    request.on("error", (error) =>
+      resolve({ status: null, json: null, error: `${error.code ?? error.name}: ${error.message}` }),
+    );
+    if (body !== undefined) request.write(body);
+    request.end();
+  });
+}
+
+const postFromHost = (url, body, headers = {}) =>
+  requestFromHost(url, { method: "POST", body, headers });
+
+async function waitUntil(predicate, limitMs) {
+  const start = Date.now();
+  while (Date.now() - start <= limitMs) {
+    if (await predicate()) return Date.now() - start;
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  }
+  return null;
+}
+
+/**
+ * Feature 003: the engine is reachable only from internal and only with this start's credential
+ * (SC-007, FR-044); the editor reaches the API through the web container (FR-006); the collector
+ * is healthy; the gateway's readiness follows the engine (FR-053).
+ */
+async function checkServices() {
+  const engine = "http://schema-engine:8000";
+  report(
+    httpStatus(NETWORKS.internal, `${engine}/health/live`) === 200,
+    "a container on internal reaches schema-engine:8000 (positive control)",
+  );
+  for (const role of ["edge", "telemetry"]) {
+    report(
+      httpStatus(NETWORKS[role], `${engine}/health/live`) === null,
+      `a container on ${role} cannot reach schema-engine`,
+    );
+  }
+
+  const url = `${engine}/api/v1/validate`;
+  const call = (token) =>
+    httpStatus(NETWORKS.internal, url, {
+      postData: MINIMAL_MODEL,
+      headers: token ? [JSON_HEADER, `Authorization: Bearer ${token}`] : [JSON_HEADER],
+    });
+  report(call(null) === 401, "the engine refuses a call without the service credential (401)");
+  report(call("x".repeat(43)) === 401, "the engine refuses a wrong service credential (401)");
+
+  let oldToken = "";
+  try {
+    oldToken = currentToken();
+  } catch (error) {
+    report(false, "the service credential can be read by uid 10001", String(error.message));
+  }
+  if (oldToken) {
+    report(call(oldToken) === 200, "the engine accepts the current credential (positive control)");
+    docker("compose", "restart", "schema-engine");
+    docker("compose", "up", "-d", "--wait", "schema-engine");
+    const newToken = currentToken();
+    report(newToken !== oldToken, "a restarted engine writes a new credential");
+    report(call(oldToken) === 401, "the credential from the previous start is refused (401)");
+    const viaGateway = await postFromHost(
+      `http://127.0.0.1:${gatewayPort()}/api/v1/generate-sql`,
+      MINIMAL_MODEL,
+    );
+    report(
+      viaGateway.status === 200 && typeof viaGateway.json?.sql === "string",
+      "the gateway still succeeds after the engine restarted (re-reads the credential)",
+      `status ${viaGateway.status}${viaGateway.error ? `, ${viaGateway.error}` : ""}`,
+    );
+  }
+
+  const viaWeb = await postFromHost(
+    `http://127.0.0.1:${webPort()}/api/v1/generate-sql?q=QUERY-SECRET`,
+    MINIMAL_MODEL,
+    { "X-Request-ID": "verify-stack-1" },
+  );
+  report(
+    viaWeb.status === 200 && Boolean(viaWeb.json?.sql?.includes("CREATE TABLE customer")),
+    "the editor's origin reaches the API: web /api -> gateway -> engine (FR-006)",
+    `status ${viaWeb.status}`,
+  );
+
+  report(
+    httpStatus(NETWORKS.internal, "http://otel-collector:13133/") === 200,
+    "the telemetry collector reports healthy (health_check extension)",
+  );
+
+  const ready = async () =>
+    (await requestFromHost(`http://127.0.0.1:${gatewayPort()}/health/ready`)).status;
+  docker("compose", "stop", "schema-engine");
+  try {
+    const notReadyMs = await waitUntil(async () => (await ready()) === 503, 15_000);
+    report(notReadyMs !== null, "the gateway reports not ready while the engine is stopped");
+  } finally {
+    docker("compose", "start", "schema-engine");
+  }
+  const backMs = await waitUntil(async () => (await ready()) === 200, 30_000);
+  report(
+    backMs !== null,
+    "the gateway is ready again within 30 s of the engine restarting",
+    backMs === null ? "still not ready" : `${(backMs / 1000).toFixed(1)} s`,
+  );
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -358,8 +578,15 @@ if (!(await checkPortIdentity(port))) {
   // The remaining checks would only measure the other program.
   process.exit(1);
 }
-checkRuntime();
+if (!(await checkPortIdentity(gatewayPort(), "schemaforge-api-gateway", "SF_GATEWAY_PORT"))) {
+  process.exit(1);
+}
+checkRuntime("web", "8080");
+checkRuntime("api-gateway", "8081");
+checkRuntime("schema-engine", null);
+checkRuntime("otel-collector", null);
 await checkNetworks();
+await checkServices();
 await checkHealthTiming();
 
 process.exit(failures === 0 ? 0 : 1);

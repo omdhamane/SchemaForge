@@ -1,0 +1,51 @@
+# syntax=docker/dockerfile:1
+# SchemaForge schema engine (feature 003; specs/003-schema-engine/research.md R1, R10).
+# Build context: the repository root (`docker compose build schema-engine`).
+
+# Base images pinned by digest with the version alongside (looked up 2026-11-08).
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490
+ARG PYTHON_IMAGE=python:3.13-alpine@sha256:1e1f6334529d1fb26a2ef619d7cffb30a7c7d7cc1cc7338ebee283a58d1aeaca
+
+FROM ${UV_IMAGE} AS uv
+
+# ---------------------------------------------------------------------------------------------
+# Build stage: the locked runtime dependencies and the engine itself into /app/.venv.
+FROM ${PYTHON_IMAGE} AS build
+COPY --from=uv /uv /usr/local/bin/uv
+ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_COMPILE_BYTECODE=0 \
+    UV_PROJECT_ENVIRONMENT=/app/.venv
+WORKDIR /src
+COPY services/schema-engine/pyproject.toml services/schema-engine/uv.lock ./
+# Fails if uv.lock does not match pyproject.toml. Dependencies first, for layer caching.
+RUN uv sync --frozen --no-dev --no-install-project
+COPY services/schema-engine/src ./src
+# uv's cache note (it holds a timestamp) and its RECORD line aren't used at runtime; removing
+# them keeps rebuilds identical (infra/compose/check-reproducible.mjs).
+RUN uv sync --frozen --no-dev --no-editable \
+ && find /app/.venv -name uv_cache.json -delete \
+ && find /app/.venv -name RECORD -exec sed -i '/uv_cache\.json/d' {} +
+
+# ---------------------------------------------------------------------------------------------
+# Runtime stage: Python and the virtual environment only. pip, setuptools and ensurepip are
+# removed: the runtime installs nothing, and their vendored packages carry the base image's
+# HIGH findings (research R10).
+FROM ${PYTHON_IMAGE} AS runtime
+RUN (python -m pip uninstall -y pip setuptools || true) \
+ && rm -rf /usr/local/lib/python3.13/ensurepip /usr/local/bin/pip /usr/local/bin/pip3* \
+ # The service credential directory: a new named volume takes this ownership (ADR-0007).
+ && mkdir -p /run/sf-identity \
+ && chown 10001:10001 /run/sf-identity \
+ && chmod 0750 /run/sf-identity
+COPY --from=build /app/.venv /app/.venv
+# The shared contract files the engine reads (canonical schema, reserved keywords).
+COPY packages/contracts/canonical-schema /app/contracts/canonical-schema
+COPY packages/contracts/naming /app/contracts/naming
+ENV PATH=/app/.venv/bin:$PATH \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    SF_CONTRACTS_DIR=/app/contracts \
+    SF_IDENTITY_FILE=/run/sf-identity/token
+USER 10001:10001
+EXPOSE 8000
+# Uvicorn's own access log includes query strings; the engine writes its own request log.
+CMD ["uvicorn", "schema_engine.api.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

@@ -93,9 +93,13 @@ Fixed in `compose.yaml`, not user settings: `SF_ENGINE_URL=http://schema-engine:
   trace (SC-010). Server spans carry `schemaforge.correlation_id`.
 - Content rule: span and metric attributes never include bodies, model names, SQL or tokens. HTTP
   instrumentation is configured to drop request/response headers except `X-Request-ID`.
-- Collector pipeline: receivers `otlp` (gRPC 4317, HTTP 4318) and `prometheus`; processors
-  `memory_limiter`, `batch`; exporter `debug` (its own stdout). Configuration committed at
-  `infra/otel/collector.yaml`, mounted read-only as a Compose config (`configs:`), not a bind mount.
+- Collector pipeline: receivers `otlp` (HTTP 4318 only; every sender uses OTLP/HTTP, measured in
+  T081) and `prometheus`; processors `memory_limiter`, `batch`; exporter `debug` (its own stdout).
+  Configuration committed at `infra/otel/collector.yaml` and baked into a derived image
+  (`infra/otel/Dockerfile`): Compose file `configs:` are bind mounts outside Swarm, which the
+  hardening rules forbid.
+- Caddy traces `/api/*` requests only; static files and health checks appear in its request
+  metrics, not as spans.
 - Collector down: exporters drop after their retry budget; no request fails (SC-010).
 
 ## Stack checks (FR-057; `infra/compose/verify-stack.mjs`)

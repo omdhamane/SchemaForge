@@ -40,3 +40,26 @@ def test_accepts_the_perf_fixture() -> None:
     assert perf, "perf fixture missing"
     for path in perf:
         parse_document(path.read_bytes())
+
+
+ALL_DOCUMENTS = [
+    (folder, name)
+    for folder in ("valid", "reader", "semantic", "invalid-structure", "refused", "perf")
+    for name in fixture_files(folder)
+]
+
+
+@pytest.mark.parametrize(
+    ("folder", "name"), ALL_DOCUMENTS, ids=[f"{f}/{n}" for f, n in ALL_DOCUMENTS]
+)
+def test_fast_and_reference_schema_validators_agree(folder: str, name: str) -> None:
+    """Stage 7 uses jsonschema-rs for speed; the Python validator is the reference (T084)."""
+    import json
+
+    from schema_engine.document.parse import schema_valid_fast, schema_valid_reference
+
+    try:
+        data = json.loads((FX / folder / name).read_bytes().decode("utf-8-sig"), parse_int=float)
+    except (ValueError, UnicodeDecodeError):
+        pytest.skip("refused before the schema stage")
+    assert schema_valid_fast(data) == schema_valid_reference(data)

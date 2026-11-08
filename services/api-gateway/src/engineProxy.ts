@@ -18,7 +18,13 @@ export type ProxyResult =
   | { kind: "timeout" };
 
 export interface EngineProxy {
-  forward(path: string, body: Buffer, correlationId: string): Promise<ProxyResult>;
+  /** `extraHeaders`: trace context for the engine call (W3C traceparent). */
+  forward(
+    path: string,
+    body: Buffer,
+    correlationId: string,
+    extraHeaders?: Record<string, string>,
+  ): Promise<ProxyResult>;
 }
 
 export function createEngineProxy(
@@ -32,12 +38,14 @@ export function createEngineProxy(
     correlationId: string,
     token: string,
     signal: AbortSignal,
+    extraHeaders: Record<string, string>,
   ) =>
     fetch(new URL(path, engineUrl), {
       method: "POST",
       body,
       signal,
       headers: {
+        ...extraHeaders,
         "content-type": "application/json",
         authorization: `Bearer ${token}`,
         "x-request-id": correlationId,
@@ -45,15 +53,29 @@ export function createEngineProxy(
     });
 
   return {
-    async forward(path, body, correlationId) {
+    async forward(path, body, correlationId, extraHeaders = {}) {
       // One time budget for the whole exchange, including a retry after a 401.
       const signal = AbortSignal.timeout(timeoutMs);
       try {
-        let response = await call(path, body, correlationId, await identity.token(), signal);
+        let response = await call(
+          path,
+          body,
+          correlationId,
+          await identity.token(),
+          signal,
+          extraHeaders,
+        );
         if (response.status === 401) {
           // The engine restarted and wrote a new credential: read it once and retry once.
           await response.arrayBuffer();
-          response = await call(path, body, correlationId, await identity.refresh(), signal);
+          response = await call(
+            path,
+            body,
+            correlationId,
+            await identity.refresh(),
+            signal,
+            extraHeaders,
+          );
         }
         if (!PASS_THROUGH.has(response.status)) {
           await response.arrayBuffer();

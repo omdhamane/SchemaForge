@@ -11,6 +11,7 @@ import { createEngineProxy } from "./engineProxy.js";
 import { sendError } from "./errors.js";
 import { registerHealth, SERVICE } from "./health.js";
 import { ServiceIdentity } from "./identity.js";
+import { createTelemetry, type ServerSpan, type Telemetry } from "./telemetry.js";
 
 /** The editor's file limit (MAX_FILE_BYTES); larger bodies are refused before reading on. */
 export const MAX_BODY_BYTES = 10 * 1024 * 1024;
@@ -19,6 +20,9 @@ export const DEFAULT_ENGINE_TIMEOUT_MS = 5000;
 export const DEFAULT_RATE_LIMIT_PER_MINUTE = 60;
 
 declare module "fastify" {
+  interface FastifyRequest {
+    serverSpan?: ServerSpan;
+  }
   interface FastifyInstance {
     /** Effective settings, for tests and logs. */
     engineTimeoutMs: number;
@@ -36,6 +40,8 @@ export interface GatewayOptions {
   logLevel?: string;
   /** Destination for JSON log lines (tests); stdout by default. */
   logStream?: Writable;
+  /** Traces and metrics; from the environment by default (OTEL_EXPORTER_OTLP_ENDPOINT). */
+  telemetry?: Telemetry;
 }
 
 const API_ROUTES = ["/api/v1/validate", "/api/v1/generate-sql"] as const;
@@ -105,8 +111,24 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
   const identity = new ServiceIdentity(options.identityFile);
   const proxy = createEngineProxy(options.engineUrl, identity, engineTimeoutMs);
 
-  // The API routes live in their own scope so the rate limit doesn't apply to health checks.
+  const telemetry = options.telemetry ?? createTelemetry();
+  app.addHook("onClose", async () => telemetry.shutdown());
+
+  // The API routes live in their own scope so the rate limit and tracing don't apply to health
+  // checks.
   void app.register(async (api) => {
+    api.addHook("onRequest", async (request) => {
+      request.serverSpan = telemetry.startServerSpan({
+        method: request.method,
+        path: request.url.split("?")[0] ?? request.url,
+        route: request.routeOptions.url ?? "unknown",
+        headers: request.headers,
+        correlationId: request.id,
+      });
+    });
+    api.addHook("onResponse", async (request, reply) => {
+      request.serverSpan?.end(reply.statusCode);
+    });
     await api.register(rateLimit, {
       max: rateLimitPerMinute,
       timeWindow: 60_000,
@@ -115,7 +137,9 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
     });
     for (const path of API_ROUTES) {
       api.post(path, async (request, reply) => {
-        const result = await proxy.forward(path, request.body as Buffer, request.id);
+        const call = request.serverSpan?.startEngineCall(path, options.engineUrl);
+        const result = await proxy.forward(path, request.body as Buffer, request.id, call?.headers);
+        call?.end(result.kind === "response" ? result.status : result.kind);
         if (result.kind === "timeout") return sendError(request, reply, 504, "ENGINE_TIMEOUT");
         if (result.kind === "unavailable") {
           return sendError(request, reply, 503, "ENGINE_UNAVAILABLE");

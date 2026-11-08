@@ -35,15 +35,34 @@ uv run ruff format --check . && uv run ruff check . && uv run mypy
 
 ## Environment variables
 
-All optional. The local stack (`compose.yaml`) sets them; nothing is secret.
+All optional; the local stack (`compose.yaml`) sets them. Nothing is secret.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `SF_IDENTITY_FILE` | `/run/sf-identity/token` | Where the engine writes its per-start service credential (research R8) |
+| `SF_IDENTITY_FILE` | `/run/sf-identity/token` | Where the engine writes its per-start service credential (ADR-0007) |
+| `SF_CONTRACTS_DIR` | the repository's `packages/contracts` (image: `/app/contracts`) | Shared contract files: canonical schema, reserved keywords |
 | `SF_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset (no export) | OpenTelemetry collector endpoint (completed in US5) |
-| `OTEL_SERVICE_NAME` | `schemaforge-schema-engine` | Service name in telemetry |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset: no export | OpenTelemetry collector, OTLP/HTTP (stack: `http://otel-collector:4318`) |
+| `OTEL_SERVICE_NAME` | `schemaforge-schema-engine` | Service name in traces and metrics |
 
-The table is completed as the remaining phases add settings
-(`specs/003-schema-engine/contracts/compose-stack.md`). The engine has no database and therefore
-no migrations.
+## Endpoints
+
+| Path | Credential | Purpose |
+| --- | --- | --- |
+| `POST /api/v1/validate` | required | Issues for a model document (contract: `packages/contracts/openapi/schema-engine.v1.yaml`) |
+| `POST /api/v1/generate-sql` | required | PostgreSQL 17 script, or 422 with every issue |
+| `GET /health/live` | no | The process is up |
+| `GET /health/ready` | no | This start's credential has been written |
+
+## Logs and telemetry
+
+One JSON object per line on stdout: `time`, `level`, `msg`, `service`, `correlationId`, and for
+requests `method`, `path` (no query string), `status`, `durationMs`, `bodyBytes`. Bodies, model
+contents, SQL and the credential are never logged or put in spans. Each request is a server span
+joined to the gateway's trace and tagged `schemaforge.correlation_id`.
+
+## Container image
+
+`services/schema-engine/Dockerfile` (build context: the repository root): uv installs the locked
+dependencies into a virtual environment; the runtime image has no pip, runs as uid 10001 and
+publishes no port in the stack. The engine has no database and therefore no migrations.

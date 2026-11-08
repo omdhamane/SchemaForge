@@ -12,6 +12,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from opentelemetry.sdk.trace.export import SpanExporter
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from schema_engine.api.auth import UnauthenticatedError
@@ -22,6 +23,7 @@ from schema_engine.api.health import router as health_router
 from schema_engine.api.routes import router as api_router
 from schema_engine.identity import TokenVerifier, write_token
 from schema_engine.logging import configure_logging
+from schema_engine.telemetry import exporter_from_environment, instrument
 
 
 def _env_path(name: str, default: str) -> Path:
@@ -35,6 +37,7 @@ class Settings:
     )
     log_level: str = field(default_factory=lambda: os.environ.get("SF_LOG_LEVEL", "info"))
     configure_logging: bool = False
+    span_exporter: SpanExporter | None = field(default_factory=exporter_from_environment)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -73,4 +76,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return error_response(500, ErrorCode.INTERNAL_ERROR)
 
     app.add_middleware(CorrelationMiddleware)
+    instrument(app, settings.span_exporter)
     return app

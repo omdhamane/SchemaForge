@@ -1,0 +1,9 @@
+# Unused when building from the repository root (the root .dockerignore applies); kept so a
+# build with this directory as context also excludes local artifacts.
+.venv
+__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+coverage.xml

@@ -24,6 +24,9 @@ export default defineConfig({
   webServer: {
     command: "pnpm build && pnpm preview",
     url: `http://localhost:${PORT}`,
+    // The preview's /api proxy (feature 003) points at a closed port, so a gateway that happens to
+    // run on this machine (the Compose stack publishes 8081) can't answer here.
+    env: { ...(process.env as Record<string, string>), SF_GATEWAY_PORT: "9" },
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
   },

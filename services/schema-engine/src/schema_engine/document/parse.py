@@ -13,6 +13,11 @@ JavaScript's in several places; each is pinned here:
 5. envelope       a JSON object with a `formatVersion` key
 6. version        exactly the number 1 (`True == 1` in Python, so booleans are excluded)
 7. structure      the shared JSON Schema, with JavaScript's meaning of a pattern's final `$`
+
+Stage 7 answers "valid?" with `jsonschema-rs` (Rust; about 30x faster on the 100-table model,
+T084), whose regex `$` and number handling already match JavaScript. Only an invalid document goes
+through the Python `jsonschema` validator, which stays the reference for the reported path and
+message. A differential test requires both to agree on every shared fixture.
 """
 
 import json
@@ -23,6 +28,7 @@ from functools import cache
 from typing import Any, NoReturn
 
 import jsonschema
+import jsonschema_rs
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError, best_match
 
@@ -81,7 +87,9 @@ def parse_document(body: bytes) -> Model:
         )
 
     try:
-        error = best_match(_validator().iter_errors(data))
+        error = (
+            None if _fast_validator().is_valid(data) else best_match(_validator().iter_errors(data))
+        )
     except RecursionError:
         _refuse(
             RefusalReason.SCHEMA_VIOLATION,
@@ -190,6 +198,22 @@ def _compiled_pattern(pattern: str) -> re.Pattern[str]:
     if pattern.endswith("$") and not pattern.endswith("\\$"):
         pattern = pattern[:-1] + r"\Z"
     return re.compile(pattern)
+
+
+@cache
+def _fast_validator() -> jsonschema_rs.Draft202012Validator:
+    schema = json.loads(canonical_schema_path().read_text(encoding="utf-8"))
+    return jsonschema_rs.Draft202012Validator(schema)
+
+
+def schema_valid_fast(data: Any) -> bool:
+    """Stage 7's fast answer (for the differential test)."""
+    return bool(_fast_validator().is_valid(data))
+
+
+def schema_valid_reference(data: Any) -> bool:
+    """Stage 7's reference answer, the Python validator (for the differential test)."""
+    return best_match(_validator().iter_errors(data)) is None
 
 
 @cache

@@ -22,6 +22,7 @@ from schema_engine.api.schemas import (
     ModelInvalidError,
     ReasonCode,
     Summary,
+    ValidationResult,
 )
 from schema_engine.document.parse import MAX_DOCUMENT_BYTES, parse_document
 from schema_engine.document.parse import DocumentRefusedError as Refused
@@ -79,6 +80,26 @@ def _generate(body: bytes) -> tuple[str | None, list[Issue]]:
     if any(issue.severity == "error" for issue in issues):
         return None, issues
     return render(model, build_plan(model)), issues
+
+
+def _validate(body: bytes) -> list[Issue]:
+    return validate(parse_document(body))
+
+
+@router.post("/validate")
+async def validate_model(request: Request) -> Response:
+    """Validates a model document and returns every issue (200 even when there are errors)."""
+    try:
+        body = await _read_body(request)
+        issues = await run_in_threadpool(_validate, body)
+    except _TooLargeError:
+        return error_response(413, ErrorCode.DOCUMENT_TOO_LARGE, "The file is larger than 10 MB.")
+    except Refused as refused:
+        return _refusal_response(refused)
+    return _json(
+        200,
+        ValidationResult(issues=[IssueOut.of(i) for i in issues], summary=Summary.of(issues)),
+    )
 
 
 @router.post("/generate-sql")
