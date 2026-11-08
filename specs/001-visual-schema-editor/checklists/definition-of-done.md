@@ -51,9 +51,9 @@ X.1).
       job passed on [PR #2](https://github.com/omdhamane/SchemaForge/pull/2/checks) (commit `2e776cd`; its uploaded artifacts, `playwright-report-container` and `container-evidence`, are listed on the run page; their presence was not checked), and locally 63/63
       Chromium tests against the container (specs/002-local-compose-stack/checklists/
       definition-of-done.md).
-- [ ] Manual checks still open from [quickstart-run.md](quickstart-run.md#still-needs-a-person):
-      native file dialogs (scenario 4), hands-on keyboard-only pass (scenario 6), screen-reader spot
-      check, SC-001 new-user timing.
+- [x] Manual checks from [quickstart-run.md](quickstart-run.md#still-needs-a-person), run by
+      Om Dhamane: native file dialogs (scenario 4), hands-on keyboard-only pass (scenario 6), NVDA
+      screen-reader spot check, and SC-001 new-user timing (3 min 40 s). All pass.
 - [x] Fit view after auto-layout of about 100 tables showed 71 of 100 at the 10 % minimum zoom
       (FR-060). Resolved by folding tall layers
       ([ADR-0003](../../../docs/adr/0003-fold-tall-layers-after-auto-layout.md)): Fit view shows 100
