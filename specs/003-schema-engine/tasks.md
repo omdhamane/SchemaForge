@@ -269,7 +269,7 @@ engine.
 - [X] T086 [P] Write the negative-test summary `services/schema-engine/tests/security/test_injection.py` (every `FX/semantic/injection-names` name appears in the script only as one quoted identifier; no statement terminator outside quotes) and confirm T026, T030, T031, T034, T063 and T073 cover identity, oversize, timeouts, rate limits, isolation and log redaction (Constitution V.6) **As built**: a small SQL scanner checks the injection golden; with quote doubling removed the test fails. Coverage of the other negative cases: T026 (identity), T030 (no driver), T031 (oversize, 415), T034 (log redaction), T063 (timeouts, rate limits), T073 (isolation, previous credential).
 - [X] T087 Run the full [quickstart.md](quickstart.md) (§1 – §9) on the reference laptop and record every result in `specs/003-schema-engine/checklists/quickstart-run.md` **As built**: recorded in quickstart-run.md (§1 – §9).
 - [X] T088 Write `specs/003-schema-engine/checklists/definition-of-done.md` covering Constitution X.1 – X.7 with links to evidence (CI runs, quickstart-run results, ADRs)
-- [X] T089 Add measured results to ADR-0007, ADR-0008 and ADR-0009 and ask the project owner to accept them (Status: Accepted only after approval) **As built**: measured results added to all three ADRs; status stays Proposed until the project owner accepts.
+- [X] T089 Add measured results to ADR-0007, ADR-0008 and ADR-0009 and ask the project owner to accept them (Status: Accepted only after approval) **As built**: measured results added to all three ADRs; accepted by the project owner on 2026-11-08.
 
 ---
 

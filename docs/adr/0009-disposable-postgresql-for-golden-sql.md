@@ -1,9 +1,10 @@
 # ADR-0009: Disposable PostgreSQL 17 in CI to verify golden SQL
 
-- **Status**: Proposed (implemented and measured; awaiting the project owner's acceptance)
+- **Status**: Accepted
 - **Date**: 2026-11-08
 - **Feature**: `specs/003-schema-engine` (FR-060, SC-006, SC-008, SC-009; Clarifications Q3)
 - **Deciders**: Project owner (Om Dhamane)
+- **Approved**: 2026-11-08 by Om Dhamane (project owner), after the implementation results
 - **Constitution**: IV.3 (no untrusted SQL against a persistent application database), V.3, V.8,
   IX.1, I.4
 

@@ -1,9 +1,10 @@
 # ADR-0008: OpenTelemetry Collector in the local stack
 
-- **Status**: Proposed (implemented and measured; awaiting the project owner's acceptance)
+- **Status**: Accepted
 - **Date**: 2026-11-08
 - **Feature**: `specs/003-schema-engine` (FR-055, FR-055a, SC-010; Clarifications Q2)
 - **Deciders**: Project owner (Om Dhamane)
+- **Approved**: 2026-11-08 by Om Dhamane (project owner), after the implementation results
 - **Constitution**: VII.3, VII.5, IX.1 (new infrastructure needs an ADR), IV.8, I.4
 - **Builds on**: ADR-0005 (VII scope), ADR-0006 (networks)
 

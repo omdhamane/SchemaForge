@@ -1,9 +1,10 @@
 # ADR-0007: Per-start service identity between the API gateway and the schema engine
 
-- **Status**: Proposed (implemented and measured; awaiting the project owner's acceptance)
+- **Status**: Accepted
 - **Date**: 2026-11-08
 - **Feature**: `specs/003-schema-engine` (FR-044, SC-007; Clarifications Q1)
 - **Deciders**: Project owner (Om Dhamane)
+- **Approved**: 2026-11-08 by Om Dhamane (project owner), after the implementation results
 - **Constitution**: IV.1 (zero trust between services), IV.7 (no committed secrets), I.4
 
 ## Context

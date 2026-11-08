@@ -45,6 +45,6 @@ CI evidence: the pull request's checks (`quality`, `engine`, `sql-golden`, `e2e`
   and no secrets; `verify-stack.mjs` passes; the container e2e suite passes against it.
 
 Open items for the project owner:
-- Accept ADR-0007, ADR-0008 and ADR-0009 (currently Proposed, with measured results).
+- ~~Accept ADR-0007, ADR-0008 and ADR-0009~~ — accepted 2026-11-08 by the project owner.
 - Record the first green CI run of `sql-golden`, `e2e-services` and the extended `container` job
   in quickstart-run.md, and add the new jobs to the required status checks.
