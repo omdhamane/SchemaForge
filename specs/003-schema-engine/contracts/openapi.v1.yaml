@@ -1,0 +1,216 @@
+# Draft. Moves to packages/contracts/openapi/schema-engine.v1.yaml during implementation.
+openapi: 3.1.0
+info:
+  title: SchemaForge schema engine API
+  version: 1.0.0
+  description: >
+    Validate a canonical model and generate PostgreSQL 17 DDL. Served by the API gateway on the
+    published port; the schema engine serves the same paths on the internal network and requires
+    the service credential. SQL is never executed.
+servers:
+  - url: http://127.0.0.1:8081
+    description: Local stack, API gateway (SF_GATEWAY_PORT)
+paths:
+  /api/v1/validate:
+    post:
+      operationId: validateModel
+      summary: Validate a model document and return its issues.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      requestBody:
+        $ref: "#/components/requestBodies/ModelDocument"
+      responses:
+        "200":
+          description: Validation ran. The model may still have errors.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ValidationResult" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/DocumentRefused" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+  /api/v1/generate-sql:
+    post:
+      operationId: generateSql
+      summary: Generate a PostgreSQL 17 DDL script, or refuse with every issue.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      requestBody:
+        $ref: "#/components/requestBodies/ModelDocument"
+      responses:
+        "200":
+          description: Script generated. Warnings, if any, are listed.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenerationScript" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422":
+          description: Document refused, or model has validation errors.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/DocumentRefusedError"
+                  - $ref: "#/components/schemas/ModelInvalidError"
+                discriminator:
+                  propertyName: code
+                  mapping:
+                    DOCUMENT_REFUSED: "#/components/schemas/DocumentRefusedError"
+                    MODEL_INVALID: "#/components/schemas/ModelInvalidError"
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+components:
+  parameters:
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: false
+      description: Correlation ID. Replaced with a UUID if absent or not matching the pattern.
+      schema: { type: string, pattern: "^[A-Za-z0-9._-]{1,64}$" }
+  headers:
+    RequestId:
+      description: The correlation ID used for this request.
+      schema: { type: string }
+  requestBodies:
+    ModelDocument:
+      required: true
+      description: >
+        The canonical model document (canonical-schema.v1), at most 10 MB. Sent as raw JSON; the
+        engine applies the editor's parsing rules to the bytes.
+      content:
+        application/json:
+          schema:
+            $ref: "../canonical-schema/v1/canonical-schema.v1.json"
+  responses:
+    Error:
+      description: Error envelope.
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    TooLarge:
+      description: Document larger than 10 MB.
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    RateLimited:
+      description: Too many requests from this client.
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+        Retry-After: { schema: { type: integer, minimum: 1 } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    DocumentRefused:
+      description: Document refused by the parsing rules.
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/DocumentRefusedError" }
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message, correlationId]
+      properties:
+        code:
+          type: string
+          enum:
+            - DOCUMENT_TOO_LARGE
+            - UNSUPPORTED_MEDIA_TYPE
+            - RATE_LIMITED
+            - ENGINE_UNAVAILABLE
+            - ENGINE_TIMEOUT
+            - INTERNAL_ERROR
+            - NOT_FOUND
+            - METHOD_NOT_ALLOWED
+            - UNAUTHENTICATED
+        message: { type: string }
+        path: { type: string }
+        correlationId: { type: string }
+    DocumentRefusedError:
+      type: object
+      additionalProperties: false
+      required: [code, message, correlationId, reason]
+      properties:
+        code: { const: DOCUMENT_REFUSED }
+        message: { type: string }
+        path: { type: string, description: JSON Pointer of the first schema violation. }
+        correlationId: { type: string }
+        reason:
+          type: string
+          enum:
+            - INVALID_UTF8
+            - INVALID_JSON
+            - INVALID_UNICODE
+            - NOT_A_MODEL
+            - UNSUPPORTED_FORMAT_VERSION
+            - SCHEMA_VIOLATION
+    ModelInvalidError:
+      type: object
+      additionalProperties: false
+      required: [code, message, correlationId, issues, summary]
+      properties:
+        code: { const: MODEL_INVALID }
+        message: { type: string }
+        correlationId: { type: string }
+        issues:
+          type: array
+          items: { $ref: "#/components/schemas/Issue" }
+        summary: { $ref: "#/components/schemas/Summary" }
+    Issue:
+      type: object
+      additionalProperties: false
+      required: [code, severity, targetKind, targetId, tableId, message]
+      properties:
+        code: { type: string, pattern: "^SF-V[0-9]{3}$" }
+        severity: { type: string, enum: [error, warning] }
+        targetKind:
+          type: string
+          enum: [table, column, primaryKey, uniqueConstraint, index, foreignKey]
+        targetId: { type: string }
+        tableId: { type: [string, "null"] }
+        message: { type: string }
+    Summary:
+      type: object
+      additionalProperties: false
+      required: [errors, warnings]
+      properties:
+        errors: { type: integer, minimum: 0 }
+        warnings: { type: integer, minimum: 0 }
+    ValidationResult:
+      type: object
+      additionalProperties: false
+      required: [issues, summary]
+      properties:
+        issues:
+          type: array
+          items: { $ref: "#/components/schemas/Issue" }
+        summary: { $ref: "#/components/schemas/Summary" }
+    GenerationScript:
+      type: object
+      additionalProperties: false
+      required: [sql, warnings]
+      properties:
+        sql:
+          type: string
+          description: UTF-8 PostgreSQL 17 DDL, LF line endings, final newline. Deterministic.
+        warnings:
+          type: array
+          items: { $ref: "#/components/schemas/Issue" }
