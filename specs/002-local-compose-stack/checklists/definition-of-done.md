@@ -41,10 +41,10 @@ and [PR #4](https://github.com/omdhamane/SchemaForge/pull/4/checks), and the loc
 
 ## Tracked items
 
-- [ ] **CI on the latest commits**: confirm on PR #2 that all jobs pass for `88f0316`, in
+- [x] **CI on the latest commits**: confirm on PR #2 that all jobs pass for `88f0316`, in
       particular `Dependency scans` (fixed in `d872a5a`, previously failing since feature 001) and
       the `container` job with the new `verify-stack.mjs` step.
-- [ ] **Required status check**: the project owner adds `Container (lint, build, scan,
+- [x] **Required status check**: the project owner adds `Container (lint, build, scan,
       reproducibility, e2e against Compose)` as a required check for `main` (README CI section).
 - [x] **ADR-0006 accepted** by the project owner on 2026-11-08 (T047).
 
