@@ -4,7 +4,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFallbackFileService } from "@/app/fileService/fallback";
-import { createFileService, FILE_EXTENSION, type FileService } from "@/app/fileService/fileService";
+import {
+  createFileService,
+  FILE_EXTENSION,
+  FILE_TYPES,
+  isValidPickerExtension,
+  type FileService,
+} from "@/app/fileService/fileService";
 import { createFsAccessFileService } from "@/app/fileService/fsAccess";
 import { createFileActions, registerFileCommands } from "@/app/registerFileCommands";
 import { createUnsavedGuard } from "@/app/unsavedGuard";
@@ -99,7 +105,8 @@ describe("File System Access service", () => {
       types: Array<{ accept: Record<string, string[]> }>;
     };
     expect(options.suggestedName).toBe("untitled.schemaforge.json");
-    expect(Object.values(options.types[0]!.accept).flat()).toContain(FILE_EXTENSION);
+    expect(options.suggestedName.endsWith(FILE_EXTENSION)).toBe(true);
+    expect(options.types).toBe(FILE_TYPES);
   });
 
   it("opens a file, reports its size before reading, and remembers its handle for Save", async () => {
@@ -368,6 +375,40 @@ describe("unsaved-change guard (T076)", () => {
   });
 });
 
+describe("picker file types (bug picker-extension-too-long)", () => {
+  // Chrome rejects the whole picker call when an accept extension breaks its rule: a leading
+  // dot, at most 16 characters, only [A-Za-z0-9+.]. ".schemaforge.json" is 17 characters.
+  it("has only accept extensions Chrome allows", () => {
+    const extensions = FILE_TYPES.flatMap((type) => Object.values(type.accept).flat());
+    expect(extensions.length).toBeGreaterThan(0);
+    for (const extension of extensions) {
+      expect(isValidPickerExtension(extension), extension).toBe(true);
+    }
+  });
+
+  it("still lets SchemaForge files be picked (they end in .json)", () => {
+    const extensions = FILE_TYPES.flatMap((type) => Object.values(type.accept).flat());
+    expect(extensions).toContain(".json");
+  });
+
+  it.each([
+    [".json", true],
+    [".a", true],
+    [".tar.gz", true],
+    [".c++", true],
+    [".abcdefghijklmno", true], // 16 characters
+    [".abcdefghijklmnop", false], // 17 characters
+    [".schemaforge.json", false],
+    ["json", false],
+    [".", false],
+    [".js on", false],
+    [".json!", false],
+    [".jsön", false],
+  ])("isValidPickerExtension(%j) is %s", (extension, valid) => {
+    expect(isValidPickerExtension(extension)).toBe(valid);
+  });
+});
+
 describe("file commands (T077)", () => {
   it("register model.new/open/save/saveAs with their shortcuts and run the actions", async () => {
     const registry = createCommandRegistry();
@@ -403,5 +444,58 @@ describe("file commands (T077)", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(error).toHaveBeenCalled();
     error.mockRestore();
+  });
+
+  // Bug picker-extension-too-long: a failing picker was only visible in the console.
+  it.each([
+    ["model.new", "Couldn't create a new model"],
+    ["model.open", "Couldn't open a file"],
+    ["model.save", "Couldn't save"],
+    ["model.saveAs", "Couldn't save"],
+  ] as const)("shows an unexpected %s failure in the message dialog", async (id, title) => {
+    const registry = createCommandRegistry();
+    const ui = createUiStore();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const boom = async () =>
+      Promise.reject(new TypeError("Extension '.schemaforge.json' cannot be longer than 16"));
+    registerFileCommands(registry, { newModel: boom, open: boom, save: boom }, ui);
+    registry.run(id);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(ui.getState().alert).toEqual({
+      title,
+      message: "Extension '.schemaforge.json' cannot be longer than 16",
+    });
+    expect(error).toHaveBeenCalled(); // still logged for diagnostics
+    error.mockRestore();
+  });
+
+  it("does not show a dialog when the user cancels a picker (AbortError)", async () => {
+    const registry = createCommandRegistry();
+    const ui = createUiStore();
+    const abort = async () =>
+      Promise.reject(new DOMException("The user aborted a request.", "AbortError"));
+    registerFileCommands(registry, { newModel: abort, open: abort, save: abort }, ui);
+    for (const id of ["model.new", "model.open", "model.save", "model.saveAs"] as const)
+      registry.run(id);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(ui.getState().alert).toBeNull();
+  });
+
+  it("shows a generic message when the failure has none", async () => {
+    const registry = createCommandRegistry();
+    const ui = createUiStore();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    registerFileCommands(
+      registry,
+      { newModel: async () => {}, open: async () => Promise.reject("nope"), save: async () => {} },
+      ui,
+    );
+    registry.run("model.open");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(ui.getState().alert).toEqual({
+      title: "Couldn't open a file",
+      message: "Something went wrong. Try again.",
+    });
+    vi.restoreAllMocks();
   });
 });

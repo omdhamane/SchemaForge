@@ -5,7 +5,7 @@
  * load() the canvas applies the loaded viewport (store `loadId`, see SchemaCanvas).
  */
 import type { CommandRegistry } from "./commands";
-import { DEFAULT_FILE_NAME, type FileService } from "./fileService/fileService";
+import { DEFAULT_FILE_NAME, isAbort, type FileService } from "./fileService/fileService";
 import type { EditorStore } from "./store";
 import type { UiStore } from "./ui";
 import { emptyModel } from "@/domain/model";
@@ -68,9 +68,26 @@ export function createFileActions({
   };
 }
 
-export function registerFileCommands(registry: CommandRegistry, actions: FileActions): () => void {
-  const report = (promise: Promise<void>) => {
-    promise.catch((error: unknown) => console.error(error));
+/**
+ * Registers the file commands. An unexpected failure is logged and, when `ui` is given, shown in
+ * the message dialog (bug picker-extension-too-long: a picker that refused to open used to fail
+ * silently). A cancelled picker (AbortError) is not an error.
+ */
+export function registerFileCommands(
+  registry: CommandRegistry,
+  actions: FileActions,
+  ui?: UiStore,
+): () => void {
+  const report = (promise: Promise<void>, title: string) => {
+    promise.catch((error: unknown) => {
+      if (isAbort(error)) return;
+      console.error(error);
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "Something went wrong. Try again.";
+      ui?.getState().openAlert({ title, message });
+    });
   };
   const offs = [
     registry.register({
@@ -78,28 +95,28 @@ export function registerFileCommands(registry: CommandRegistry, actions: FileAct
       title: "New model",
       shortcuts: ["Mod+Alt+N"],
       scope: "global",
-      run: () => report(actions.newModel()),
+      run: () => report(actions.newModel(), "Couldn't create a new model"),
     }),
     registry.register({
       id: "model.open",
       title: "Open…",
       shortcuts: ["Mod+O"],
       scope: "global",
-      run: () => report(actions.open()),
+      run: () => report(actions.open(), "Couldn't open a file"),
     }),
     registry.register({
       id: "model.save",
       title: "Save",
       shortcuts: ["Mod+S"],
       scope: "global",
-      run: () => report(actions.save(false)),
+      run: () => report(actions.save(false), "Couldn't save"),
     }),
     registry.register({
       id: "model.saveAs",
       title: "Save as…",
       shortcuts: ["Mod+Shift+S"],
       scope: "global",
-      run: () => report(actions.save(true)),
+      run: () => report(actions.save(true), "Couldn't save"),
     }),
   ];
   return () => offs.forEach((off) => off());

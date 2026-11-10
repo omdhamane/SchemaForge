@@ -10,9 +10,16 @@ import { createFsAccessFileService } from "./fsAccess";
 export const FILE_EXTENSION = ".schemaforge.json";
 export const DEFAULT_FILE_NAME = `untitled${FILE_EXTENSION}`;
 
-/** Picker file types and input `accept` value. */
+export { isValidPickerExtension } from "./pickerExtension";
+
+/**
+ * Picker file types and input `accept` value. The picker lists ".json" only: Chrome rejects accept
+ * extensions longer than 16 characters, and ".schemaforge.json" has 17 (bug
+ * picker-extension-too-long; rule in pickerExtension.ts). SchemaForge files end in ".json", so
+ * they stay selectable, and the suggested name keeps the full ".schemaforge.json".
+ */
 export const FILE_TYPES = [
-  { description: "SchemaForge model", accept: { "application/json": [FILE_EXTENSION, ".json"] } },
+  { description: "SchemaForge model", accept: { "application/json": [".json"] } },
 ];
 export const ACCEPT = `${FILE_EXTENSION},.json,application/json`;
 
@@ -52,7 +59,14 @@ export function createFileService(win: Window = window): FileService {
     : createFallbackFileService(win.document);
 }
 
-/** True for the error a picker throws when the user cancels it. */
+/**
+ * True for the error a picker throws when the user cancels it. Checked by name, not `instanceof
+ * Error`: a DOMException isn't an Error in every environment (jsdom, for one).
+ */
 export function isAbort(error: unknown): boolean {
-  return error instanceof Error && error.name === "AbortError";
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { name?: unknown }).name === "AbortError"
+  );
 }
