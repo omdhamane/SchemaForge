@@ -37,7 +37,7 @@ export function registerAppCommands({
     registerModelCommands(registry, editor, ui),
     registerCanvasKeyboardCommands(registry, editor),
     registerViewCommands(registry, editor, ui),
-    registerFileCommands(registry, fileActions),
+    registerFileCommands(registry, fileActions, ui),
     registerHelpCommands(registry, ui, settings),
     ...(sqlExport ? [registerSqlCommands(registry, sqlExport)] : []),
   ];
