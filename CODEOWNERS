@@ -7,6 +7,10 @@
 /packages/design-tokens/  @omdhamane
 /services/api-gateway/    @omdhamane
 /services/schema-engine/  @omdhamane
+/services/identity-service/ @omdhamane
+/services/project-service/  @omdhamane
+/services/dotnet/         @omdhamane
+/infra/postgres/          @omdhamane
 /docs/adr/                @omdhamane
 /.specify/memory/         @omdhamane
 /infra/                  @omdhamane

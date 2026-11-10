@@ -135,8 +135,10 @@ service READMEs and the quickstart document this.
 
 - **Verifiers**:
   - Gateway: `jose`.
-  - project-service: `Microsoft.AspNetCore.Authentication.JwtBearer`, with an
-    `IssuerSigningKeyResolver` that reads the JWKS file.
+  - project-service: `Microsoft.IdentityModel.JsonWebTokens` with an `IssuerSigningKeyResolver`
+    that reads the JWKS file, in its own middleware. **As built**: the JwtBearer authentication
+    handler was not needed (no authorization policies), so its package was dropped; the
+    validation library and rules are the same.
   - Both accept only `ES256` and re-read the file when they meet an unknown `kid`, at most once
     every 5 s.
   - **Missing or unreadable file** (analysis M3): a verifier starts and stays live, but every
@@ -246,6 +248,12 @@ service READMEs and the quickstart document this.
   UI conventions) for one function.
 - **HIBP range API**: network access from an internal-only service.
 
+**As built (Phase 3)**: no Unicode normalization. The services run with invariant
+globalization, and the chiseled runtime image has no ICU, so `string.Normalize` can't produce NFC.
+Passwords are counted in code points and hashed exactly as typed; the common-password check
+lowercases only. Switching to the larger `-extra` runtime image just for NFC was not worth the
+extra attack surface. The NFC test cases were removed rather than left failing.
+
 ## R7 — Sign-in and sign-up throttling
 
 **Decision**: identity-service enforces FR-004 itself, in its database, so the limits survive
@@ -344,8 +352,10 @@ for several tabs.
 - identity-service and project-service each write a fresh 256-bit token at every start to their
   own volume (`identity-service-credential`, `project-service-credential`). The gateway mounts
   each volume read-only.
-- The gateway sends the token as `X-SF-Service-Token`, the header the engine already uses, and
-  re-reads the file after a 401 `SERVICE_UNAUTHORIZED`.
+- The gateway sends the token as `X-SF-Service-Token` and re-reads the file after a 401
+  `SERVICE_UNAUTHORIZED`. **As built**: the engine keeps its `Authorization: Bearer` credential
+  from ADR-0007 (the plan wrongly said the engine already used `X-SF-Service-Token`); the new
+  services need `Authorization` for the user's token, so their credential has its own header.
 - Each service compares the token in constant time on every request except `/health/*`. A
   missing or wrong token gets 401 before any other work.
 - project-service additionally requires a valid user token (R4) on every endpoint. identity-service

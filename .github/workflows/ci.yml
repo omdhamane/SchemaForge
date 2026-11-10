@@ -149,6 +149,43 @@ jobs:
           path: services/schema-engine/coverage.xml
           if-no-files-found: ignore
 
+  dotnet:
+    # Feature 004 (T006; Constitution V.2, VI.2). Format, build with analyzers as errors, tests
+    # (integration tests use Testcontainers on the runner's Docker), and an 80 % line-coverage floor
+    # on the Domain and Application layers.
+    name: .NET services (${{ matrix.service.dir }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - { dir: identity-service, name: IdentityService }
+          - { dir: project-service, name: ProjectService }
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service.dir }}
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: services/${{ matrix.service.dir }}/global.json
+      - name: Restore (locked)
+        run: dotnet restore ${{ matrix.service.name }}.slnx --locked-mode
+      - name: Format check
+        run: dotnet format ${{ matrix.service.name }}.slnx --verify-no-changes --no-restore
+      - name: Build and test (analyzers as errors)
+        run: dotnet test --solution ${{ matrix.service.name }}.slnx -c Release
+      - name: Coverage floor (Domain + Application, 80 % lines)
+        run: >-
+          dotnet test --project tests/${{ matrix.service.name }}.UnitTests -c Release
+          --coverlet --coverlet-output-format cobertura
+          --coverlet-include "[${{ matrix.service.name }}.Domain]*"
+          --coverlet-include "[${{ matrix.service.name }}.Application]*"
+          --coverlet-threshold 80 --coverlet-threshold-type line
+
   sql-golden:
     # FR-060, SC-006, SC-009; ADR-0009. Applies every golden SQL script to a disposable
     # PostgreSQL 17 (pinned image, no volume, no published port) and checks that PostgreSQL
@@ -327,3 +364,6 @@ jobs:
           scan-args: |-
             --lockfile=pnpm-lock.yaml
             --lockfile=services/schema-engine/uv.lock
+            --recursive
+            services/identity-service
+            services/project-service

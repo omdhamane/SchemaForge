@@ -1,6 +1,6 @@
 /**
  * Navy application header (T031, T077, FR-001): product name, Open/Save, Generate SQL (feature
- * 003), the File menu (New,
+ * 003), the account menu (feature 004, FR-006), the File menu (New,
  * Open, Save, Save as) with shortcuts, the current file name and unsaved state, validation status,
  * and help. Buttons run registered commands and are disabled until a command is registered.
  */
@@ -8,6 +8,8 @@ import { ChevronDown, CircleHelp, FileCode, FolderOpen, Save } from "lucide-reac
 import type { ReactNode } from "react";
 import { useStore } from "zustand";
 import { commandRegistry, type CommandId } from "@/app/commands";
+import { appNavigation } from "@/app/navigation";
+import { appSession } from "@/app/session/sessionStore";
 import { ariaKeyShortcuts, detectPlatform, formatShortcut } from "@/app/shortcuts";
 import { selectIsDirty, useEditor } from "@/app/store";
 import { uiStore } from "@/app/ui";
@@ -19,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ValidationStatus } from "@/components/validation/ValidationStatus";
+import { UserMenu } from "./UserMenu";
 
 const FILE_MENU: Array<{ command: CommandId; label: string }> = [
   { command: "model.new", label: "New model" },
@@ -157,6 +160,10 @@ export function Header() {
           label="Keyboard shortcuts"
           iconOnly
           icon={<CircleHelp aria-hidden="true" className="size-4" />}
+        />
+        <UserMenu
+          session={appSession}
+          navigate={(path) => appNavigation.getState().navigate(path)}
         />
       </div>
     </header>

@@ -1,7 +1,7 @@
 # Contract: HTTP behaviour of the identity and projects APIs
 
-The machine-readable contracts are the OpenAPI 3.1 drafts in [openapi/](openapi/). In the
-Foundation phase they move to `packages/contracts/openapi/`. Their relative `$ref` to
+The machine-readable contracts are the OpenAPI 3.1 documents
+`packages/contracts/openapi/identity.v1.yaml` and `projects.v1.yaml` (moved there from this folder in T010). Their relative `$ref` to
 `../canonical-schema/v1/canonical-schema.v1.json` resolves from there. This file states the
 behaviour that a schema cannot express. Each rule is a contract test (V.4).
 

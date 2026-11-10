@@ -15,8 +15,14 @@ keyboard (SC-007). e2e journeys run axe on each view and state listed here.
 | `/editor` | editor, local files | editor, local files (header shows "Back to projects") | "SchemaForge" |
 | anything else | "Page not found" with a link to `/` | same | "Page not found — SchemaForge" |
 
-While the session is `unknown` (the first refresh is in flight), a neutral loading view is shown
-for at most 3 s. After that the app continues as signed out.
+While the session is `unknown` (the first refresh is in flight), `/` and `/editor` show the
+editor at once, so MVP 1 keeps working from the first key press; if the check then finds a
+session, `/` switches to the projects page. Other routes show a neutral loading view for at most
+3 s, after which the app continues as signed out. **As built** (verify run of 2026-11-10: a
+loading view on `/` swallowed an early Ctrl+K in the MVP 1 keyboard test).
+
+The web container serves the index page only for the app's routes (`/`, `/editor`, `/sign-in`,
+`/sign-up`, `/projects/*`); any other unknown path stays a server 404 (feature 002).
 
 ## 2. Header (all signed-in views)
 

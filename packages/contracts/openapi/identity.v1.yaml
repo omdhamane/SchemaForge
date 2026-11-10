@@ -259,5 +259,5 @@ components:
             - NOT_FOUND
             - INTERNAL_ERROR
         message: { type: string }
-        path: { type: string, description: Request field the error refers to, e.g. /password }
+        path: { type: string, description: "Request field the error refers to, e.g. /password" }
         correlationId: { type: string }

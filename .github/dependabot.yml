@@ -6,3 +6,11 @@ updates:
     directory: /apps/web
     schedule:
       interval: weekly
+  # NuGet packages of the .NET services (feature 004, T006); versions live in
+  # services/dotnet/Directory.Packages.props, imported by each service.
+  - package-ecosystem: nuget
+    directories:
+      - /services/identity-service
+      - /services/project-service
+    schedule:
+      interval: weekly

@@ -157,7 +157,7 @@ sent by the editor as the create body. It goes through the same document checks.
 
 | Artifact | Location |
 |---|---|
-| Identity API | `packages/contracts/openapi/identity.v1.yaml` (draft: [contracts/openapi/identity.v1.yaml](contracts/openapi/identity.v1.yaml)) |
-| Projects API | `packages/contracts/openapi/projects.v1.yaml` (draft: [contracts/openapi/projects.v1.yaml](contracts/openapi/projects.v1.yaml)) |
+| Identity API | `packages/contracts/openapi/identity.v1.yaml` (moved from the spec drafts in T010) |
+| Projects API | `packages/contracts/openapi/projects.v1.yaml` (moved from the spec drafts in T010) |
 | Model document | `packages/contracts/canonical-schema/v1/canonical-schema.v1.json` (unchanged) |
 | Document fixtures | `packages/contracts/fixtures/canonical-schema/v1/` + `document-reasons.json` (unchanged, read by the project-service parity tests) |

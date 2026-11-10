@@ -28,6 +28,14 @@ All optional; the local stack (`compose.yaml`) sets them. Nothing is secret.
 | `SF_IDENTITY_FILE` | `/run/sf-identity/token` | Service credential written by the engine at its start (read-only here; re-read after a 401) |
 | `SF_RATE_LIMIT_PER_MINUTE` | `60` | API requests per minute per client address; health checks aren't limited |
 | `SF_ENGINE_TIMEOUT_MS` | `5000` | Give up on one engine call after this long (504 `ENGINE_TIMEOUT`) |
+| `SF_IDENTITY_URL` | unset: identity routes answer 503 | Base URL of identity-service (stack: `http://identity-service:8080`; feature 004) |
+| `SF_PROJECT_URL` | unset: project routes answer 503 | Base URL of project-service (stack: `http://project-service:8080`) |
+| `SF_IDENTITY_TOKEN_FILE` | `/run/sf-identity-service/token` | identity-service's per-start credential, sent as `X-SF-Service-Token` (ADR-0011) |
+| `SF_PROJECT_TOKEN_FILE` | `/run/sf-project-service/token` | project-service's per-start credential |
+| `SF_JWKS_FILE` | `/run/sf-keys/jwks.json` | identity-service's public signing key, for checking access tokens; missing file: every token is refused |
+| `SF_AUTH_RATE_LIMIT_PER_MINUTE` | `30` | `/api/v1/auth/*` requests per minute per client address |
+| `SF_PROJECT_RATE_LIMIT_PER_MINUTE` | `600` | `/api/v1/projects/*` requests per minute per client address |
+| `SF_UPSTREAM_TIMEOUT_MS` | `5000` | Give up on one identity or project call after this long (504 `UPSTREAM_TIMEOUT`) |
 | `SF_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 | `PORT` | `8081` | Listening port inside the container |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset: no export | OpenTelemetry collector, OTLP/HTTP (stack: `http://otel-collector:4318`) |
@@ -41,8 +49,15 @@ client for the rate limit.
 | Path | Purpose |
 | --- | --- |
 | `POST /api/v1/validate`, `POST /api/v1/generate-sql` | Forwarded unchanged to the engine (contract: `packages/contracts/openapi/schema-engine.v1.yaml`); 413, 415, 429, 503 and 504 are the gateway's own answers |
+| `POST /api/v1/auth/sign-up`, `sign-in`, `refresh`, `sign-out` | Forwarded to identity-service with the session cookie and the client address (feature 004; `identity.v1.yaml`) |
+| `GET /api/v1/auth/me`, `GET/POST/PATCH /api/v1/projects`, `/api/v1/projects/*` | Access token checked first (401 `NOT_SIGNED_IN` / `TOKEN_EXPIRED`), then forwarded with it unchanged; identity-service and project-service check it again |
 | `GET /health/live` | The process is up |
 | `GET /health/ready` | The credential is readable and the engine reports ready within 1 s |
+
+Feature 004 rules (`specs/004-identity-projects/contracts/api.md` §1 – §2): a request whose
+`Origin` names another site gets 403 `ORIGIN_REFUSED`; `X-SF-Service-Token` and
+`X-SF-Client-Address` sent by a client are dropped; `Set-Cookie` is passed back from
+identity-service only; identity bodies are limited to 64 KB (413 `REQUEST_TOO_LARGE`).
 
 ## Logs and telemetry
 

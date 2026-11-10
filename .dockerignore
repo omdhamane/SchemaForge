@@ -25,3 +25,8 @@ docs/
 .vscode/
 .idea/
 *.log
+
+# .NET build output
+**/bin
+**/obj
+**/TestResults

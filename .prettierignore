@@ -16,3 +16,8 @@ specs/
 # Golden fixtures are byte-exact canonical serializations (contracts/serialization.md).
 packages/contracts/fixtures/
 **/.venv/
+# .NET services (feature 004): generated lock files and tool manifests, and build output.
+**/packages.lock.json
+services/*/dotnet-tools.json
+**/bin/
+**/obj/

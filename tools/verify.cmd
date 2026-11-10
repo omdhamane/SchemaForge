@@ -18,13 +18,35 @@ call :step engine-lint  uv run --directory services/schema-engine ruff check .
 call :step engine-format uv run --directory services/schema-engine ruff format --check .
 call :step engine-types uv run --directory services/schema-engine mypy src tests
 call :step engine-tests uv run --directory services/schema-engine pytest -q
+rem .NET services (feature 004, T007). Each runs in its own directory so its global.json applies.
+rem dotnet-test builds with analyzers as errors and runs every test project; integration tests use
+rem Testcontainers and need Docker. The coverage step gates Domain + Application at 80 % (V.2).
+call :step identity-format   tools\dotnet-svc.cmd identity-service "format IdentityService.slnx --verify-no-changes"
+call :step identity-test     tools\dotnet-svc.cmd identity-service "test --solution IdentityService.slnx -c Release"
+call :step identity-coverage tools\dotnet-svc.cmd identity-service "test --project tests/IdentityService.UnitTests -c Release --coverlet --coverlet-include [IdentityService.Domain]* --coverlet-include [IdentityService.Application]* --coverlet-threshold 80 --coverlet-threshold-type line"
+call :step project-format    tools\dotnet-svc.cmd project-service "format ProjectService.slnx --verify-no-changes"
+call :step project-test      tools\dotnet-svc.cmd project-service "test --solution ProjectService.slnx -c Release"
+call :step project-coverage  tools\dotnet-svc.cmd project-service "test --project tests/ProjectService.UnitTests -c Release --coverlet --coverlet-include [ProjectService.Domain]* --coverlet-include [ProjectService.Application]* --coverlet-threshold 80 --coverlet-threshold-type line"
 
 if /i "%~1"=="full" (
   call :step build          pnpm build
   call :step e2e            pnpm --filter web e2e
+  rem Automated runs come from one address, so they raise the per-client sign-in and sign-up
+  rem limits (research R7). Process environment only: a user's .env is never written, and shell
+  rem variables take precedence over it for these keys.
+  set SF_SIGN_UP_LIMIT_PER_HOUR=1000
+  set SF_SIGN_IN_CLIENT_FAILURE_LIMIT=1000
+  set SF_AUTH_RATE_LIMIT_PER_MINUTE=1000
   call :step compose-up     docker compose up --build -d --wait
   call :step verify-stack   node infra/compose/verify-stack.mjs
+  call :step verify-isolation node infra/compose/verify-isolation.mjs
   call :step e2e-container  pnpm --filter web e2e:container
+  rem Restart identity-service without the test limits and check the defaults are active (T007).
+  set SF_SIGN_UP_LIMIT_PER_HOUR=
+  set SF_SIGN_IN_CLIENT_FAILURE_LIMIT=
+  set SF_AUTH_RATE_LIMIT_PER_MINUTE=
+  call :step compose-defaults docker compose up -d --wait identity-service api-gateway
+  call :step verify-limits  node infra/compose/verify-stack.mjs --limits
   call :step compose-down   docker compose down
 )
 

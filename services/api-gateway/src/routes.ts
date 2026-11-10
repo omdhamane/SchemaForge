@@ -1,0 +1,164 @@
+/**
+ * The feature 004 route table (research R8, contracts/api.md §1 – §2). Routing, limits, the
+ * Origin check and the access-token check only: throttling, ownership and every business rule
+ * live in the services (Constitution II.4).
+ *
+ * | Path                                         | Upstream         | Access token | Cookie |
+ * | POST /api/v1/auth/{sign-up,sign-in,refresh,sign-out} | identity-service | no    | passed |
+ * | GET  /api/v1/auth/me                         | identity-service | required     | passed |
+ * | GET, POST, PATCH /api/v1/projects, /api/v1/projects/* | project-service | required | dropped |
+ *
+ * Anything else under /api is answered 404 by the server's not-found handler.
+ */
+import rateLimit from "@fastify/rate-limit";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { sendError } from "./errors.js";
+import { originAllowed } from "./origin.js";
+import type { Telemetry } from "./telemetry.js";
+import { CLIENT_ADDRESS_HEADER, type Upstream, type UpstreamResult } from "./upstreamProxy.js";
+import type { UserAuth } from "./userAuth.js";
+
+/** Identity bodies are small JSON objects (contracts/api.md §1). */
+export const AUTH_BODY_LIMIT = 64 * 1024;
+
+declare module "fastify" {
+  interface FastifyRequest {
+    /** Which upstream served the request, for the request log line. */
+    upstream?: string;
+  }
+}
+
+export interface Mvp2Routes {
+  identity: Upstream;
+  projects: Upstream;
+  userAuth: UserAuth;
+  authRateLimitPerMinute: number;
+  projectRateLimitPerMinute: number;
+  identityUrl: string | undefined;
+  projectUrl: string | undefined;
+  telemetry: Telemetry;
+}
+
+/** Request headers passed to an upstream; everything else is dropped. */
+function forwardedHeaders(
+  request: FastifyRequest,
+  extra: Record<string, string>,
+  { cookie, authorization }: { cookie: boolean; authorization: boolean },
+): Record<string, string> {
+  const headers: Record<string, string> = { "x-request-id": request.id, ...extra };
+  const type = request.headers["content-type"];
+  if (type) headers["content-type"] = type;
+  if (authorization && request.headers.authorization) {
+    headers.authorization = request.headers.authorization;
+  }
+  if (cookie && request.headers.cookie) headers.cookie = request.headers.cookie;
+  return headers;
+}
+
+function sendResult(request: FastifyRequest, reply: FastifyReply, result: UpstreamResult) {
+  if (result.kind === "timeout") return sendError(request, reply, 504, "UPSTREAM_TIMEOUT");
+  if (result.kind === "unavailable") return sendError(request, reply, 503, "SERVICE_UNAVAILABLE");
+  for (const [name, value] of Object.entries(result.headers)) reply.header(name, value);
+  return reply.code(result.status).send(result.body);
+}
+
+export async function registerMvp2Routes(app: FastifyInstance, options: Mvp2Routes): Promise<void> {
+  const proxy = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+    upstream: Upstream,
+    name: string,
+    baseUrl: string | undefined,
+    rules: { cookie: boolean; authorization: boolean; clientAddress: boolean },
+  ) => {
+    request.upstream = name;
+    const path = request.url.split("?")[0] ?? request.url;
+    const call = request.serverSpan?.startEngineCall(
+      path,
+      baseUrl ?? "http://unconfigured",
+      request.method,
+    );
+    const extra: Record<string, string> = { ...call?.headers };
+    if (rules.clientAddress) extra[CLIENT_ADDRESS_HEADER] = request.ip;
+    const body = Buffer.isBuffer(request.body) ? request.body : undefined;
+    const result = await upstream.forward({
+      method: request.method,
+      url: request.url,
+      ...(body ? { body } : {}),
+      headers: forwardedHeaders(request, extra, rules),
+    });
+    call?.end(result.kind === "response" ? result.status : result.kind);
+    return sendResult(request, reply, result);
+  };
+
+  /** Origin first, then (when required) the access token; nothing is forwarded on refusal. */
+  const guard = (requireToken: boolean) => async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!originAllowed(request)) return sendError(request, reply, 403, "ORIGIN_REFUSED");
+    if (requireToken) {
+      const check = await options.userAuth.check(request.headers.authorization);
+      if (!check.ok) return sendError(request, reply, 401, check.code);
+    }
+    return undefined;
+  };
+
+  const traced = (scope: FastifyInstance) => {
+    scope.addHook("onRequest", async (request) => {
+      request.serverSpan = options.telemetry.startServerSpan({
+        method: request.method,
+        path: request.url.split("?")[0] ?? request.url,
+        route: request.routeOptions.url ?? "unknown",
+        headers: request.headers,
+        correlationId: request.id,
+      });
+    });
+    scope.addHook("onResponse", async (request, reply) => {
+      request.serverSpan?.end(reply.statusCode);
+    });
+  };
+
+  // Identity: its own scope, so its rate limit is separate from projects and the engine.
+  await app.register(async (scope) => {
+    traced(scope);
+    await scope.register(rateLimit, {
+      max: options.authRateLimitPerMinute,
+      timeWindow: 60_000,
+      errorResponseBuilder: (_request, context) => ({ statusCode: 429, ttl: context.ttl }),
+    });
+    const identityRules = { cookie: true, authorization: false, clientAddress: true };
+    for (const name of ["sign-up", "sign-in", "refresh", "sign-out"]) {
+      scope.post(
+        `/api/v1/auth/${name}`,
+        { bodyLimit: AUTH_BODY_LIMIT, preHandler: guard(false) },
+        (request, reply) =>
+          proxy(request, reply, options.identity, "identity", options.identityUrl, identityRules),
+      );
+    }
+    scope.get("/api/v1/auth/me", { preHandler: guard(true) }, (request, reply) =>
+      proxy(request, reply, options.identity, "identity", options.identityUrl, {
+        cookie: true,
+        authorization: true,
+        clientAddress: true,
+      }),
+    );
+  });
+
+  // Projects: every method the contract uses, on the collection and below it.
+  await app.register(async (scope) => {
+    traced(scope);
+    await scope.register(rateLimit, {
+      max: options.projectRateLimitPerMinute,
+      timeWindow: 60_000,
+      errorResponseBuilder: (_request, context) => ({ statusCode: 429, ttl: context.ttl }),
+    });
+    const projectRules = { cookie: false, authorization: true, clientAddress: false };
+    for (const url of ["/api/v1/projects", "/api/v1/projects/*"]) {
+      scope.route({
+        method: ["GET", "POST", "PATCH"],
+        url,
+        preHandler: guard(true),
+        handler: (request, reply) =>
+          proxy(request, reply, options.projects, "projects", options.projectUrl, projectRules),
+      });
+    }
+  });
+}

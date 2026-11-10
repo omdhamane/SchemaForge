@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/IdentityService.Domain/IdentityService.Domain.csproj" />
+    <Project Path="src/IdentityService.Application/IdentityService.Application.csproj" />
+    <Project Path="src/IdentityService.Infrastructure/IdentityService.Infrastructure.csproj" />
+    <Project Path="src/IdentityService.Api/IdentityService.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IdentityService.UnitTests/IdentityService.UnitTests.csproj" />
+    <Project Path="tests/IdentityService.IntegrationTests/IdentityService.IntegrationTests.csproj" />
+    <Project Path="tests/IdentityService.ContractTests/IdentityService.ContractTests.csproj" />
+  </Folder>
+</Solution>

@@ -129,7 +129,7 @@ All Technical Context items are resolved; [research.md](research.md) records dec
 | II.2 | no shared database | ✅ | ✅ | two containers, separate networks; verify-stack reachability checks (compose-stack §3.3) |
 | II.3 | no source imports between services | ✅ | ✅ | no shared .NET library (R1); only `packages/contracts` files (schema, fixtures) are read |
 | II.4 | gateway without business logic | ✅ | ✅ | route table, token signature check, limits, headers (R8); throttling and ownership live in the services |
-| III.1 – III.2 | `/api/v1`, OpenAPI 3.1 | ✅ | ✅ | [identity.v1.yaml](contracts/openapi/identity.v1.yaml), [projects.v1.yaml](contracts/openapi/projects.v1.yaml) |
+| III.1 – III.2 | `/api/v1`, OpenAPI 3.1 | ✅ | ✅ | [identity.v1.yaml](../../packages/contracts/openapi/identity.v1.yaml), [projects.v1.yaml](../../packages/contracts/openapi/projects.v1.yaml) |
 | III.3 | canonical schema is the source of truth | ✅ | ✅ | project-service validates against the same `canonical-schema.v1.json`; the OpenAPI document `$ref`s it |
 | III.4 | generated clients; drift fails CI | ✅ | ✅ | editor clients via `contracts:generate`; `contracts:check` covers them |
 | III.5 | event fields | n/a | n/a | no events in this feature |
@@ -166,8 +166,7 @@ specs/004-identity-projects/
 ├── data-model.md           # Phase 1
 ├── quickstart.md           # Phase 1
 ├── contracts/
-│   ├── openapi/identity.v1.yaml   # draft; moves to packages/contracts/openapi/
-│   ├── openapi/projects.v1.yaml   # draft; moves to packages/contracts/openapi/
+│   ├── (openapi drafts moved to packages/contracts/openapi/ in T010)
 │   ├── api.md               # checks per layer, headers, status codes, logs
 │   ├── document-checks.md   # C# parity with the editor and engine parsers
 │   ├── compose-stack.md     # services, networks, volumes, stack and isolation checks
