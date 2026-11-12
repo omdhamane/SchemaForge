@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemaforge.local/contracts/asyncapi/sandbox/v1/run-result.json",
+  "title": "RunResult",
+  "description": "The database objects after a succeeded run (FR-021), ordered by schema, table and name.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tables"],
+  "properties": {
+    "tables": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "title": "ResultTable",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schema", "name", "columns", "constraints", "indexes"],
+        "properties": {
+          "schema": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "title": "ResultColumn",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "position", "type", "nullable"],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "position": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "type": {
+                  "type": "string"
+                },
+                "nullable": {
+                  "type": "boolean"
+                },
+                "default": {
+                  "type": ["string", "null"]
+                },
+                "identity": {
+                  "type": ["string", "null"],
+                  "enum": ["always", "byDefault", null]
+                }
+              }
+            }
+          },
+          "constraints": {
+            "type": "array",
+            "items": {
+              "title": "ResultConstraint",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "kind", "columns", "definition"],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": ["primaryKey", "unique", "foreignKey", "check"]
+                },
+                "columns": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "definition": {
+                  "type": "string"
+                },
+                "references": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "title": "ResultReference",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["table", "columns", "onDelete", "onUpdate"],
+                      "properties": {
+                        "table": {
+                          "type": "string"
+                        },
+                        "columns": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "onDelete": {
+                          "type": "string",
+                          "enum": ["noAction", "restrict", "cascade", "setNull", "setDefault"]
+                        },
+                        "onUpdate": {
+                          "type": "string",
+                          "enum": ["noAction", "restrict", "cascade", "setNull", "setDefault"]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "indexes": {
+            "type": "array",
+            "items": {
+              "title": "ResultIndex",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "columns", "unique", "method"],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "columns": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "unique": {
+                  "type": "boolean"
+                },
+                "method": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemaforge.local/contracts/asyncapi/sandbox/v1/log-entry.json",
+  "title": "LogEntry",
+  "description": "One sanitized log entry of a run (contracts/execution.md §5).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["at", "kind", "message"],
+  "properties": {
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["timeline", "notice", "error"]
+    },
+    "message": {
+      "type": "string",
+      "maxLength": 4096
+    },
+    "detail": {
+      "type": ["string", "null"],
+      "maxLength": 4096
+    },
+    "hint": {
+      "type": ["string", "null"],
+      "maxLength": 4096
+    },
+    "sqlState": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9A-Z]{5}$"
+    },
+    "line": {
+      "type": ["integer", "null"],
+      "minimum": 1
+    },
+    "column": {
+      "type": ["integer", "null"],
+      "minimum": 1
+    }
+  }
+}

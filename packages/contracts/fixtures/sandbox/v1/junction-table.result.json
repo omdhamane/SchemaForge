@@ -1,0 +1,151 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "order_product",
+      "columns": [
+        {
+          "name": "order_id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "product_id",
+          "position": 2,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "order_product_order_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "order_id"
+          ],
+          "definition": "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE",
+          "references": {
+            "table": "orders",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "cascade",
+            "onUpdate": "noAction"
+          }
+        },
+        {
+          "name": "order_product_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "order_id",
+            "product_id"
+          ],
+          "definition": "PRIMARY KEY (order_id, product_id)",
+          "references": null
+        },
+        {
+          "name": "order_product_product_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "product_id"
+          ],
+          "definition": "FOREIGN KEY (product_id) REFERENCES product(id) ON DELETE CASCADE",
+          "references": {
+            "table": "product",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "cascade",
+            "onUpdate": "noAction"
+          }
+        }
+      ],
+      "indexes": [
+        {
+          "name": "order_product_pkey",
+          "columns": [
+            "order_id",
+            "product_id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "orders",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "orders_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "orders_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "product",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "product_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "product_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,476 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "c1",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "c1_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "c1_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "c2",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "c1_id",
+          "position": 2,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "c2_c1_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "c1_id"
+          ],
+          "definition": "FOREIGN KEY (c1_id) REFERENCES c1(id) ON DELETE RESTRICT",
+          "references": {
+            "table": "c1",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "restrict",
+            "onUpdate": "noAction"
+          }
+        },
+        {
+          "name": "c2_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "c2_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "c3",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "x_id",
+          "position": 2,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "c3_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        },
+        {
+          "name": "c3_x_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "x_id"
+          ],
+          "definition": "FOREIGN KEY (x_id) REFERENCES x(id)",
+          "references": {
+            "table": "x",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        }
+      ],
+      "indexes": [
+        {
+          "name": "c3_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "p",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "r_id",
+          "position": 2,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "p_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        },
+        {
+          "name": "p_r_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "r_id"
+          ],
+          "definition": "FOREIGN KEY (r_id) REFERENCES r(id)",
+          "references": {
+            "table": "r",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        }
+      ],
+      "indexes": [
+        {
+          "name": "p_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "q",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "p_id",
+          "position": 2,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "q_p_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "p_id"
+          ],
+          "definition": "FOREIGN KEY (p_id) REFERENCES p(id)",
+          "references": {
+            "table": "p",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        },
+        {
+          "name": "q_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "q_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "r",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "q_id",
+          "position": 2,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "r_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        },
+        {
+          "name": "r_q_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "q_id"
+          ],
+          "definition": "FOREIGN KEY (q_id) REFERENCES q(id)",
+          "references": {
+            "table": "q",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        }
+      ],
+      "indexes": [
+        {
+          "name": "r_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "x",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "y_id",
+          "position": 2,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "x_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        },
+        {
+          "name": "x_y_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "y_id"
+          ],
+          "definition": "FOREIGN KEY (y_id) REFERENCES y(id)",
+          "references": {
+            "table": "y",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        }
+      ],
+      "indexes": [
+        {
+          "name": "x_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "y",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "x1_id",
+          "position": 2,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "x2_id",
+          "position": 3,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "y_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        },
+        {
+          "name": "y_x1_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "x1_id"
+          ],
+          "definition": "FOREIGN KEY (x1_id) REFERENCES x(id) ON DELETE SET NULL",
+          "references": {
+            "table": "x",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "setNull",
+            "onUpdate": "noAction"
+          }
+        },
+        {
+          "name": "y_x2_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "x2_id"
+          ],
+          "definition": "FOREIGN KEY (x2_id) REFERENCES x(id) ON UPDATE CASCADE ON DELETE CASCADE",
+          "references": {
+            "table": "x",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "cascade",
+            "onUpdate": "cascade"
+          }
+        }
+      ],
+      "indexes": [
+        {
+          "name": "y_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

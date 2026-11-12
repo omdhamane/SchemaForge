@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SchemaForge.Contracts.SandboxMessages</RootNamespace>
+  </PropertyGroup>
+</Project>

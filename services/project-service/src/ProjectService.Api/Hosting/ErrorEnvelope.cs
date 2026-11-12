@@ -20,6 +20,7 @@ public static class ErrorEnvelope
         ["VALIDATION_FAILED"] = "The request is not valid.",
         ["DOCUMENT_TOO_LARGE"] = "The file is larger than 10 MB.",
         ["SERVICE_UNAUTHORIZED"] = "Unauthorized.",
+        ["CALLER_NOT_ALLOWED"] = "This service may not use this operation.",
         ["NOT_FOUND"] = "Not found.",
         ["INTERNAL_ERROR"] = "Something went wrong. Try again later.",
     };

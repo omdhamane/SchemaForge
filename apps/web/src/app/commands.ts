@@ -12,6 +12,9 @@ export const COMMAND_IDS = [
   // Feature 004 (T077, T086, T088).
   "model.saveToFile",
   "project.history",
+  // Feature 005 (T049).
+  "sandbox.run",
+  "sandbox.history",
   "table.create",
   "table.rename",
   "table.delete",

@@ -7,6 +7,11 @@
  * | POST /api/v1/auth/{sign-up,sign-in,refresh,sign-out} | identity-service | no    | passed |
  * | GET  /api/v1/auth/me                         | identity-service | required     | passed |
  * | GET, POST, PATCH /api/v1/projects, /api/v1/projects/* | project-service | required | dropped |
+ * | POST, GET /api/v1/projects/:id/sandbox-runs[/:runId[/script, /cancel]] | sandbox-orchestrator | required | dropped |
+ *
+ * The sandbox routes (feature 005, research R15) are more specific than the projects wildcard, so
+ * the router picks them first. Run requests have their own per-client limit; reads and cancel
+ * share the projects limit, because the editor polls a run once a second.
  *
  * Anything else under /api is answered 404 by the server's not-found handler.
  */
@@ -20,6 +25,8 @@ import type { UserAuth } from "./userAuth.js";
 
 /** Identity bodies are small JSON objects (contracts/api.md §1). */
 export const AUTH_BODY_LIMIT = 64 * 1024;
+/** A sandbox run request is `{ "revision": n | null }` (feature 005, contracts/api.md §1). */
+export const SANDBOX_BODY_LIMIT = 1024;
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -36,6 +43,9 @@ export interface Mvp2Routes {
   projectRateLimitPerMinute: number;
   identityUrl: string | undefined;
   projectUrl: string | undefined;
+  sandbox: Upstream;
+  sandboxUrl: string | undefined;
+  sandboxRateLimitPerMinute: number;
   telemetry: Telemetry;
 }
 
@@ -160,5 +170,37 @@ export async function registerMvp2Routes(app: FastifyInstance, options: Mvp2Rout
           proxy(request, reply, options.projects, "projects", options.projectUrl, projectRules),
       });
     }
+  });
+
+  // Sandbox runs (feature 005): run requests with their own limit, reads and cancel with the
+  // projects limit. Same header rules as projects: the user's token, no cookie.
+  const sandboxRules = { cookie: false, authorization: true, clientAddress: false };
+  const RUNS = "/api/v1/projects/:projectId/sandbox-runs";
+  const toSandbox = (request: FastifyRequest, reply: FastifyReply) =>
+    proxy(request, reply, options.sandbox, "sandbox", options.sandboxUrl, sandboxRules);
+  await app.register(async (scope) => {
+    traced(scope);
+    await scope.register(rateLimit, {
+      max: options.sandboxRateLimitPerMinute,
+      timeWindow: 60_000,
+      errorResponseBuilder: (_request, context) => ({ statusCode: 429, ttl: context.ttl }),
+    });
+    scope.post(RUNS, { bodyLimit: SANDBOX_BODY_LIMIT, preHandler: guard(true) }, toSandbox);
+  });
+  await app.register(async (scope) => {
+    traced(scope);
+    await scope.register(rateLimit, {
+      max: options.projectRateLimitPerMinute,
+      timeWindow: 60_000,
+      errorResponseBuilder: (_request, context) => ({ statusCode: 429, ttl: context.ttl }),
+    });
+    scope.get(RUNS, { preHandler: guard(true) }, toSandbox);
+    scope.get(`${RUNS}/:runId`, { preHandler: guard(true) }, toSandbox);
+    scope.get(`${RUNS}/:runId/script`, { preHandler: guard(true) }, toSandbox);
+    scope.post(
+      `${RUNS}/:runId/cancel`,
+      { bodyLimit: SANDBOX_BODY_LIMIT, preHandler: guard(true) },
+      toSandbox,
+    );
   });
 }

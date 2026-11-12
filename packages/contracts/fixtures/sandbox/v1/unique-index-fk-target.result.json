@@ -1,0 +1,114 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "contact",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "customer_email",
+          "position": 2,
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "contact_customer_email_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "customer_email"
+          ],
+          "definition": "FOREIGN KEY (customer_email) REFERENCES customer(email)",
+          "references": {
+            "table": "customer",
+            "columns": [
+              "email"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        },
+        {
+          "name": "contact_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "contact_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "customer",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "email",
+          "position": 2,
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "customer_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "customer_email_idx",
+          "columns": [
+            "email"
+          ],
+          "unique": true,
+          "method": "btree"
+        },
+        {
+          "name": "customer_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

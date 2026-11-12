@@ -1,0 +1,118 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "order_line",
+      "columns": [
+        {
+          "name": "order_id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "line_no",
+          "position": 2,
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "order_line_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "order_id",
+            "line_no"
+          ],
+          "definition": "PRIMARY KEY (order_id, line_no)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "order_line_pkey",
+          "columns": [
+            "order_id",
+            "line_no"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "shipment",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "order_id",
+          "position": 2,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "line_no",
+          "position": 3,
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "shipment_order_id_line_no_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "order_id",
+            "line_no"
+          ],
+          "definition": "FOREIGN KEY (order_id, line_no) REFERENCES order_line(order_id, line_no)",
+          "references": {
+            "table": "order_line",
+            "columns": [
+              "order_id",
+              "line_no"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        },
+        {
+          "name": "shipment_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "shipment_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

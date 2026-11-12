@@ -21,7 +21,7 @@ from schema_engine.api.errors import ErrorCode, error_response
 from schema_engine.api.health import SERVICE
 from schema_engine.api.health import router as health_router
 from schema_engine.api.routes import router as api_router
-from schema_engine.identity import TokenVerifier, write_token
+from schema_engine.identity import TokenVerifier, parse_callers, write_tokens
 from schema_engine.logging import configure_logging
 from schema_engine.telemetry import exporter_from_environment, instrument
 
@@ -34,6 +34,9 @@ def _env_path(name: str, default: str) -> Path:
 class Settings:
     identity_file: Path = field(
         default_factory=lambda: _env_path("SF_IDENTITY_FILE", "/run/sf-identity/token")
+    )
+    callers: tuple[str, ...] = field(
+        default_factory=lambda: parse_callers(os.environ.get("SF_SERVICE_CALLERS"))
     )
     log_level: str = field(default_factory=lambda: os.environ.get("SF_LOG_LEVEL", "info"))
     configure_logging: bool = False
@@ -50,8 +53,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        # A new credential for every start; the previous start's token stops working.
-        app.state.verifier = TokenVerifier(write_token(settings.identity_file))
+        # New credentials for every start, one per caller; the previous start's tokens stop working.
+        app.state.verifier = TokenVerifier(write_tokens(settings.identity_file, settings.callers))
         yield
 
     app = FastAPI(

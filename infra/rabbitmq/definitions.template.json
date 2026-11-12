@@ -1,0 +1,129 @@
+{
+  "$comment": "SchemaForge sandbox topology (feature 005, research R6, ADR-0013). The sandbox-secrets job replaces each password_hash placeholder with a per-start password hash (rabbit_password_hashing_sha256) and writes the result as definitions.json. One exchange per direction: only the orchestrator can publish jobs, only the worker can publish results.",
+  "rabbit_version": "4.0.0",
+  "users": [
+    {
+      "name": "orchestrator",
+      "password_hash": "__HASH_orchestrator__",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    },
+    {
+      "name": "worker",
+      "password_hash": "__HASH_worker__",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": []
+    }
+  ],
+  "vhosts": [{ "name": "/" }],
+  "permissions": [
+    {
+      "user": "orchestrator",
+      "vhost": "/",
+      "configure": "^$",
+      "write": "^(sandbox\\.jobs|sandbox\\.control)$",
+      "read": "^(sandbox\\.events|sandbox\\.runs\\.expired)$"
+    },
+    {
+      "user": "worker",
+      "vhost": "/",
+      "configure": "^sandbox\\.control\\.worker-[a-z0-9-]+$",
+      "write": "^(sandbox\\.results|sandbox\\.control\\.worker-[a-z0-9-]+)$",
+      "read": "^(sandbox\\.runs|sandbox\\.control|sandbox\\.control\\.worker-[a-z0-9-]+)$"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "sandbox.jobs",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "sandbox.results",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "sandbox.control",
+      "vhost": "/",
+      "type": "fanout",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "sandbox.dlx",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": true,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "sandbox.runs",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-max-length": 50,
+        "x-overflow": "reject-publish",
+        "x-message-ttl": 300000,
+        "x-dead-letter-exchange": "sandbox.dlx",
+        "x-dead-letter-routing-key": "expired"
+      }
+    },
+    {
+      "name": "sandbox.runs.expired",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": { "x-queue-type": "quorum" }
+    },
+    {
+      "name": "sandbox.events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": { "x-queue-type": "quorum" }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "sandbox.jobs",
+      "vhost": "/",
+      "destination": "sandbox.runs",
+      "destination_type": "queue",
+      "routing_key": "run",
+      "arguments": {}
+    },
+    {
+      "source": "sandbox.results",
+      "vhost": "/",
+      "destination": "sandbox.events",
+      "destination_type": "queue",
+      "routing_key": "event",
+      "arguments": {}
+    },
+    {
+      "source": "sandbox.dlx",
+      "vhost": "/",
+      "destination": "sandbox.runs.expired",
+      "destination_type": "queue",
+      "routing_key": "expired",
+      "arguments": {}
+    }
+  ]
+}

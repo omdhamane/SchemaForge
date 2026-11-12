@@ -1,0 +1,38 @@
+/**
+ * "Run in sandbox" (feature 005, T049; contracts/editor-ui.md §1): enabled for a server project
+ * that isn't archived. A local model or a signed-out editor has no server project, so the command
+ * never runs there (FR-006).
+ */
+import type { CommandRegistry } from "@/app/commands";
+import type { DocumentSourceStore } from "@/app/projects/documentSource";
+import { canRunInSandbox } from "./sandboxController";
+
+/**
+ * `request` and `openHistory` are the sandbox controller's: the first asks about unsaved changes,
+ * then runs; the second opens the project's runs (FR-025), also for an archived project.
+ */
+export function registerSandboxCommands(
+  registry: CommandRegistry,
+  actions: { request(): void; openHistory(): void },
+  source: DocumentSourceStore,
+): () => void {
+  const offs = [
+    registry.register({
+      id: "sandbox.run",
+      title: "Run in sandbox",
+      shortcuts: [],
+      scope: "global",
+      isEnabled: () => canRunInSandbox(source),
+      run: () => actions.request(),
+    }),
+    registry.register({
+      id: "sandbox.history",
+      title: "Sandbox runs…",
+      shortcuts: [],
+      scope: "global",
+      isEnabled: () => source.getState().source.kind === "server",
+      run: () => actions.openHistory(),
+    }),
+  ];
+  return () => offs.forEach((off) => off());
+}

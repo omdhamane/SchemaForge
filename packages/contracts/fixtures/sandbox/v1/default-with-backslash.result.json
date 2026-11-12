@@ -1,0 +1,82 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "customer",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "customer_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "customer_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "note",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "body",
+          "position": 2,
+          "type": "text",
+          "nullable": true,
+          "default": "\u0027\\\u0027\u0027;DROP TABLE customer;--\u0027::text",
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "note_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "note_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

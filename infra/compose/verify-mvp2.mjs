@@ -21,7 +21,7 @@ export const MVP2_JOBS = {
   "project-migrate": { user: "10001:10001", networks: ["project-data"] },
 };
 
-function run(repoRoot, args, options = {}) {
+export function run(repoRoot, args, options = {}) {
   return spawnSync("docker", args, {
     cwd: repoRoot,
     encoding: "utf8",
@@ -51,7 +51,7 @@ function composeAtLeast(version, major, minor) {
 }
 
 /** Hardening and ports of one new container (check 1, 2). */
-function checkHardening(repoRoot, report, service, expected, info) {
+export function checkHardening(repoRoot, report, service, expected, info) {
   const label = (text) => `${service}: ${text}`;
   report(
     info.Config.User === expected.user,
@@ -113,7 +113,7 @@ function gatewayConnects(repoRoot, host, port) {
 }
 
 /** `stat` output for files on a volume, read by a throwaway container (as root, read-only mount). */
-function statOnVolume(repoRoot, volume, paths) {
+export function statOnVolume(repoRoot, volume, paths) {
   const result = run(repoRoot, [
     "run",
     "--rm",
@@ -141,7 +141,7 @@ function statOnVolume(repoRoot, volume, paths) {
   return lines;
 }
 
-function readOnVolume(repoRoot, volume, path) {
+export function readOnVolume(repoRoot, volume, path) {
   const result = run(repoRoot, [
     "run",
     "--rm",
@@ -348,12 +348,21 @@ export async function checkMvp2(repoRoot, report) {
         file ? `${file.mode} ${file.uid}:${file.gid}` : "missing",
       );
     }
-    const token = statOnVolume(repoRoot, `${prefix}-service-credential`, ["token"]).token;
-    report(
-      token?.mode === "400" && token.uid === "10001",
-      `${prefix}-service-credential token is 0400, owner 10001`,
-      token ? `${token.mode} ${token.uid}:${token.gid}` : "missing",
+    // One token per caller since feature 005 (ADR-0014).
+    const callers = prefix === "project" ? ["gateway", "orchestrator"] : ["gateway"];
+    const tokens = statOnVolume(
+      repoRoot,
+      `${prefix}-service-credential`,
+      callers.map((caller) => `${caller}/token`),
     );
+    for (const caller of callers) {
+      const token = tokens[`${caller}/token`];
+      report(
+        token?.mode === "400" && token.uid === "10001",
+        `${prefix}-service-credential ${caller}/token is 0400, owner 10001`,
+        token ? `${token.mode} ${token.uid}:${token.gid}` : "missing",
+      );
+    }
   }
   const jwks = statOnVolume(repoRoot, "identity-public-keys", ["jwks.json"])["jwks.json"];
   report(
@@ -378,14 +387,16 @@ export async function checkMvp2(repoRoot, report) {
       const value = readOnVolume(repoRoot, `${prefix}-db-credentials`, `${role}/password`);
       if (value) secrets.push(value);
     }
-    const token = readOnVolume(repoRoot, `${prefix}-service-credential`, "token");
-    if (token) secrets.push(token);
+    for (const caller of prefix === "project" ? ["gateway", "orchestrator"] : ["gateway"]) {
+      const token = readOnVolume(repoRoot, `${prefix}-service-credential`, `${caller}/token`);
+      if (token) secrets.push(token);
+    }
   }
   const leaked = secrets.filter(
     (secret) => spawnSync("git", ["grep", "-q", "-F", secret], { cwd: repoRoot }).status === 0,
   );
   report(
-    secrets.length === 8 && leaked.length === 0,
+    secrets.length === 9 && leaked.length === 0,
     "no generated password or service token appears in a tracked file",
     `${secrets.length} values checked, ${leaked.length} found`,
   );

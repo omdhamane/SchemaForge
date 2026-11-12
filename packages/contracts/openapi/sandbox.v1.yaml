@@ -1,0 +1,366 @@
+openapi: 3.1.0
+info:
+  title: SchemaForge sandbox API
+  version: 1.0.0
+  description: >
+    Sandbox runs of a saved project revision (feature 005, FR-001 – FR-034). Every operation
+    requires a valid access token; the owner is always the token's subject. Another user's project
+    or run is answered exactly like an unknown one (404). A request never carries SQL: the server
+    generates the script from the saved revision. Served by the API gateway; sandbox-orchestrator
+    serves the same paths on the internal network and also requires the gateway's per-caller
+    service credential (X-SF-Service-Token, ADR-0014). Error codes follow the 004 gateway and
+    projects API (VALIDATION_FAILED, REQUEST_TOO_LARGE, SERVICE_UNAVAILABLE, UPSTREAM_TIMEOUT).
+servers:
+  - url: http://localhost:8080
+    description: Local stack, web container (SF_WEB_PORT); /api is proxied to the gateway
+security:
+  - accessToken: []
+paths:
+  /api/v1/projects/{projectId}/sandbox-runs:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/RequestId"
+    post:
+      operationId: requestSandboxRun
+      summary: Queue a run of a saved revision (latest when revision is null).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                revision:
+                  type: [integer, "null"]
+                  minimum: 1
+      responses:
+        "202":
+          description: Queued.
+          headers:
+            Location: { schema: { type: string } }
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/ModelInvalid" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "503": { $ref: "#/components/responses/Limited" }
+    get:
+      operationId: listSandboxRuns
+      summary: The project's runs that have not expired, newest first.
+      responses:
+        "200":
+          description: The list (possibly empty).
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [runs]
+                properties:
+                  runs:
+                    type: array
+                    maxItems: 100
+                    items: { $ref: "#/components/schemas/Run" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Limited" }
+  /api/v1/projects/{projectId}/sandbox-runs/{runId}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/RunId"
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      operationId: getSandboxRun
+      summary: A run with its log and, when it succeeded, its result.
+      responses:
+        "200":
+          description: The run. Poll with If-None-Match; an unchanged run is a 304.
+          headers:
+            ETag: { schema: { type: string } }
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RunDetail" }
+        "304":
+          description: Not modified since the ETag in If-None-Match.
+          headers:
+            ETag: { schema: { type: string } }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{projectId}/sandbox-runs/{runId}/script:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/RunId"
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      operationId: getSandboxRunScript
+      summary: The exact script the run executed (FR-024a).
+      responses:
+        "200":
+          description: The script, UTF-8.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            text/plain:
+              schema: { type: string, maxLength: 10485760 }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{projectId}/sandbox-runs/{runId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/RunId"
+      - $ref: "#/components/parameters/RequestId"
+    post:
+      operationId: cancelSandboxRun
+      summary: Cancel a queued or running run (FR-026). Cancelling a finished run changes nothing.
+      responses:
+        "200":
+          description: The run after the request.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Limited" }
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT (ES256, 15 minutes)
+  parameters:
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: false
+      schema: { type: string, maxLength: 64 }
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    RunId:
+      name: runId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  headers:
+    RequestId:
+      schema: { type: string, maxLength: 64 }
+    RetryAfter:
+      description: Seconds until a retry can succeed.
+      schema: { type: integer, minimum: 1 }
+  responses:
+    Error:
+      description: Error envelope (Constitution III.6).
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Limited:
+      description: RATE_LIMITED, RUN_QUOTA (429), or SANDBOX_BUSY or SANDBOX_UNAVAILABLE (503).
+      headers:
+        Retry-After: { $ref: "#/components/headers/RetryAfter" }
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ModelInvalid:
+      description: VALIDATION_FAILED (request body), or MODEL_INVALID with the engine's issues (FR-004).
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+      content:
+        application/json:
+          schema:
+            allOf:
+              - { $ref: "#/components/schemas/Error" }
+              - type: object
+                properties:
+                  issues:
+                    type: array
+                    items: { $ref: "#/components/schemas/Issue" }
+  schemas:
+    RunStatus:
+      type: string
+      enum: [queued, running, succeeded, failed, timedOut, cancelled]
+    Issue:
+      # Exactly the schema engine's issue; the sandbox passes engine issues through unchanged.
+      $ref: "./schema-engine.v1.yaml#/components/schemas/Issue"
+    Run:
+      type: object
+      allOf: [{ $ref: "#/components/schemas/RunFields" }]
+      unevaluatedProperties: false
+    RunFields:
+      # The fields of Run, open so RunDetail can add to them; Run and RunDetail are closed with
+      # unevaluatedProperties (an additionalProperties here would refuse RunDetail's log and result).
+      type: object
+      required:
+        [id, projectId, revision, status, scriptSha256, scriptBytes, queuedAt, expiresAt, warnings]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        revision: { type: integer, minimum: 1 }
+        status: { $ref: "#/components/schemas/RunStatus" }
+        failureCode:
+          type: [string, "null"]
+          enum:
+            [
+              SQL_ERROR,
+              TIME_LIMIT,
+              DISK_LIMIT,
+              SIZE_LIMIT,
+              MEMORY_LIMIT,
+              SCRIPT_MISMATCH,
+              WORKER_STOPPED,
+              QUEUE_EXPIRED,
+              null,
+            ]
+        limitReached: { type: [string, "null"], maxLength: 100 }
+        queuePosition: { type: [integer, "null"], minimum: 1 }
+        scriptSha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        scriptBytes: { type: integer, minimum: 0 }
+        queuedAt: { type: string, format: date-time }
+        startedAt: { type: [string, "null"], format: date-time }
+        finishedAt: { type: [string, "null"], format: date-time }
+        expiresAt: { type: string, format: date-time }
+        warnings:
+          type: array
+          items: { $ref: "#/components/schemas/Issue" }
+    RunDetail:
+      type: object
+      unevaluatedProperties: false
+      allOf:
+        - { $ref: "#/components/schemas/RunFields" }
+        - type: object
+          required: [log]
+          properties:
+            log:
+              type: array
+              items: { $ref: "#/components/schemas/LogEntry" }
+            result:
+              oneOf:
+                - { $ref: "#/components/schemas/RunResult" }
+                - { type: "null" }
+    LogEntry:
+      type: object
+      additionalProperties: false
+      required: [at, kind, message]
+      properties:
+        at: { type: string, format: date-time }
+        kind: { type: string, enum: [timeline, notice, error] }
+        message: { type: string, maxLength: 4096 }
+        detail: { type: [string, "null"], maxLength: 4096 }
+        hint: { type: [string, "null"], maxLength: 4096 }
+        sqlState: { type: [string, "null"], pattern: "^[0-9A-Z]{5}$" }
+        line: { type: [integer, "null"], minimum: 1 }
+        column: { type: [integer, "null"], minimum: 1 }
+    RunResult:
+      type: object
+      additionalProperties: false
+      required: [tables]
+      properties:
+        tables:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [schema, name, columns, constraints, indexes]
+            properties:
+              schema: { type: string }
+              name: { type: string }
+              columns:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [name, position, type, nullable]
+                  properties:
+                    name: { type: string }
+                    position: { type: integer, minimum: 1 }
+                    type: { type: string }
+                    nullable: { type: boolean }
+                    default: { type: [string, "null"] }
+                    identity: { type: [string, "null"], enum: [always, byDefault, null] }
+              constraints:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [name, kind, columns, definition]
+                  properties:
+                    name: { type: string }
+                    kind: { type: string, enum: [primaryKey, unique, foreignKey, check] }
+                    columns: { type: array, items: { type: string } }
+                    definition: { type: string }
+                    references:
+                      type: [object, "null"]
+                      additionalProperties: false
+                      required: [table, columns, onDelete, onUpdate]
+                      properties:
+                        table: { type: string }
+                        columns: { type: array, items: { type: string } }
+                        onDelete:
+                          { type: string, enum: [noAction, restrict, cascade, setNull, setDefault] }
+                        onUpdate:
+                          { type: string, enum: [noAction, restrict, cascade, setNull, setDefault] }
+              indexes:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [name, columns, unique, method]
+                  properties:
+                    name: { type: string }
+                    columns: { type: array, items: { type: string } }
+                    unique: { type: boolean }
+                    method: { type: string }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message, correlationId]
+      properties:
+        code:
+          type: string
+          enum:
+            - NOT_SIGNED_IN
+            - TOKEN_EXPIRED
+            - SERVICE_UNAUTHORIZED
+            - PROJECT_NOT_FOUND
+            - REVISION_NOT_FOUND
+            - RUN_NOT_FOUND
+            - RUN_EXPIRED
+            - PROJECT_ARCHIVED
+            - VALIDATION_FAILED
+            - MODEL_INVALID
+            - RUN_QUOTA
+            - SANDBOX_BUSY
+            - SANDBOX_UNAVAILABLE
+            - RATE_LIMITED
+            - REQUEST_TOO_LARGE
+            - UNSUPPORTED_MEDIA_TYPE
+            - ORIGIN_REFUSED
+            - SERVICE_UNAVAILABLE
+            - UPSTREAM_TIMEOUT
+            - NOT_FOUND
+            - INTERNAL_ERROR
+        message: { type: string }
+        path: { type: string }
+        correlationId: { type: string }
+        issues:
+          type: array
+          items: { $ref: "#/components/schemas/Issue" }

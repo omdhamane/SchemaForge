@@ -1,0 +1,231 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "types",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "c3",
+          "position": 2,
+          "type": "character(3)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "c",
+          "position": 3,
+          "type": "character(1)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "v255",
+          "position": 4,
+          "type": "character varying(255)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "v",
+          "position": 5,
+          "type": "character varying",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "n10",
+          "position": 6,
+          "type": "numeric(10,0)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "n10_2",
+          "position": 7,
+          "type": "numeric(10,2)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "d12_4",
+          "position": 8,
+          "type": "numeric(12,4)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "d",
+          "position": 9,
+          "type": "numeric",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "n",
+          "position": 10,
+          "type": "numeric",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_smallint",
+          "position": 11,
+          "type": "smallint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_integer",
+          "position": 12,
+          "type": "integer",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_real",
+          "position": 13,
+          "type": "real",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_double_precision",
+          "position": 14,
+          "type": "double precision",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_boolean",
+          "position": 15,
+          "type": "boolean",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_text",
+          "position": 16,
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_date",
+          "position": 17,
+          "type": "date",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_time",
+          "position": 18,
+          "type": "time without time zone",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_timestamp",
+          "position": 19,
+          "type": "timestamp without time zone",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_timestamptz",
+          "position": 20,
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_interval",
+          "position": 21,
+          "type": "interval",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_uuid",
+          "position": 22,
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_json",
+          "position": 23,
+          "type": "json",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_jsonb",
+          "position": 24,
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "t_bytea",
+          "position": 25,
+          "type": "bytea",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "types_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "types_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SandboxOrchestrator.Infrastructure</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Hosting and logging abstractions for the events consumer. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SandboxOrchestrator.Application/SandboxOrchestrator.Application.csproj" />
+    <ProjectReference Include="../../../../packages/contracts/generated/dotnet/ProjectsClient/SchemaForge.Contracts.ProjectsClient.csproj" />
+    <ProjectReference Include="../../../../packages/contracts/generated/dotnet/SchemaEngineClient/SchemaForge.Contracts.SchemaEngineClient.csproj" />
+    <ProjectReference Include="../../../../packages/contracts/generated/dotnet/SandboxMessages/SchemaForge.Contracts.SandboxMessages.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="RabbitMQ.Client" />
+    <PackageReference Include="StackExchange.Redis" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+    <PackageReference Include="Microsoft.Kiota.Bundle" />
+    <PackageReference Include="JsonSchema.Net" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Store/*.lua" />
+    <!-- The message schemas (packages/contracts/asyncapi/schemas), validated on every message (T028). -->
+    <EmbeddedResource Include="../../../../packages/contracts/asyncapi/schemas/*.json" LinkBase="Messaging/Schemas" LogicalName="SandboxSchemas.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

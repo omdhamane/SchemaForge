@@ -1,0 +1,138 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "m",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "n_code",
+          "position": 2,
+          "type": "character varying(20)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "m_n_code_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "n_code"
+          ],
+          "definition": "FOREIGN KEY (n_code) REFERENCES n(code)",
+          "references": {
+            "table": "n",
+            "columns": [
+              "code"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        },
+        {
+          "name": "m_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "m_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "n",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "code",
+          "position": 2,
+          "type": "character varying(20)",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "m_id",
+          "position": 3,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "n_m_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "m_id"
+          ],
+          "definition": "FOREIGN KEY (m_id) REFERENCES m(id)",
+          "references": {
+            "table": "m",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        },
+        {
+          "name": "n_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "n_code_idx",
+          "columns": [
+            "code"
+          ],
+          "unique": true,
+          "method": "btree"
+        },
+        {
+          "name": "n_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

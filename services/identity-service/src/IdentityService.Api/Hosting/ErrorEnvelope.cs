@@ -22,6 +22,7 @@ public static class ErrorEnvelope
         ["VALIDATION_FAILED"] = "The request is not valid.",
         ["REQUEST_TOO_LARGE"] = "The request is too large.",
         ["SERVICE_UNAUTHORIZED"] = "Unauthorized.",
+        ["CALLER_NOT_ALLOWED"] = "This service may not use this operation.",
         ["NOT_FOUND"] = "Not found.",
         ["INTERNAL_ERROR"] = "Something went wrong. Try again later.",
     };

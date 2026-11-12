@@ -23,7 +23,11 @@ public class ServiceFactory : WebApplicationFactory<Program>
 
     public ServiceFactory() => Keys.WriteJwks(JwksFile);
 
+    /// <summary>SF_SERVICE_TOKEN_FILE: the service writes each caller's token next to it (ADR-0014).</summary>
     public string TokenFile => Path.Combine(_dir, "service", "token");
+
+    /// <summary>Where the service writes <paramref name="caller"/>'s token: &lt;dir&gt;/&lt;caller&gt;/token.</summary>
+    public string CallerTokenFile(string caller) => Path.Combine(_dir, "service", caller, "token");
     public string JwksFile => Path.Combine(_dir, "keys", "jwks.json");
     public StringWriter Logs { get; } = new();
 
@@ -72,28 +76,28 @@ public class ServiceFactory : WebApplicationFactory<Program>
         });
     }
 
-    /// <summary>The credential the service wrote at start.</summary>
-    public string ServiceToken
+    /// <summary>The gateway's credential the service wrote at start.</summary>
+    public string ServiceToken => CallerToken("gateway");
+
+    /// <summary>The credential the service wrote at start for <paramref name="caller"/>.</summary>
+    public string CallerToken(string caller)
     {
-        get
-        {
-            _ = Server; // make sure the host has started
-            return File.ReadAllText(TokenFile).Trim();
-        }
+        _ = Server; // make sure the host has started
+        return File.ReadAllText(CallerTokenFile(caller)).Trim();
     }
 
-    /// <summary>A client that sends the service credential only (no user token).</summary>
-    public HttpClient CreateServiceClient()
+    /// <summary>A client that sends a caller's service credential only (no user token).</summary>
+    public HttpClient CreateServiceClient(string caller = "gateway")
     {
         var client = CreateClient();
-        client.DefaultRequestHeaders.Add(ServiceCredential.HeaderName, ServiceToken);
+        client.DefaultRequestHeaders.Add(ServiceCredential.HeaderName, CallerToken(caller));
         return client;
     }
 
     /// <summary>A client like the gateway's: service credential and a valid token for <paramref name="userId"/>.</summary>
-    public HttpClient CreateTrustedClient(Guid? userId = null)
+    public HttpClient CreateTrustedClient(Guid? userId = null, string caller = "gateway")
     {
-        var client = CreateServiceClient();
+        var client = CreateServiceClient(caller);
         client.DefaultRequestHeaders.Authorization = new("Bearer", Keys.Token(userId ?? UserId));
         return client;
     }

@@ -4,7 +4,15 @@
  * Open, Save, Save as) with shortcuts, the current file name and unsaved state, validation status,
  * and help. Buttons run registered commands and are disabled until a command is registered.
  */
-import { ChevronDown, CircleHelp, FileCode, FolderOpen, History, Save } from "lucide-react";
+import {
+  ChevronDown,
+  CircleHelp,
+  FileCode,
+  FlaskConical,
+  FolderOpen,
+  History,
+  Save,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useStore } from "zustand";
 import { commandRegistry, type CommandId } from "@/app/commands";
@@ -32,6 +40,8 @@ const FILE_MENU: Array<{ command: CommandId; label: string }> = [
   { command: "model.save", label: "Save" },
   { command: "model.saveAs", label: "Save as…" },
   { command: "model.saveToFile", label: "Save to file…" },
+  { command: "sandbox.run", label: "Run in sandbox" },
+  { command: "sandbox.history", label: "Sandbox runs…" },
 ];
 
 const headerButtonClass = [
@@ -58,7 +68,10 @@ function FileMenu() {
           return (
             <DropdownMenuItem
               key={command}
-              disabled={commandRegistry.get(command) === undefined}
+              disabled={
+                commandRegistry.get(command) === undefined ||
+                commandRegistry.get(command)?.isEnabled?.() === false
+              }
               aria-keyshortcuts={ariaKeyShortcuts(
                 commandRegistry.get(command)?.shortcuts ?? [],
                 platform,
@@ -118,6 +131,25 @@ function HistoryButton() {
     >
       <History aria-hidden="true" className="size-4" />
       History
+    </button>
+  );
+}
+
+/** "Run in sandbox" next to History, for a server project that isn't archived (feature 005, T049). */
+function SandboxButton() {
+  const runnable = useStore(
+    appDocumentSource,
+    (s) => s.source.kind === "server" && !s.source.archived,
+  );
+  if (!runnable) return null;
+  return (
+    <button
+      type="button"
+      className={headerButtonClass}
+      onClick={() => commandRegistry.run("sandbox.run")}
+    >
+      <FlaskConical aria-hidden="true" className="size-4" />
+      Run in sandbox
     </button>
   );
 }
@@ -188,6 +220,7 @@ export function Header() {
       <div className="ml-auto flex items-center gap-3">
         <ValidationStatus />
         <HistoryButton />
+        <SandboxButton />
         <HeaderButton
           command="help.shortcuts"
           label="Keyboard shortcuts"

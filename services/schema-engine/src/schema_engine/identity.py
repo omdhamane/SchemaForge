@@ -1,14 +1,16 @@
-"""Per-start service credential shared with the API gateway (FR-044; ADR-0007).
+"""Per-start service credentials, one per allowed caller (FR-044; ADR-0007, ADR-0014).
 
-At every start the engine writes a new random token to a file on a volume that only the gateway
-also mounts (read-only). The gateway sends it as `Authorization: Bearer <token>`. Nothing is
-committed, configured or logged, and a token from an earlier start stops working because the
-file is replaced.
+At every start the engine writes a new random token for each caller to `<dir>/<caller>/token` on a
+volume. Each caller mounts only its own subdirectory (read-only) and sends the token as
+`Authorization: Bearer <token>`. Nothing is committed, configured or logged, and a token from an
+earlier start stops working because the file is replaced. The caller's name, never its token, is
+logged with each request.
 """
 
 import base64
 import hmac
 import os
+import re
 import secrets
 import tempfile
 import time
@@ -16,6 +18,24 @@ from pathlib import Path
 
 TOKEN_BYTES = 32  # 256 bits; base64url without padding is 43 characters
 _BEARER = "Bearer "
+_CALLER = re.compile(r"[a-z-]{1,32}")
+DEFAULT_CALLERS = ("gateway", "orchestrator")
+
+
+def parse_callers(value: str | None) -> tuple[str, ...]:
+    """`SF_SERVICE_CALLERS` ("gateway,orchestrator"); the default when unset or empty."""
+    if not value or not value.strip():
+        return DEFAULT_CALLERS
+    return tuple(part.strip() for part in value.split(",") if part.strip())
+
+
+def write_tokens(token_file: Path, callers: tuple[str, ...]) -> dict[str, str]:
+    """Writes a fresh token for each caller to `<dir of token_file>/<caller>/<name>`."""
+    if not callers or len(set(callers)) != len(callers):
+        raise ValueError("callers must be a non-empty list without repeats")
+    if not all(_CALLER.fullmatch(caller) for caller in callers):
+        raise ValueError("caller names are lowercase letters and hyphens")
+    return {caller: write_token(token_file.parent / caller / token_file.name) for caller in callers}
 
 
 def write_token(path: Path) -> str:
@@ -64,14 +84,24 @@ def _replace_on_windows(temp_name: str, path: Path) -> None:
 
 
 class TokenVerifier:
-    """Checks `Authorization` headers against this start's token in constant time."""
+    """Checks `Authorization` headers against this start's tokens in constant time.
 
-    def __init__(self, token: str) -> None:
-        self._expected = token.encode("ascii")
+    Built from one token (named "gateway") or a caller → token mapping; `verify` returns the
+    caller's name, or None.
+    """
 
-    def verify(self, authorization: str | None) -> bool:
+    def __init__(self, tokens: str | dict[str, str]) -> None:
+        mapping = {"gateway": tokens} if isinstance(tokens, str) else tokens
+        self._expected = {caller: token.encode("ascii") for caller, token in mapping.items()}
+
+    def verify(self, authorization: str | None) -> str | None:
         if not authorization or not authorization.startswith(_BEARER):
-            return False
+            return None
         presented = authorization[len(_BEARER) :].encode("utf-8", "surrogatepass")
-        # compare_digest takes time independent of where the values differ.
-        return hmac.compare_digest(presented, self._expected)
+        match: str | None = None
+        # compare_digest takes time independent of where the values differ; every caller's token
+        # is compared, so the time doesn't depend on which one matched either.
+        for caller, expected in self._expected.items():
+            if hmac.compare_digest(presented, expected):
+                match = caller
+        return match

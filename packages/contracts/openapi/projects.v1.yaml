@@ -408,6 +408,7 @@ components:
             - VALIDATION_FAILED
             - RATE_LIMITED
             - SERVICE_UNAUTHORIZED
+            - CALLER_NOT_ALLOWED
             - SERVICE_UNAVAILABLE
             - UPSTREAM_TIMEOUT
             - NOT_FOUND

@@ -59,3 +59,5 @@ verify-result.txt
 
 # Cross-user isolation suite output (infra/compose/verify-isolation.mjs)
 verify-isolation-result.txt
+verify-sandbox-result.txt
+verify-sandbox-scan-result.txt

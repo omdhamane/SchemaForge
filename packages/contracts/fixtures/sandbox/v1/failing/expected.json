@@ -1,0 +1,6 @@
+{
+  "$comment": "Expected outcome of each failing fixture in the worker integration tests (T037). The line is where PostgreSQL's error position points, or the start of the failing statement when PostgreSQL gives no position.",
+  "type-error.sql": { "sqlState": "22007", "line": 5 },
+  "missing-table.sql": { "sqlState": "42P01", "line": 8 },
+  "duplicate-name.sql": { "sqlState": "42P07", "line": 3 }
+}

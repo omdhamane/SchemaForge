@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SandboxWorker.Domain/SandboxWorker.Domain.csproj" />
+    <Project Path="src/SandboxWorker.Application/SandboxWorker.Application.csproj" />
+    <Project Path="src/SandboxWorker.Infrastructure/SandboxWorker.Infrastructure.csproj" />
+    <Project Path="src/SandboxWorker.Host/SandboxWorker.Host.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SandboxWorker.UnitTests/SandboxWorker.UnitTests.csproj" />
+    <Project Path="tests/SandboxWorker.IntegrationTests/SandboxWorker.IntegrationTests.csproj" />
+    <Project Path="tests/SandboxWorker.ContractTests/SandboxWorker.ContractTests.csproj" />
+  </Folder>
+</Solution>

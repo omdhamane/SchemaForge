@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemaforge.local/contracts/asyncapi/sandbox/v1/run-finished.json",
+  "title": "RunFinished",
+  "description": "Worker → orchestrator on sandbox.events: the run ended and its database and role are dropped (contracts/execution.md §7). user-id must be worker.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "correlationId",
+    "projectId",
+    "idempotencyKey",
+    "runId",
+    "status",
+    "finishedAt",
+    "log"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "type": "string",
+      "const": "RunFinished"
+    },
+    "eventVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "description": "<runId>:<eventType>",
+      "pattern": "^[0-9a-f-]{36}:RunFinished$"
+    },
+    "runId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["succeeded", "failed", "timedOut", "cancelled"]
+    },
+    "failureCode": {
+      "type": ["string", "null"],
+      "enum": [
+        "SQL_ERROR",
+        "TIME_LIMIT",
+        "DISK_LIMIT",
+        "SIZE_LIMIT",
+        "MEMORY_LIMIT",
+        "SCRIPT_MISMATCH",
+        "WORKER_STOPPED",
+        null
+      ]
+    },
+    "limitReached": {
+      "type": ["string", "null"],
+      "maxLength": 100
+    },
+    "finishedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "log": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "log-entry.json"
+      }
+    },
+    "result": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "run-result.json"
+        }
+      ]
+    }
+  }
+}

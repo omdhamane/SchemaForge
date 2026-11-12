@@ -34,7 +34,12 @@ public static class ServiceHost
         var services = builder.Services;
         services.AddSingleton(provider => ServiceSettings.From(provider.GetRequiredService<IConfiguration>()));
         services.AddSingleton(provider => provider.GetRequiredService<ServiceSettings>().Database);
-        services.AddSingleton(provider => ServiceCredential.CreateAndWrite(provider.GetRequiredService<ServiceSettings>().ServiceTokenFile));
+        services.AddSingleton(provider =>
+        {
+            var settings = provider.GetRequiredService<ServiceSettings>();
+            return ServiceCredential.CreateAndWrite(settings.ServiceTokenFile, settings.ServiceCallers);
+        });
+        services.AddSingleton<ICallerPolicy, CallerPolicy>();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(new LogSink(Console.Out));
         services.AddSingleton<IReadinessCheck, DatabaseReadiness>();

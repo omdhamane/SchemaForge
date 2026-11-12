@@ -16,6 +16,9 @@ public class ServiceFactory : WebApplicationFactory<Program>
     private readonly string _dir = Directory.CreateTempSubdirectory("sf-identity-test-").FullName;
 
     public string TokenFile => Path.Combine(_dir, "service", "token");
+
+    /// <summary>Where the service writes the gateway's token: &lt;dir&gt;/gateway/token (ADR-0014).</summary>
+    public string GatewayTokenFile => Path.Combine(_dir, "service", "gateway", "token");
     public string JwksFile => Path.Combine(_dir, "keys", "jwks.json");
     public StringWriter Logs { get; } = new();
 
@@ -78,7 +81,7 @@ public class ServiceFactory : WebApplicationFactory<Program>
         get
         {
             _ = Server; // make sure the host has started
-            return File.ReadAllText(TokenFile).Trim();
+            return File.ReadAllText(GatewayTokenFile).Trim();
         }
     }
 

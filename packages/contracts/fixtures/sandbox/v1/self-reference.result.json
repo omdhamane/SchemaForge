@@ -1,0 +1,63 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "employee",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "manager_id",
+          "position": 2,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "employee_manager_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "manager_id"
+          ],
+          "definition": "FOREIGN KEY (manager_id) REFERENCES employee(id) ON DELETE SET NULL",
+          "references": {
+            "table": "employee",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "setNull",
+            "onUpdate": "noAction"
+          }
+        },
+        {
+          "name": "employee_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "employee_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

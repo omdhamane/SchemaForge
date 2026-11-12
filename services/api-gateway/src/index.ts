@@ -22,6 +22,10 @@ const app = buildServer({
   ...positiveInt("SF_AUTH_RATE_LIMIT_PER_MINUTE", "authRateLimitPerMinute"),
   ...positiveInt("SF_PROJECT_RATE_LIMIT_PER_MINUTE", "projectRateLimitPerMinute"),
   ...positiveInt("SF_UPSTREAM_TIMEOUT_MS", "upstreamTimeoutMs"),
+  // Feature 005 (research R15).
+  ...(process.env.SF_SANDBOX_URL ? { sandboxUrl: process.env.SF_SANDBOX_URL } : {}),
+  sandboxTokenFile: process.env.SF_SANDBOX_TOKEN_FILE ?? "/run/sf-sandbox-orchestrator/token",
+  ...positiveInt("SF_SANDBOX_RATE_LIMIT_PER_MINUTE", "sandboxRateLimitPerMinute"),
 });
 
 const port = Number(process.env.PORT ?? 8081);

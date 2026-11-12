@@ -45,7 +45,9 @@ def test_every_shared_fixture_matches_through_the_api(tmp_path: Path) -> None:
     ]
     rows: list[tuple[str, str, str]] = []
     with TestClient(create_app(Settings(identity_file=token_file))) as client:
-        client.headers["Authorization"] = "Bearer " + token_file.read_text(encoding="ascii")
+        client.headers["Authorization"] = "Bearer " + (
+            token_file.parent / "gateway" / token_file.name
+        ).read_text(encoding="ascii")
         client.headers["Content-Type"] = "application/json"
         for folder, name in cases:
             # The perf model, like valid/ and reader/, must come back with no issues at all.
