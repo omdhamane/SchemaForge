@@ -1,9 +1,10 @@
 # ADR-0010: PostgreSQL databases for the identity and project services
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-11-10
 - **Feature**: `specs/004-identity-projects` (FR-043, FR-050 – FR-052, SC-009; research R2, R3, R15, R17)
 - **Deciders**: Project owner (Om Dhamane)
+- **Approved**: 2026-11-12 by Om Dhamane (project owner), after the implementation results
 - **Constitution**: II.1 – II.2 (a service owns its data store), IV.7 (no committed secrets), IX.1 (new infrastructure needs an ADR)
 
 ## Context

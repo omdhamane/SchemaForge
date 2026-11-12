@@ -1,9 +1,10 @@
 # ADR-0011: User access tokens, sessions and service credentials for MVP 2
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-11-10
 - **Feature**: `specs/004-identity-projects` (FR-003 – FR-005, FR-040 – FR-042, FR-051; research R4, R5, R8, R9)
 - **Deciders**: Project owner (Om Dhamane)
+- **Approved**: 2026-11-12 by Om Dhamane (project owner), after the implementation results
 - **Constitution**: IV.1 (zero trust; each service authorizes itself), IV.2 (authorization on every project read and write), IV.7 (no committed secrets), IV.8 (ASVS L2)
 
 ## Context
