@@ -12,4 +12,8 @@
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
     <PackageReference Include="JsonSchema.Net" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The canonical schema the document checks validate against (research R11, Constitution III.3). -->
+    <EmbeddedResource Include="../../../../packages/contracts/canonical-schema/v1/canonical-schema.v1.json" LogicalName="ProjectService.canonical-schema.v1.json" />
+  </ItemGroup>
 </Project>

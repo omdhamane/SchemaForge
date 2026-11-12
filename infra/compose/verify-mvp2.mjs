@@ -1,6 +1,6 @@
 /**
  * Feature 004 stack checks (T024; specs/004-identity-projects/contracts/compose-stack.md §3),
- * called by verify-stack.mjs. Checks 1, 2, 3, 6 and 7 of that section, plus the Compose version
+ * called by verify-stack.mjs. Checks 1 – 7 of that section, plus the Compose version
  * (volume subpaths need Compose 2.23 or later) and, with `--limits`, check 9 only.
  *
  * Nothing here prints a password, token or key: generated values are compared, never shown.
@@ -162,6 +162,60 @@ function readOnVolume(repoRoot, volume, path) {
   return result.status === 0 ? result.stdout.trim() : null;
 }
 
+/**
+ * Status codes of requests from inside the gateway container (check 4). The service token is read
+ * there from the gateway's own volume and never leaves the container or appears in the output.
+ */
+function statusesFromGateway(repoRoot) {
+  const script = `
+const fs = require("fs");
+const token = (f) => fs.readFileSync(f, "utf8").trim();
+const get = (url, headers = {}) => fetch(url, { headers }).then((r) => r.status, () => 0);
+(async () => {
+  const projectToken = token("/run/sf-project-service/token");
+  console.log(JSON.stringify({
+    identityNoCredential: await get("http://identity-service:8080/api/v1/auth/me"),
+    projectNoCredential: await get("http://project-service:8080/api/v1/projects"),
+    projectNoUser: await get("http://project-service:8080/api/v1/projects", { "x-sf-service-token": projectToken }),
+  }));
+})();`;
+  const result = run(repoRoot, ["compose", "exec", "-T", "api-gateway", "node", "-e", script]);
+  try {
+    return JSON.parse((result.stdout ?? "").trim());
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Runs one statement as projects_app in a throwaway container on project-data (check 5); the
+ * password is read from the credential volume inside that container. Returns psql's stderr and
+ * exit status.
+ */
+function asProjectsApp(repoRoot, statement) {
+  const result = run(repoRoot, [
+    "run",
+    "--rm",
+    "--network",
+    `${PROJECT}_project-data`,
+    "--read-only",
+    "--cap-drop",
+    "ALL",
+    "--user",
+    "70:70",
+    "-v",
+    `${PROJECT}_project-db-credentials:/v:ro`,
+    "-e",
+    `SQL=${statement}`,
+    "--entrypoint",
+    "sh",
+    DB_IMAGE,
+    "-c",
+    'PGPASSWORD="$(cat /v/app/password)" psql -X -q -v ON_ERROR_STOP=1 -h project-db -U projects_app -d projects -c "$SQL"',
+  ]);
+  return { status: result.status, stderr: result.stderr ?? "" };
+}
+
 /** The effective sign-in and sign-up limits, from identity-service's readiness (check 9). */
 export function readLimits(repoRoot) {
   const script =
@@ -238,6 +292,46 @@ export async function checkMvp2(repoRoot, report) {
     !databaseReachableFrom(repoRoot, "project-data", "identity-db"),
     "identity-db is unreachable from project-data",
   );
+
+  // Check 4: each service authorizes itself (FR-042, SC-009).
+  const statuses = statusesFromGateway(repoRoot);
+  report(
+    statuses?.identityNoCredential === 401,
+    "identity-service answers 401 without the service credential",
+    JSON.stringify(statuses?.identityNoCredential),
+  );
+  report(
+    statuses?.projectNoCredential === 401,
+    "project-service answers 401 without the service credential",
+    JSON.stringify(statuses?.projectNoCredential),
+  );
+  report(
+    statuses?.projectNoUser === 401,
+    "project-service answers 401 with the service credential but no user token",
+    JSON.stringify(statuses?.projectNoUser),
+  );
+
+  // Check 5: the runtime role can't change history or the schema. A positive control first.
+  const select = asProjectsApp(repoRoot, "SELECT count(*) FROM revisions");
+  report(
+    select.status === 0,
+    "projects_app can read revisions (positive control)",
+    select.stderr.trim(),
+  );
+  if (select.status === 0) {
+    for (const [label, statement] of [
+      ["UPDATE revisions", "UPDATE revisions SET kind = kind WHERE false"],
+      ["DELETE FROM revisions", "DELETE FROM revisions WHERE false"],
+      ["CREATE TABLE", "CREATE TABLE sf_verify_probe (id int)"],
+    ]) {
+      const refused = asProjectsApp(repoRoot, statement);
+      report(
+        refused.status !== 0 && /permission denied/.test(refused.stderr),
+        `projects_app is refused ${label}`,
+        refused.stderr.trim().split(/\r?\n/)[0],
+      );
+    }
+  }
 
   // Check 6: file modes on the credential and key volumes.
   for (const prefix of ["identity", "project"]) {

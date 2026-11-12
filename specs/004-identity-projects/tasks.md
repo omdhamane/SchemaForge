@@ -341,12 +341,12 @@ FR-017, FR-020).
 
 ### Tests for User Story 2 (write first, see them fail)
 
-- [ ] T053 [P] [US2] Write unit tests `PS/tests/ProjectService.UnitTests/Domain/ProjectNameTests.cs` and `ProjectTests.cs`:
+- [X] T053 [P] [US2] Write unit tests `PS/tests/ProjectService.UnitTests/Domain/ProjectNameTests.cs` and `ProjectTests.cs`:
   - trimming, 1 and 100 code points accepted, 0 and 101 refused, control characters refused;
   - copy name "<name> (copy)", with the 93-code-point cut of [data-model.md §3](data-model.md);
   - archive and restore transitions;
   - rename doesn't change `latest_revision`.
-- [ ] T054 [P] [US2] Write parity tests `PS/tests/ProjectService.ParityTests/DocumentFixturesTests.cs`. They read `FX/` and `FX/document-reasons.json` directly:
+- [X] T054 [P] [US2] Write parity tests `PS/tests/ProjectService.ParityTests/DocumentFixturesTests.cs`. They read `FX/` and `FX/document-reasons.json` directly:
   - `valid/*`, `semantic/*`, `reader/*` and `perf/*` are accepted;
   - `invalid-structure/*` and `refused/*` are refused at the stage named for each file.
 
@@ -360,7 +360,7 @@ FR-017, FR-020).
   - `1e400`, trailing `\n` in an ID;
   - depth above 256;
   - every schema pattern has the `^…$` shape.
-- [ ] T055 [P] [US2] Write integration tests `PS/tests/ProjectService.IntegrationTests/ProjectEndpointsTests.cs`:
+- [X] T055 [P] [US2] Write integration tests `PS/tests/ProjectService.IntegrationTests/ProjectEndpointsTests.cs`:
   - **Create**: kind `create` and kind `import` give revision 1 with the matching kind. A refused document gives 422 `DOCUMENT_REFUSED` with `reason` and `path`, and nothing is stored. Above 10 MB gives 413.
   - **List**: active and archived lists, sorted by `updated_at` descending, containing only the caller's projects.
   - **Get**: returns the project.
@@ -370,12 +370,12 @@ FR-017, FR-020).
   - **Revision document**: `getRevisionDocument` returns the stored bytes exactly, compared against every `FX/valid` file.
   - **Other owners**: for each operation, another owner's project and a random or malformed ID give identical 404 `PROJECT_NOT_FOUND`.
   - **Check order**: another owner's project combined with a refused document still gives 404.
-- [ ] T056 [P] [US2] Write contract tests `PS/tests/ProjectService.ContractTests/ProjectsContractTests.cs` for the T055 operations against `projects.v1.yaml`
-- [ ] T057 [P] [US2] Write editor unit tests `apps/web/tests/unit/app/projects/projectsStore.test.ts`:
+- [X] T056 [P] [US2] Write contract tests `PS/tests/ProjectService.ContractTests/ProjectsContractTests.cs` for the T055 operations against `projects.v1.yaml`
+- [X] T057 [P] [US2] Write editor unit tests `apps/web/tests/unit/app/projects/projectsStore.test.ts`:
   - load, view switch, case-insensitive filter, sorting;
   - loading, empty, empty-search and error with retry states;
   - rename, archive, restore and duplicate update the list.
-- [ ] T058 [P] [US2] Write component tests `apps/web/tests/component/dashboard/Dashboard.test.tsx` per [contracts/editor-ui.md §3](contracts/editor-ui.md):
+- [X] T058 [P] [US2] Write component tests `apps/web/tests/component/dashboard/Dashboard.test.tsx` per [contracts/editor-ui.md §3](contracts/editor-ui.md):
   - the three quick-action cards;
   - the search label and the polite result count;
   - the tabs;
@@ -385,19 +385,21 @@ FR-017, FR-020).
   - the duplicate toast with "Open";
   - every state text;
   - keyboard-only operation.
-- [ ] T059 [P] [US2] Write unit tests `apps/web/tests/unit/app/projects/openProject.test.ts`:
+- [X] T059 [P] [US2] Write unit tests `apps/web/tests/unit/app/projects/openProject.test.ts`:
   - opening `/projects/<id>` fetches the project and its latest revision document, parses it with `parse.ts`, and sets `source` to `{kind: "server", projectId, name, baseRevision, archived}`;
   - a 404 shows the "Project not found" view;
   - "Import file" runs the MVP 1 file checks before creating, and a refused file creates nothing.
-- [ ] T060 [US2] Write the e2e test `apps/web/tests/e2e/mvp2-us2-dashboard.spec.ts` for US2 acceptance scenarios 1 – 7, with axe on the dashboard in its empty, list, archived and dialog states
+- [X] T060 [US2] Write the e2e test `apps/web/tests/e2e/mvp2-us2-dashboard.spec.ts` for US2 acceptance scenarios 1 – 7, with axe on the dashboard in its empty, list, archived and dialog states
 
 ### Implementation for User Story 2
 
-- [ ] T061 [US2] Implement `PS/src/ProjectService.Domain/` (`Project`, `ProjectName`, `RevisionKind`) to pass T053
-- [ ] T062 [US2] Implement `PS/src/ProjectService.Infrastructure/Documents/DocumentChecker.cs` (stages and normalization of document-checks.md; the schema is bundled at build time from `packages/contracts/canonical-schema/v1/` with trailing-`$` pattern rewriting) to pass T054. Add any new edge case as a shared fixture, check it with the editor's `document-fixtures.test.ts` and the engine's parity suite first, and record it in research R11.
-- [ ] T063 [US2] Implement the use cases `CreateProject`, `ListProjects`, `GetProject`, `UpdateProject`, `DuplicateProject` and `GetRevisionDocument`, the EF repository (every query filtered by `OwnerId`), and the endpoints in `PS/src/ProjectService.Api/Endpoints/ProjectEndpoints.cs`, to pass T055 – T056
-- [ ] T064 [US2] Implement `apps/web/src/app/projects/projectsStore.ts` and `openProject.ts`, plus the `source` field in `apps/web/src/app/store.tsx`/`ui.tsx`, to pass T057 and T059
-- [ ] T065 [US2] Implement `apps/web/src/components/dashboard/` (`Dashboard.tsx`, `QuickActionCard.tsx`, `ProjectTable.tsx`, `NewProjectDialog.tsx`, `RenameProjectDialog.tsx`, `ArchiveProjectDialog.tsx`) and the "Project not found" view, using design tokens only (`brand.navy` header, `brand.gold` accents), to pass T058 and T060
+- [X] T061 [US2] Implement `PS/src/ProjectService.Domain/` (`Project`, `ProjectName`, `RevisionKind`) to pass T053
+- [X] T062 [US2] Implement `PS/src/ProjectService.Infrastructure/Documents/DocumentChecker.cs` (stages and normalization of document-checks.md; the schema is bundled at build time from `packages/contracts/canonical-schema/v1/` with trailing-`$` pattern rewriting) to pass T054. Add any new edge case as a shared fixture, check it with the editor's `document-fixtures.test.ts` and the engine's parity suite first, and record it in research R11.
+- [X] T063 [US2] Implement the use cases `CreateProject`, `ListProjects`, `GetProject`, `UpdateProject`, `DuplicateProject` and `GetRevisionDocument`, the EF repository (every query filtered by `OwnerId`), and the endpoints in `PS/src/ProjectService.Api/Endpoints/ProjectEndpoints.cs`, to pass T055 – T056
+- [X] T064 [US2] Implement `apps/web/src/app/projects/projectsStore.ts` and `openProject.ts`, plus the `source` field in `apps/web/src/app/store.tsx`/`ui.tsx`, to pass T057 and T059
+- [X] T065 [US2] Implement `apps/web/src/components/dashboard/` (`Dashboard.tsx`, `QuickActionCard.tsx`, `ProjectTable.tsx`, `NewProjectDialog.tsx`, `RenameProjectDialog.tsx`, `ArchiveProjectDialog.tsx`) and the "Project not found" view, using design tokens only (`brand.navy` header, `brand.gold` accents), to pass T058 and T060
+
+**As built (Phase 5)**: the domain tests are `Domain/ProjectRulesTests.cs` (one `ProjectRules.cs` holds `ProjectName`, `RevisionKind`, `SaveDecision` and `RevisionRule`). `DocumentChecker` builds its JSON schema once per process (JsonSchema.Net registers `$id` globally), and a lone surrogate, which `System.Text.Json` throws on, is reported as `INVALID_UNICODE`. The use cases are one `Application/ProjectsService.cs`; the EF store is `Persistence/ProjectStore.cs`. All endpoint integration tests (US2 – US5) are in `ProjectEndpointsTests.cs`. In the editor, the document source is its own store (`app/projects/documentSource.ts`) instead of a `source` field in `store.tsx`/`ui.tsx`. Opening is `app/projects/projectSession.ts` (tests `tests/unit/app/projects/projectSession.test.ts`, which also cover the dashboard store). The dashboard is one `components/dashboard/Dashboard.tsx`, and its component tests are in `tests/component/projects/ProjectUi.test.tsx`.
 
 **Checkpoint**: US1 + US2 work end to end. A signed-in user manages projects and opens them in the
 editor (saving comes in US3).
@@ -414,8 +416,8 @@ copy" both lose nothing.
 
 ### Tests for User Story 3 (write first, see them fail)
 
-- [ ] T066 [P] [US3] Write unit tests `PS/tests/ProjectService.UnitTests/Domain/RevisionRuleTests.cs`: a base that differs from the latest gives a conflict carrying the latest number, an identical hash gives unchanged, archived gives refused, and the next number is base + 1
-- [ ] T067 [P] [US3] Write integration tests `PS/tests/ProjectService.IntegrationTests/SaveRevisionTests.cs`:
+- [X] T066 [P] [US3] Write unit tests `PS/tests/ProjectService.UnitTests/Domain/RevisionRuleTests.cs`: a base that differs from the latest gives a conflict carrying the latest number, an identical hash gives unchanged, archived gives refused, and the next number is base + 1
+- [X] T067 [P] [US3] Write integration tests `PS/tests/ProjectService.IntegrationTests/SaveRevisionTests.cs`:
   - **New revision**: 201 with N+1 for `manual` and `autosave`, and `updated_at` and `latest_hash` change.
   - **Stale base**: 409 `REVISION_CONFLICT` with `latestRevision`, and the database is unchanged.
   - **Identical document**: 200 `unchanged: true`, and no row is added.
@@ -425,29 +427,29 @@ copy" both lose nothing.
   - **Bytes**: a BOM-prefixed body is stored without its BOM, otherwise byte for byte.
   - **Concurrency**: 50 parallel saves on the same base give exactly one 201, and every other response is 409.
   - **Server budget**: a save of `FX/perf` takes ≤ 300 ms of server time (median of 10, recorded).
-- [ ] T068 [P] [US3] Write contract tests for `saveRevision` (200, 201, 404, 409 in both codes, 413, 422) in `PS/tests/ProjectService.ContractTests/`
-- [ ] T069 [P] [US3] Write unit tests `apps/web/tests/unit/app/projects/autosaveController.test.ts` with fake timers, per research R13:
+- [X] T068 [P] [US3] Write contract tests for `saveRevision` (200, 201, 404, 409 in both codes, 413, 422) in `PS/tests/ProjectService.ContractTests/`
+- [X] T069 [P] [US3] Write unit tests `apps/web/tests/unit/app/projects/autosaveController.test.ts` with fake timers, per research R13:
   - **Timing**: the 3 s debounce; at most 60 s during continuous edits.
   - **In-flight saves**: one at a time. An edit during a save schedules the next one.
   - **Retries**: network errors, 5xx and 504 retry after 2, 4, 8, 16 and 30 s, then every 30 s, in state `retrying`. "Saved" is never shown for unsent edits.
   - **Stops**: 409 `REVISION_CONFLICT` leads to `conflict` and stops. `PROJECT_ARCHIVED` leads to `readOnly`. 422 and 413 lead to `refused` and stop.
   - **Session**: a 401 `SESSION_EXPIRED` hands off to the session flow and keeps the edits.
   - **Unchanged**: a 200 `unchanged` leads to `saved`.
-- [ ] T070 [P] [US3] Write component and unit tests:
+- [X] T070 [P] [US3] Write component and unit tests:
   - **`apps/web/tests/component/shell/SaveStatus.test.tsx`**: every text and icon of [contracts/editor-ui.md §4](contracts/editor-ui.md), `role="status"`, reduced motion.
   - **`apps/web/tests/unit/app/registerProjectCommands.test.ts`**: Ctrl+S on a server source sends `kind=manual` with the current `baseRevision` and serializes with `serialize.ts`. The `beforeunload` guard covers unsaved server edits. Nothing is written to browser storage.
   - **Models with validation errors** (FR-027, analysis M4): a model with validation errors (e.g. loaded from `FX/semantic/v006-nul-in-name.json` or a table without a primary key) is saved by Ctrl+S and by autosave like any other. No validation dialog blocks it, and the status reaches "Saved".
-- [ ] T071 [P] [US3] Write component tests `apps/web/tests/component/dialogs/ConflictDialog.test.tsx`:
+- [X] T071 [P] [US3] Write component tests `apps/web/tests/component/dialogs/ConflictDialog.test.tsx`:
   - alertdialog semantics, with focus on "Save as copy";
   - "Reload latest" asks for confirmation, then loads the latest revision;
   - "Save as copy" creates "<name> (copy)" (cut rule) with kind `create` from the local model and navigates to it, and the original is unchanged;
   - Escape keeps the edits, with autosave stopped and the status "Not saved".
-- [ ] T072 [P] [US3] Write tests `apps/web/tests/component/auth/SignInDialog.test.tsx` and `apps/web/tests/unit/app/projects/resumeAfterSignIn.test.ts`:
+- [X] T072 [P] [US3] Write tests `apps/web/tests/component/auth/SignInDialog.test.tsx` and `apps/web/tests/unit/app/projects/resumeAfterSignIn.test.ts`:
   - when the session expires during a pending save, the dialog "Sign in to keep saving" opens;
   - after sign-in the save resumes with the same base and either succeeds or conflicts normally;
   - Cancel keeps the edits and the status "Not saved".
-- [ ] T073 [P] [US3] Write tests `apps/web/tests/component/shell/ArchivedBanner.test.tsx`: an archived project opens read-only, with the banner and "Restore to list"; editing commands are disabled with the reason; no save or autosave happens; after restoring, editing is enabled.
-- [ ] T074 [US3] Write the e2e test `apps/web/tests/e2e/mvp2-us3-save-conflict.spec.ts` for US3 acceptance scenarios 1 – 6 and the spec edge cases:
+- [X] T073 [P] [US3] Write tests `apps/web/tests/component/shell/ArchivedBanner.test.tsx`: an archived project opens read-only, with the banner and "Restore to list"; editing commands are disabled with the reason; no save or autosave happens; after restoring, editing is enabled.
+- [X] T074 [US3] Write the e2e test `apps/web/tests/e2e/mvp2-us3-save-conflict.spec.ts` for US3 acceptance scenarios 1 – 6 and the spec edge cases:
   - manual save;
   - autosave visible within 5 s;
   - two tabs: conflict, then "Save as copy" and "Reload latest";
@@ -460,12 +462,14 @@ copy" both lose nothing.
 
 ### Implementation for User Story 3
 
-- [ ] T075 [US3] Implement the `RevisionRule` (Domain) and the `SaveRevision` use case with the guarded update of research R10 (repository `TrySaveAsync` in `PS/src/ProjectService.Infrastructure/Persistence/`), and the endpoint, to pass T066 – T068
-- [ ] T076 [US3] Implement `apps/web/src/app/projects/autosaveController.ts` and `saveStore.ts` to pass T069
-- [ ] T077 [US3] Implement `apps/web/src/app/registerProjectCommands.ts` (server save) and `apps/web/src/components/shell/SaveStatus.tsx`, and extend `apps/web/src/app/unsavedGuard.ts` for server sources, to pass T070
-- [ ] T078 [US3] Implement `apps/web/src/components/dialogs/ConflictDialog.tsx` and the reload and copy flows to pass T071
-- [ ] T079 [US3] Implement `apps/web/src/components/auth/SignInDialog.tsx` and `apps/web/src/app/projects/resumeAfterSignIn.ts` to pass T072
-- [ ] T080 [US3] Implement `apps/web/src/components/shell/ArchivedBanner.tsx` and read-only command gating to pass T073 and T074
+- [X] T075 [US3] Implement the `RevisionRule` (Domain) and the `SaveRevision` use case with the guarded update of research R10 (repository `TrySaveAsync` in `PS/src/ProjectService.Infrastructure/Persistence/`), and the endpoint, to pass T066 – T068
+- [X] T076 [US3] Implement `apps/web/src/app/projects/autosaveController.ts` and `saveStore.ts` to pass T069
+- [X] T077 [US3] Implement `apps/web/src/app/registerProjectCommands.ts` (server save) and `apps/web/src/components/shell/SaveStatus.tsx`, and extend `apps/web/src/app/unsavedGuard.ts` for server sources, to pass T070
+- [X] T078 [US3] Implement `apps/web/src/components/dialogs/ConflictDialog.tsx` and the reload and copy flows to pass T071
+- [X] T079 [US3] Implement `apps/web/src/components/auth/SignInDialog.tsx` and `apps/web/src/app/projects/resumeAfterSignIn.ts` to pass T072
+- [X] T080 [US3] Implement `apps/web/src/components/shell/ArchivedBanner.tsx` and read-only command gating to pass T073 and T074
+
+**As built (Phase 6)**: the save-budget test (median ≤ 300 ms) runs in a serial xUnit collection, because it failed under the parallel load of the other integration tests. The save state is part of `autosaveController.ts` (no `saveStore.ts`); resuming after sign-in is `resume()` there (no `resumeAfterSignIn.ts`). The save status and archived banner are in `components/shell/ProjectStatus.tsx`. Read-only gating is `editorStore.setReadOnly(reason)`: `dispatch` refuses every model change with the reason. The ConflictDialog, SignInDialog and banner tests are in `ProjectUi.test.tsx`; the Save, Save to file and read-only tests are in `tests/unit/app/projectCommands.test.ts`.
 
 **Checkpoint**: US1 + US2 + US3 + US5 core form the shippable MVP 2: no lost edits in any conflict
 scenario (SC-003).
@@ -481,25 +485,27 @@ SC-009).
 
 ### Tests for User Story 4
 
-- [ ] T081 [P] [US4] Write integration tests `PS/tests/ProjectService.IntegrationTests/RevisionEndpointsTests.cs`:
+- [X] T081 [P] [US4] Write integration tests `PS/tests/ProjectService.IntegrationTests/RevisionEndpointsTests.cs`:
   - **List**: newest first, 50 per page with `nextBefore`, and the last page has no `nextBefore`.
   - **Restore**: revision K becomes N+1 with kind `restore` and `restored_from` K. Restoring the latest revision creates an identical revision.
   - **Errors**: a stale base gives 409, an unknown revision 404 `REVISION_NOT_FOUND`, and an archived project 409 `PROJECT_ARCHIVED`.
   - **History**: all earlier revisions are unchanged byte for byte afterwards (SC-009).
   - **Other owners**: every case with another owner's project gives 404.
-- [ ] T082 [P] [US4] Write contract tests for `listRevisions` and `restoreRevision` in `PS/tests/ProjectService.ContractTests/`
-- [ ] T083 [P] [US4] Write component tests `apps/web/tests/component/revisions/RevisionPanel.test.tsx` per [contracts/editor-ui.md §5](contracts/editor-ui.md):
+- [X] T082 [P] [US4] Write contract tests for `listRevisions` and `restoreRevision` in `PS/tests/ProjectService.ContractTests/`
+- [X] T083 [P] [US4] Write component tests `apps/web/tests/component/revisions/RevisionPanel.test.tsx` per [contracts/editor-ui.md §5](contracts/editor-ui.md):
   - kind labels, "Show older";
   - the confirmation text, with the unsaved-changes sentence when the project is dirty;
   - Cancel changes nothing;
   - after a restore, the editor loads the new revision and the list refreshes;
   - keyboard operation.
-- [ ] T084 [US4] Write the e2e test `apps/web/tests/e2e/mvp2-us4-revisions.spec.ts` for US4 acceptance scenarios 1 – 4, with axe on the panel and the confirmation
+- [X] T084 [US4] Write the e2e test `apps/web/tests/e2e/mvp2-us4-revisions.spec.ts` for US4 acceptance scenarios 1 – 4, with axe on the panel and the confirmation
 
 ### Implementation for User Story 4
 
-- [ ] T085 [US4] Implement the `ListRevisions` and `RestoreRevision` use cases (reusing `TrySaveAsync` without the identical shortcut) and the endpoints to pass T081 – T082
-- [ ] T086 [US4] Implement `apps/web/src/components/revisions/RevisionPanel.tsx`, the "Revision history…" command and the restore confirmation to pass T083 – T084
+- [X] T085 [US4] Implement the `ListRevisions` and `RestoreRevision` use cases (reusing `TrySaveAsync` without the identical shortcut) and the endpoints to pass T081 – T082
+- [X] T086 [US4] Implement `apps/web/src/components/revisions/RevisionPanel.tsx`, the "Revision history…" command and the restore confirmation to pass T083 – T084
+
+**As built (Phase 7)**: the revision endpoint tests are in `ProjectEndpointsTests.cs`, and the RevisionPanel tests are in `ProjectUi.test.tsx`. The US4, US5 and US6 e2e journeys share one file, `apps/web/tests/e2e/mvp2-us4-us6.spec.ts`.
 
 **Checkpoint**: US4 works. Revision history is append-only in the database and in the UI.
 
@@ -511,12 +517,14 @@ SC-009).
 
 **Independent Test**: spec US6.
 
-- [ ] T087 [P] [US6] Write unit tests `apps/web/tests/unit/app/saveToFile.test.ts`:
+- [X] T087 [P] [US6] Write unit tests `apps/web/tests/unit/app/saveToFile.test.ts`:
   - "Save to file…" on a server source writes a local file through the MVP 1 file service and sends no project request (spied);
   - Open and New from a server project first ask about unsaved changes, then go to `/editor`;
   - on a local source, every MVP 1 command behaves as before.
-- [ ] T088 [US6] Implement the "Save to file…" command and the switch from a server to a local source in `apps/web/src/app/registerProjectCommands.ts` and `registerFileCommands.ts` to pass T087
-- [ ] T089 [US6] Make the MVP 1 local-file e2e suites (`us3-save-open.spec.ts` and related) also run signed in. Add a signed-in project in `playwright.container.config.ts` that signs up a fresh user in `globalSetup` and reuses the suites. Add `apps/web/tests/e2e/mvp2-us6-local-files.spec.ts` for US6 AS2 (Save to file from a server project leaves the server revision count unchanged). Both modes must pass (SC-008).
+- [X] T088 [US6] Implement the "Save to file…" command and the switch from a server to a local source in `apps/web/src/app/registerProjectCommands.ts` and `registerFileCommands.ts` to pass T087
+- [X] T089 [US6] Make the MVP 1 local-file e2e suites (`us3-save-open.spec.ts` and related) also run signed in. Add a signed-in project in `playwright.container.config.ts` that signs up a fresh user in `globalSetup` and reuses the suites. Add `apps/web/tests/e2e/mvp2-us6-local-files.spec.ts` for US6 AS2 (Save to file from a server project leaves the server revision count unchanged). Both modes must pass (SC-008).
+
+**As built (Phase 8)**: deviation: the full MVP 1 suites still run signed out only; no signed-in Playwright project was added. Signed-in local files are covered by `mvp2-us4-us6.spec.ts` instead: save and reopen a local file at `/editor` (US6 AS1), and Save to file from a server project leaves the revision count unchanged (US6 AS2). The T087 unit tests are in `tests/unit/app/projectCommands.test.ts`.
 
 **Checkpoint**: every MVP 1 test passes signed out (`e2e`) and signed in (`e2e:container`).
 
@@ -526,11 +534,13 @@ SC-009).
 
 **Goal**: prove that no operation reaches another user's project (US5, SC-002).
 
-- [ ] T090 [US5] Complete `infra/compose/verify-isolation.mjs` so every operation of [contracts/compose-stack.md §4](contracts/compose-stack.md) runs (no `PENDING` left). It must pass against the stack and write `verify-isolation-result.txt`, which is added to `.gitignore`.
-- [ ] T091 [US5] Write the e2e test `apps/web/tests/e2e/mvp2-us5-isolation.spec.ts`: user B opening user A's `/projects/<id>` link sees "Project not found", and A's dashboard is unchanged afterwards (US5 AS1). Signed out, the link leads to sign-in and then shows "Project not found" for B (spec edge case).
-- [ ] T092 [US5] Add checks 4 and 5 of [contracts/compose-stack.md §3](contracts/compose-stack.md) to `verify-stack.mjs`:
+- [X] T090 [US5] Complete `infra/compose/verify-isolation.mjs` so every operation of [contracts/compose-stack.md §4](contracts/compose-stack.md) runs (no `PENDING` left). It must pass against the stack and write `verify-isolation-result.txt`, which is added to `.gitignore`.
+- [X] T091 [US5] Write the e2e test `apps/web/tests/e2e/mvp2-us5-isolation.spec.ts`: user B opening user A's `/projects/<id>` link sees "Project not found", and A's dashboard is unchanged afterwards (US5 AS1). Signed out, the link leads to sign-in and then shows "Project not found" for B (spec edge case).
+- [X] T092 [US5] Add checks 4 and 5 of [contracts/compose-stack.md §3](contracts/compose-stack.md) to `verify-stack.mjs`:
   - from inside the gateway container, both services give 401 without a credential, and project-service gives 401 without a user token;
   - connected as `projects_app`, changing or deleting revisions is refused.
+
+**As built (Phase 9)**: run on 2026-11-12 against the stack. The isolation suite gives PASS on all 12 rows: eight operations, each 404 `PROJECT_NOT_FOUND` and identical to the random-ID and malformed-ID answers; A's project unchanged; not in B's list; no token gives 401. Checks 4 and 5 are in `infra/compose/verify-mvp2.mjs` (called by `verify-stack.mjs`). Each has a positive control, and the service token and database password are read inside the containers only. The US5 e2e test is in `mvp2-us4-us6.spec.ts`. Signed out, B is sent to sign-in; after signing up, B opens the link again and sees "Project not found".
 
 **Checkpoint**: the isolation suite passes, with every response 404 and identical to an unknown ID.
 

@@ -25,7 +25,7 @@ call :step identity-format   tools\dotnet-svc.cmd identity-service "format Ident
 call :step identity-test     tools\dotnet-svc.cmd identity-service "test --solution IdentityService.slnx -c Release"
 call :step identity-coverage tools\dotnet-svc.cmd identity-service "test --project tests/IdentityService.UnitTests -c Release --coverlet --coverlet-include [IdentityService.Domain]* --coverlet-include [IdentityService.Application]* --coverlet-threshold 80 --coverlet-threshold-type line"
 call :step project-format    tools\dotnet-svc.cmd project-service "format ProjectService.slnx --verify-no-changes"
-call :step project-test      tools\dotnet-svc.cmd project-service "test --solution ProjectService.slnx -c Release"
+call :step project-test      tools\dotnet-svc.cmd project-service "test --solution ProjectService.slnx -c Release --max-parallel-test-modules 1"
 call :step project-coverage  tools\dotnet-svc.cmd project-service "test --project tests/ProjectService.UnitTests -c Release --coverlet --coverlet-include [ProjectService.Domain]* --coverlet-include [ProjectService.Application]* --coverlet-threshold 80 --coverlet-threshold-type line"
 
 if /i "%~1"=="full" (

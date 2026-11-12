@@ -12,6 +12,7 @@ ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 CI=true
 WORKDIR /src
 COPY services/dotnet/ services/dotnet/
 COPY services/project-service/Directory.Build.props services/project-service/Directory.Packages.props services/project-service/global.json services/project-service/
+COPY packages/contracts/canonical-schema/ packages/contracts/canonical-schema/
 COPY services/project-service/src/ services/project-service/src/
 WORKDIR /src/services/project-service
 RUN dotnet restore src/ProjectService.Api/ProjectService.Api.csproj --locked-mode  && dotnet publish src/ProjectService.Api/ProjectService.Api.csproj -c Release -o /out --no-restore -p:UseAppHost=false  && rm -f /out/*.pdb  && mkdir -p /mounts/sf-service /mounts/sf-keys /mounts/sf-db

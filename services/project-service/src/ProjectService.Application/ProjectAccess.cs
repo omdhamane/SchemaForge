@@ -11,16 +11,56 @@ public sealed record ProjectSummary(
     DateTimeOffset UpdatedAt,
     int LatestRevision);
 
+/// <summary>One revision's metadata (projects.v1.yaml <c>Revision</c>).</summary>
+public sealed record RevisionSummary(int Number, RevisionKind Kind, int? RestoredFrom, DateTimeOffset CreatedAt, int SizeBytes);
+
+/// <summary>A document that passed the checks: UTF-8 text without BOM, its SHA-256 and size.</summary>
+public sealed record CheckedDocument(string Text, byte[] Hash, int SizeBytes);
+
+public enum StoreStatus
+{
+    Saved,
+    Unchanged,
+    Conflict,
+    Archived,
+    NotFound,
+}
+
+/// <summary>What a guarded save did (research R10).</summary>
+public sealed record StoreOutcome(StoreStatus Status, ProjectSummary? Project = null, RevisionSummary? Revision = null, int? LatestRevision = null);
+
 /// <summary>
 /// Owner-scoped project storage (FR-040, research R10). Every method takes an
 /// <see cref="OwnerId"/>, so a lookup without an owner doesn't compile; a project of another owner
-/// is never returned.
+/// is never returned or changed.
 /// </summary>
 public interface IProjectRepository
 {
     Task<ProjectSummary?> FindAsync(OwnerId owner, Guid projectId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ProjectSummary>> ListAsync(OwnerId owner, bool archived, CancellationToken cancellationToken);
+
+    /// <summary>A new project whose revision 1 is <paramref name="document"/>.</summary>
+    Task<ProjectSummary> CreateAsync(OwnerId owner, ProjectName name, RevisionKind kind, CheckedDocument document, CancellationToken cancellationToken);
+
+    /// <summary>Renames and/or archives; renaming updates "last modified", archiving doesn't.</summary>
+    Task<ProjectSummary?> UpdateAsync(OwnerId owner, Guid projectId, ProjectName? name, bool? archived, CancellationToken cancellationToken);
+
+    /// <summary>A copy "&lt;name&gt; (copy)" whose revision 1 is the source's latest document.</summary>
+    Task<ProjectSummary?> DuplicateAsync(OwnerId owner, Guid projectId, CancellationToken cancellationToken);
+
+    /// <summary>The stored document of one revision, or null when the revision doesn't exist.</summary>
+    Task<string?> GetDocumentAsync(OwnerId owner, Guid projectId, int number, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Stores <paramref name="document"/> as revision <paramref name="baseRevision"/> + 1, if
+    /// the base is still the latest revision and the project isn't archived, in one transaction.
+    /// Without <paramref name="restoredFrom"/>, a document identical to the latest stores nothing.
+    /// </summary>
+    Task<StoreOutcome> TrySaveAsync(OwnerId owner, Guid projectId, int baseRevision, RevisionKind kind, CheckedDocument document, int? restoredFrom, CancellationToken cancellationToken);
+
+    /// <summary>Revisions newest first, numbers below <paramref name="before"/> when given.</summary>
+    Task<IReadOnlyList<RevisionSummary>> ListRevisionsAsync(OwnerId owner, Guid projectId, int? before, int limit, CancellationToken cancellationToken);
 }
 
 /// <summary>The outcome of looking up a project for an owner.</summary>

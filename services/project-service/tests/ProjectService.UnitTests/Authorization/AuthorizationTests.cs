@@ -1,6 +1,7 @@
 using System.Reflection;
 using ProjectService.Application;
 using ProjectService.Domain;
+using ProjectService.UnitTests.Support;
 
 namespace ProjectService.UnitTests.Authorization;
 
@@ -52,26 +53,23 @@ public sealed class ProjectAccessTests
 {
     private static readonly OwnerId Ana = OwnerId.FromVerifiedSubject(Guid.CreateVersion7().ToString())!.Value;
     private static readonly OwnerId Ben = OwnerId.FromVerifiedSubject(Guid.CreateVersion7().ToString())!.Value;
-    private static readonly ProjectSummary AnasProject =
-        new(Guid.CreateVersion7(), "Shop", false, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, 1);
+    private readonly InMemoryProjects _store = new();
+    private readonly ProjectSummary AnasProject;
 
-    private sealed class OneProject : IProjectRepository
+    public ProjectAccessTests()
     {
-        public Task<ProjectSummary?> FindAsync(OwnerId owner, Guid projectId, CancellationToken cancellationToken) =>
-            Task.FromResult(owner == Ana && projectId == AnasProject.Id ? AnasProject : null);
-
-        public Task<IReadOnlyList<ProjectSummary>> ListAsync(OwnerId owner, bool archived, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<ProjectSummary>>(owner == Ana && !archived ? [AnasProject] : []);
+        AnasProject = _store.CreateAsync(Ana, ProjectName.Parse("Shop")!, RevisionKind.Create, new CheckedDocument("{}", [0], 2), CancellationToken.None).Result;
+        _access = new ProjectAccess(_store);
     }
 
-    private readonly ProjectAccess _access = new(new OneProject());
+    private readonly ProjectAccess _access;
 
     [Fact]
     public async Task TheOwner_FindsTheProject()
     {
         var result = await _access.FindAsync(Ana, AnasProject.Id.ToString(), CancellationToken.None);
         Assert.True(result.Found);
-        Assert.Same(AnasProject, result.Project);
+        Assert.Equal(AnasProject, result.Project);
         Assert.False(result.Refused);
     }
 

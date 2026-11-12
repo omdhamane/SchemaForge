@@ -36,6 +36,18 @@ public class ServiceFactory : WebApplicationFactory<Program>
         ["SF_DB_USER"] = "projects_app",
     };
 
+    /// <summary>Points the service at the test database as the runtime role.</summary>
+    public ServiceFactory UseDatabase(PostgresFixture database)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        Settings["SF_DB_HOST"] = database.App.Host;
+        Settings["SF_DB_PORT"] = database.App.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Settings["SF_DB_NAME"] = database.App.Name;
+        Settings["SF_DB_USER"] = database.App.User;
+        Settings["SF_DB_PASSWORD_FILE"] = database.App.PasswordFile;
+        return this;
+    }
+
     /// <summary>Extra endpoints for frame tests (throwing, echoing); none in production.</summary>
     public List<Action<IEndpointRouteBuilder>> ExtraEndpoints { get; } = [];
 

@@ -1,9 +1,13 @@
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using ProjectService.Api.Endpoints;
+using ProjectService.Application;
+using ProjectService.Infrastructure.Documents;
 using ProjectService.Infrastructure.Persistence;
 using ProjectService.Infrastructure.Tokens;
 
@@ -34,6 +38,7 @@ public static class ServiceHost
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(new LogSink(Console.Out));
         services.AddSingleton<IReadinessCheck, DatabaseReadiness>();
+        AddProjects(services);
         // identity-service's public key, for checking access tokens (research R4).
         services.AddSingleton(provider =>
         {
@@ -57,6 +62,17 @@ public static class ServiceHost
         _ = app.Services.GetRequiredService<ServiceCredential>();
         ConfigurePipeline(app);
         return app;
+    }
+
+    /// <summary>Projects and revisions: document checks, persistence, use cases (US2 – US4).</summary>
+    private static void AddProjects(IServiceCollection services)
+    {
+        services.AddSingleton<DocumentChecker>();
+        services.AddSingleton<IDocumentChecks, DocumentChecks>();
+        services.AddDbContextFactory<ProjectsDbContext>((provider, options) =>
+            options.UseNpgsql(provider.GetRequiredService<DatabaseSettings>().ConnectionString()));
+        services.AddSingleton<IProjectRepository, ProjectStore>();
+        services.AddSingleton<ProjectsService>();
     }
 
     private static void ConfigureLogging(WebApplicationBuilder builder)
@@ -144,6 +160,7 @@ public static class ServiceHost
         app.UseMiddleware<UserAuthenticationMiddleware>();
 
         Health.Map(app, settings.ServiceName);
+        ProjectEndpoints.Map(app);
         foreach (var contributor in app.Services.GetServices<IEndpointContributor>())
         {
             contributor.Map(app);

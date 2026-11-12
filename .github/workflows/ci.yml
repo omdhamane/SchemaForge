@@ -177,7 +177,7 @@ jobs:
       - name: Format check
         run: dotnet format ${{ matrix.service.name }}.slnx --verify-no-changes --no-restore
       - name: Build and test (analyzers as errors)
-        run: dotnet test --solution ${{ matrix.service.name }}.slnx -c Release
+        run: dotnet test --solution ${{ matrix.service.name }}.slnx -c Release --max-parallel-test-modules 1
       - name: Coverage floor (Domain + Application, 80 % lines)
         run: >-
           dotnet test --project tests/${{ matrix.service.name }}.UnitTests -c Release

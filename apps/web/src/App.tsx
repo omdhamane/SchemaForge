@@ -7,28 +7,42 @@ import { useStore } from "zustand";
 import { commandRegistry } from "@/app/commands";
 import { createFileService } from "@/app/fileService/fileService";
 import { appNavigation, routeTitle } from "@/app/navigation";
+import {
+  appAutosave,
+  appProjectSession,
+  appProjectsApi,
+  appProjectsStore,
+} from "@/app/projects/appProjects";
+import { appDocumentSource } from "@/app/projects/documentSource";
+import type { OpenResult } from "@/app/projects/projectSession";
 import { appSession } from "@/app/session/sessionStore";
 import { registerAppCommands } from "@/app/registerAppCommands";
 import { createFocusIssue } from "@/app/focusIssue";
 import { createFileActions } from "@/app/registerFileCommands";
+import { createProjectAwareFileActions } from "@/app/registerProjectCommands";
 import { requestSql } from "@/app/sqlExport/requestSql";
 import { appSqlExportStore } from "@/app/sqlExport/store";
 import { createUnsavedGuard } from "@/app/unsavedGuard";
 import { settingsStore } from "@/app/settings";
 import { createShortcutDispatcher } from "@/app/shortcuts";
-import { editorStore } from "@/app/store";
+import { editorStore, selectIsDirty, useEditor } from "@/app/store";
 import { uiStore } from "@/app/ui";
+import { checkFileSize, safeParse } from "@/domain/serialization/parse";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ConfirmDeleteDialog } from "@/components/dialogs/ConfirmDeleteDialog";
+import { ConflictDialog } from "@/components/dialogs/ConflictDialog";
 import { CreateRelationshipDialog } from "@/components/dialogs/CreateRelationshipDialog";
 import { MessageDialog } from "@/components/dialogs/MessageDialog";
 import { SqlExportDialog } from "@/components/dialogs/SqlExportDialog";
 import { ShortcutsDialog } from "@/components/dialogs/ShortcutsDialog";
 import { UnsavedChangesDialog } from "@/components/dialogs/UnsavedChangesDialog";
 import { SignInPage, SignUpPage } from "@/components/auth/AuthPages";
+import { SignInDialog } from "@/components/auth/SignInDialog";
+import { Dashboard, type DashboardActions } from "@/components/dashboard/Dashboard";
 import { NotFoundPage } from "@/components/pages/NotFoundPage";
-import { ProjectsHome } from "@/components/pages/ProjectsHome";
+import { RevisionPanel } from "@/components/revisions/RevisionPanel";
 import { AppShell } from "@/components/shell/AppShell";
+import { ArchivedBanner } from "@/components/shell/ProjectStatus";
 
 // Registered once at module load, before the first render, so controls know which commands exist.
 const unsavedGuard = createUnsavedGuard(editorStore, uiStore);
@@ -38,35 +52,75 @@ const sqlExportStore = appSqlExportStore({
   request: (model) => requestSql(model),
 });
 const focusIssue = createFocusIssue(editorStore, uiStore);
+const files = createFileService(window);
+const navigate = (path: string, options?: { replace?: boolean }) =>
+  appNavigation.getState().navigate(path, options);
+const localFileActions = (confirmDiscard: () => Promise<boolean>) =>
+  createFileActions({ editor: editorStore, ui: uiStore, files, confirmDiscard });
+const fileActions = createProjectAwareFileActions({
+  local: localFileActions(unsavedGuard.confirmDiscard),
+  localWithoutAsking: localFileActions(async () => true),
+  editor: editorStore,
+  ui: uiStore,
+  files,
+  source: appDocumentSource,
+  autosave: appAutosave,
+  confirmDiscard: unsavedGuard.confirmDiscard,
+  navigate,
+});
+
+/** The revision panel's open state (outside React so the command can open it). */
+let setHistoryOpen: (open: boolean) => void = () => undefined;
+
 registerAppCommands({
   registry: commandRegistry,
   editor: editorStore,
   ui: uiStore,
   settings: settingsStore,
-  fileActions: createFileActions({
-    editor: editorStore,
-    ui: uiStore,
-    files: createFileService(window),
-    confirmDiscard: unsavedGuard.confirmDiscard,
-  }),
+  fileActions,
   sqlExport: { generate: () => sqlExportStore.getState().generate() },
+  projects: {
+    source: appDocumentSource,
+    saveToFile: () => fileActions.saveToFile(),
+    openHistory: () => setHistoryOpen(true),
+  },
 });
 
 const dispatcher = createShortcutDispatcher({ registry: commandRegistry, settings: settingsStore });
 
-/** The editor with its dialogs and keyboard shortcuts (MVP 1, unchanged). */
+/** The editor with its dialogs and keyboard shortcuts (MVP 1), plus the server-project dialogs. */
 function EditorApp() {
+  const source = useStore(appDocumentSource, (s) => s.source);
+  const dirty = useEditor(selectIsDirty);
+  const [historyOpen, setOpen] = useState(false);
+
   useEffect(() => {
+    setHistoryOpen = setOpen;
     const onKeyDown = (event: KeyboardEvent) => {
       dispatcher.handleKeyDown(event);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      setHistoryOpen = () => undefined;
+    };
   }, []);
+
+  const server = source.kind === "server" ? source : null;
+  const restoreToList = async () => {
+    if (!server) return;
+    const result = await appProjectsApi.update(server.projectId, { archived: false });
+    if (result.kind === "ok") {
+      appDocumentSource.getState().update({ archived: false });
+      appAutosave.getState().reset();
+    }
+  };
 
   return (
     <>
-      <AppShell />
+      <AppShell
+        banner={server?.archived ? <ArchivedBanner onRestore={() => void restoreToList()} /> : null}
+      />
       <ConfirmDeleteDialog />
       <CreateRelationshipDialog />
       <UnsavedChangesDialog />
@@ -80,21 +134,135 @@ function EditorApp() {
         }}
       />
       <CommandPalette />
+      <ConflictDialog
+        autosave={appAutosave}
+        onSaveAsCopy={async () => {
+          await appProjectSession.saveAsCopy();
+        }}
+        onReload={async () => {
+          await appProjectSession.reloadLatest();
+        }}
+      />
+      <SignInDialog autosave={appAutosave} session={appSession} />
+      <RevisionPanel
+        open={historyOpen && server !== null}
+        projectId={server?.projectId ?? null}
+        api={appProjectsApi}
+        dirty={dirty}
+        readOnly={server?.archived ?? false}
+        onClose={() => setOpen(false)}
+        onRestore={async (number) => {
+          await appProjectSession.restore(number);
+        }}
+      />
     </>
   );
 }
+
+/** A server project's link (contracts/editor-ui.md §1): opens it, or explains why it can't. */
+function ProjectRoute({ projectId }: { projectId: string }) {
+  const source = useStore(appDocumentSource, (s) => s.source);
+  const current = source.kind === "server" && source.projectId === projectId;
+  const [result, setResult] = useState<OpenResult | null>(null);
+
+  useEffect(() => {
+    if (current) return;
+    let cancelled = false;
+    void appProjectSession.open(projectId).then((outcome) => {
+      if (!cancelled) setResult(outcome);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- open only when the link changes
+  }, [projectId]);
+
+  if (current) return <EditorApp />;
+  if (result === null) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted-foreground"
+      >
+        Opening the project…
+      </div>
+    );
+  }
+  const message =
+    result.kind === "unreadable"
+      ? `This project can't be opened: ${result.message}`
+      : result.kind === "unavailable"
+        ? "SchemaForge can't be reached right now. Try again shortly."
+        : "This project doesn't exist, or it isn't yours.";
+  return (
+    <NotFoundPage
+      title={
+        result.kind === "notFound" || result.kind === "signedOut"
+          ? "Project not found"
+          : "Project can't be opened"
+      }
+      message={message}
+      linkLabel="Back to projects"
+      onHome={() => navigate("/")}
+    />
+  );
+}
+
+/** The file name without its extensions, as the default project name for an import. */
+const nameFromFile = (fileName: string) =>
+  fileName.replace(/(\.schemaforge)?\.json$/i, "") || "Imported model";
+
+const dashboardActions: DashboardActions = {
+  open: (projectId) => navigate(`/projects/${projectId}`),
+  async createNew(name) {
+    const result = await appProjectSession.createNew(name);
+    return result.kind === "ok"
+      ? { ok: true }
+      : {
+          ok: false,
+          message: result.kind === "refused" ? result.message : "The project couldn't be created.",
+        };
+  },
+  openLocalFile() {
+    appDocumentSource.getState().setLocal();
+    navigate("/editor");
+    commandRegistry.run("model.open");
+  },
+  async pickImport() {
+    const file = await files.open().catch(() => null);
+    if (!file) return null;
+    const tooLarge = checkFileSize(file.size);
+    if (tooLarge) return { message: `Cannot import ${file.name}: ${tooLarge}` };
+    const bytes = await file.read();
+    const parsed = safeParse(bytes);
+    if (!parsed.ok) return { message: `Cannot import ${file.name}: ${parsed.message}` };
+    return { name: nameFromFile(file.name), text: new TextDecoder().decode(bytes) };
+  },
+  async importFile(name, text) {
+    const result = await appProjectSession.importFile(name, text);
+    return result.kind === "ok"
+      ? { ok: true }
+      : {
+          ok: false,
+          message: result.kind === "refused" ? result.message : "The file couldn't be imported.",
+        };
+  },
+};
 
 /** How long the first session check may show a neutral loading view (contracts/editor-ui.md §1). */
 const SESSION_CHECK_MS = 3000;
 
 /**
- * The route switch (feature 004, T031, T047; contracts/editor-ui.md §1). Signed out, `/` and
- * `/editor` show the MVP 1 editor unchanged; signed in, `/` is the projects page.
+ * The route switch (feature 004, T031, T047, T065; contracts/editor-ui.md §1). Signed out, `/` and
+ * `/editor` show the MVP 1 editor unchanged; signed in, `/` is the dashboard.
  */
 export function App() {
   const route = useStore(appNavigation, (state) => state.route);
-  const navigate = useStore(appNavigation, (state) => state.navigate);
   const status = useStore(appSession, (state) => state.status);
+  const projectName = useStore(appDocumentSource, (s) =>
+    s.source.kind === "server" ? s.source.name : undefined,
+  );
   const [checkTimedOut, setCheckTimedOut] = useState(false);
   const signedIn = status === "signedIn";
   // After 3 s the app goes on as signed out, even if the first check hasn't answered yet.
@@ -107,8 +275,8 @@ export function App() {
     return () => clearTimeout(timeout);
   }, []);
   useEffect(() => {
-    document.title = routeTitle(route, { signedIn });
-  }, [route, signedIn]);
+    document.title = routeTitle(route, { signedIn, projectName });
+  }, [route, signedIn, projectName]);
 
   const redirect = (path: string) => {
     queueMicrotask(() => navigate(path, { replace: true }));
@@ -136,7 +304,12 @@ export function App() {
   switch (route.name) {
     case "home":
       return signedIn ? (
-        <ProjectsHome session={appSession} navigate={(path) => navigate(path)} />
+        <Dashboard
+          session={appSession}
+          projects={appProjectsStore}
+          actions={dashboardActions}
+          navigate={navigate}
+        />
       ) : (
         <EditorApp />
       );
@@ -166,15 +339,7 @@ export function App() {
       if (!signedIn) {
         return redirect(`/sign-in?next=${encodeURIComponent(`/projects/${route.projectId}`)}`);
       }
-      // Opening server projects arrives with the dashboard (US2); until then no project exists.
-      return (
-        <NotFoundPage
-          title="Project not found"
-          message="This project doesn't exist, or it isn't yours."
-          linkLabel="Back to projects"
-          onHome={() => navigate("/")}
-        />
-      );
+      return <ProjectRoute key={route.projectId} projectId={route.projectId} />;
     default:
       return <NotFoundPage onHome={() => navigate("/")} />;
   }

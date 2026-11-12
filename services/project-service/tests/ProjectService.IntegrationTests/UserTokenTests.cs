@@ -31,7 +31,7 @@ public sealed class UserTokenTests : IDisposable
     private async Task<(HttpStatusCode Status, string? Code)> Get(string? token, bool serviceCredential = true)
     {
         using var client = serviceCredential ? _factory.CreateServiceClient() : _factory.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/projects");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/projects/not-a-uuid");
         if (token is not null)
         {
             request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {token}");
@@ -52,7 +52,7 @@ public sealed class UserTokenTests : IDisposable
     [Fact]
     public async Task ValidToken_IsAccepted()
     {
-        Assert.Equal((HttpStatusCode.NotFound, "NOT_FOUND"), await Get(_key.Token(_user)));
+        Assert.Equal((HttpStatusCode.NotFound, "PROJECT_NOT_FOUND"), await Get(_key.Token(_user)));
     }
 
     public static TheoryData<string> RefusedKinds() =>
@@ -133,13 +133,13 @@ public sealed class JwksReloadIntervalTests : IDisposable
     public async Task ReloadsAreRateLimited()
     {
         using var client = _factory.CreateServiceClient();
-        using var first = new HttpRequestMessage(HttpMethod.Get, "/api/v1/projects");
+        using var first = new HttpRequestMessage(HttpMethod.Get, "/api/v1/projects/not-a-uuid");
         first.Headers.Authorization = new("Bearer", _key.Token(Guid.CreateVersion7()));
         Assert.Equal(HttpStatusCode.NotFound, (await client.SendAsync(first)).StatusCode);
 
         using var next = new TestKeys("kid-b");
         next.WriteJwks(_factory.JwksFile, _key);
-        using var second = new HttpRequestMessage(HttpMethod.Get, "/api/v1/projects");
+        using var second = new HttpRequestMessage(HttpMethod.Get, "/api/v1/projects/not-a-uuid");
         second.Headers.Authorization = new("Bearer", next.Token(Guid.CreateVersion7()));
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(second)).StatusCode);
     }

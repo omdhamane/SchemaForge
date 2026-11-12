@@ -4,11 +4,13 @@
  * Open, Save, Save as) with shortcuts, the current file name and unsaved state, validation status,
  * and help. Buttons run registered commands and are disabled until a command is registered.
  */
-import { ChevronDown, CircleHelp, FileCode, FolderOpen, Save } from "lucide-react";
+import { ChevronDown, CircleHelp, FileCode, FolderOpen, History, Save } from "lucide-react";
 import type { ReactNode } from "react";
 import { useStore } from "zustand";
 import { commandRegistry, type CommandId } from "@/app/commands";
 import { appNavigation } from "@/app/navigation";
+import { appAutosave } from "@/app/projects/appProjects";
+import { appDocumentSource } from "@/app/projects/documentSource";
 import { appSession } from "@/app/session/sessionStore";
 import { ariaKeyShortcuts, detectPlatform, formatShortcut } from "@/app/shortcuts";
 import { selectIsDirty, useEditor } from "@/app/store";
@@ -21,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ValidationStatus } from "@/components/validation/ValidationStatus";
+import { SaveStatus } from "./ProjectStatus";
 import { UserMenu } from "./UserMenu";
 
 const FILE_MENU: Array<{ command: CommandId; label: string }> = [
@@ -28,6 +31,7 @@ const FILE_MENU: Array<{ command: CommandId; label: string }> = [
   { command: "model.open", label: "Open…" },
   { command: "model.save", label: "Save" },
   { command: "model.saveAs", label: "Save as…" },
+  { command: "model.saveToFile", label: "Save to file…" },
 ];
 
 const headerButtonClass = [
@@ -76,6 +80,18 @@ function FileMenu() {
 function DocumentName() {
   const fileName = useStore(uiStore, (s) => s.fileName);
   const dirty = useEditor(selectIsDirty);
+  const source = useStore(appDocumentSource, (s) => s.source);
+  if (source.kind === "server") {
+    // A server project: its name and the save status (feature 004, contracts/editor-ui.md §4).
+    return (
+      <div className="flex min-w-0 items-center gap-3 text-sm">
+        <span className="truncate font-medium" title={source.name}>
+          {source.name}
+        </span>
+        <SaveStatus autosave={appAutosave} />
+      </div>
+    );
+  }
   return (
     <p className="flex min-w-0 items-center gap-2 text-sm">
       <span className="truncate" title={fileName ?? "untitled.schemaforge.json"}>
@@ -87,6 +103,22 @@ function DocumentName() {
         </span>
       ) : null}
     </p>
+  );
+}
+
+/** "Revision history…" for a server project (feature 004, T086). */
+function HistoryButton() {
+  const server = useStore(appDocumentSource, (s) => s.source.kind === "server");
+  if (!server) return null;
+  return (
+    <button
+      type="button"
+      className={headerButtonClass}
+      onClick={() => commandRegistry.run("project.history")}
+    >
+      <History aria-hidden="true" className="size-4" />
+      History
+    </button>
   );
 }
 
@@ -155,6 +187,7 @@ export function Header() {
 
       <div className="ml-auto flex items-center gap-3">
         <ValidationStatus />
+        <HistoryButton />
         <HeaderButton
           command="help.shortcuts"
           label="Keyboard shortcuts"
