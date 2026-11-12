@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SandboxWorker.UnitTests</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- Test naming (Method_Condition_Result), xUnit context and public test types. -->
+    <NoWarn>$(NoWarn);CA1707;CA2007;CA1515;CA1861;CA1062;CA2234;CA1849;CA1031;xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/SandboxWorker.Domain/SandboxWorker.Domain.csproj" />
+    <ProjectReference Include="../../src/SandboxWorker.Application/SandboxWorker.Application.csproj" />
+    <ProjectReference Include="../../src/SandboxWorker.Infrastructure/SandboxWorker.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/SandboxWorker.Host/SandboxWorker.Host.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="coverlet.MTP" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

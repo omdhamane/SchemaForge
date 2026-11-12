@@ -10,8 +10,6 @@ info:
     serves the same paths on the internal network and also requires the gateway's per-caller
     service credential (X-SF-Service-Token, ADR-0014). Error codes follow the 004 gateway and
     projects API (VALIDATION_FAILED, REQUEST_TOO_LARGE, SERVICE_UNAVAILABLE, UPSTREAM_TIMEOUT).
-    Draft; moves to
-    packages/contracts/openapi/sandbox.v1.yaml in Foundation.
 servers:
   - url: http://localhost:8080
     description: Local stack, web container (SF_WEB_PORT); /api is proxied to the gateway
@@ -74,6 +72,7 @@ paths:
                     items: { $ref: "#/components/schemas/Run" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Limited" }
   /api/v1/projects/{projectId}/sandbox-runs/{runId}:
     parameters:
       - $ref: "#/components/parameters/ProjectId"
@@ -84,12 +83,17 @@ paths:
       summary: A run with its log and, when it succeeded, its result.
       responses:
         "200":
-          description: The run.
+          description: The run. Poll with If-None-Match; an unchanged run is a 304.
           headers:
+            ETag: { schema: { type: string } }
             X-Request-ID: { $ref: "#/components/headers/RequestId" }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/RunDetail" }
+        "304":
+          description: Not modified since the ETag in If-None-Match.
+          headers:
+            ETag: { schema: { type: string } }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "410": { $ref: "#/components/responses/Error" }
@@ -168,7 +172,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Limited:
-      description: RATE_LIMITED, RUN_QUOTA (429) or SANDBOX_BUSY (503).
+      description: RATE_LIMITED, RUN_QUOTA (429), or SANDBOX_BUSY or SANDBOX_UNAVAILABLE (503).
       headers:
         Retry-After: { $ref: "#/components/headers/RetryAfter" }
         X-Request-ID: { $ref: "#/components/headers/RequestId" }
@@ -194,25 +198,18 @@ components:
       type: string
       enum: [queued, running, succeeded, failed, timedOut, cancelled]
     Issue:
-      description: >
-        Exactly the schema engine's Issue (schema-engine.v1.yaml); moved documents $ref it instead
-        of copying it.
-      type: object
-      additionalProperties: false
-      required: [code, severity, targetKind, targetId, tableId, message]
-      properties:
-        code: { type: string, pattern: "^SF-V[0-9]{3}$" }
-        severity: { type: string, enum: [error, warning] }
-        targetKind:
-          type: string
-          enum: [table, column, primaryKey, uniqueConstraint, index, foreignKey]
-        targetId: { type: string }
-        tableId: { type: [string, "null"] }
-        message: { type: string }
+      # Exactly the schema engine's issue; the sandbox passes engine issues through unchanged.
+      $ref: "./schema-engine.v1.yaml#/components/schemas/Issue"
     Run:
       type: object
-      additionalProperties: false
-      required: [id, projectId, revision, status, scriptSha256, scriptBytes, queuedAt, expiresAt, warnings]
+      allOf: [{ $ref: "#/components/schemas/RunFields" }]
+      unevaluatedProperties: false
+    RunFields:
+      # The fields of Run, open so RunDetail can add to them; Run and RunDetail are closed with
+      # unevaluatedProperties (an additionalProperties here would refuse RunDetail's log and result).
+      type: object
+      required:
+        [id, projectId, revision, status, scriptSha256, scriptBytes, queuedAt, expiresAt, warnings]
       properties:
         id: { type: string, format: uuid }
         projectId: { type: string, format: uuid }
@@ -220,7 +217,18 @@ components:
         status: { $ref: "#/components/schemas/RunStatus" }
         failureCode:
           type: [string, "null"]
-          enum: [SQL_ERROR, TIME_LIMIT, DISK_LIMIT, SIZE_LIMIT, MEMORY_LIMIT, SCRIPT_MISMATCH, WORKER_STOPPED, QUEUE_EXPIRED, null]
+          enum:
+            [
+              SQL_ERROR,
+              TIME_LIMIT,
+              DISK_LIMIT,
+              SIZE_LIMIT,
+              MEMORY_LIMIT,
+              SCRIPT_MISMATCH,
+              WORKER_STOPPED,
+              QUEUE_EXPIRED,
+              null,
+            ]
         limitReached: { type: [string, "null"], maxLength: 100 }
         queuePosition: { type: [integer, "null"], minimum: 1 }
         scriptSha256: { type: string, pattern: "^[0-9a-f]{64}$" }
@@ -233,8 +241,10 @@ components:
           type: array
           items: { $ref: "#/components/schemas/Issue" }
     RunDetail:
+      type: object
+      unevaluatedProperties: false
       allOf:
-        - { $ref: "#/components/schemas/Run" }
+        - { $ref: "#/components/schemas/RunFields" }
         - type: object
           required: [log]
           properties:
@@ -253,11 +263,11 @@ components:
         at: { type: string, format: date-time }
         kind: { type: string, enum: [timeline, notice, error] }
         message: { type: string, maxLength: 4096 }
-        detail: { type: string, maxLength: 4096 }
-        hint: { type: string, maxLength: 4096 }
-        sqlState: { type: string, pattern: "^[0-9A-Z]{5}$" }
-        line: { type: integer, minimum: 1 }
-        column: { type: integer, minimum: 1 }
+        detail: { type: [string, "null"], maxLength: 4096 }
+        hint: { type: [string, "null"], maxLength: 4096 }
+        sqlState: { type: [string, "null"], pattern: "^[0-9A-Z]{5}$" }
+        line: { type: [integer, "null"], minimum: 1 }
+        column: { type: [integer, "null"], minimum: 1 }
     RunResult:
       type: object
       additionalProperties: false
@@ -297,14 +307,16 @@ components:
                     columns: { type: array, items: { type: string } }
                     definition: { type: string }
                     references:
-                      type: object
+                      type: [object, "null"]
                       additionalProperties: false
                       required: [table, columns, onDelete, onUpdate]
                       properties:
                         table: { type: string }
                         columns: { type: array, items: { type: string } }
-                        onDelete: { type: string, enum: [noAction, restrict, cascade, setNull, setDefault] }
-                        onUpdate: { type: string, enum: [noAction, restrict, cascade, setNull, setDefault] }
+                        onDelete:
+                          { type: string, enum: [noAction, restrict, cascade, setNull, setDefault] }
+                        onUpdate:
+                          { type: string, enum: [noAction, restrict, cascade, setNull, setDefault] }
               indexes:
                 type: array
                 items:

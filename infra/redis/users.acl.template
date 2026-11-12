@@ -1,0 +1,2 @@
+user default off
+user orchestrator on #__SHA256_orchestrator__ ~sbx:* resetchannels -@all +@read +@write +@keyspace +@scripting +@connection +@transaction -@dangerous +info

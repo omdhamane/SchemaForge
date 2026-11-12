@@ -10,6 +10,7 @@ import { registerHelpCommands } from "./registerHelpCommands";
 import { registerModelCommands } from "./registerModelCommands";
 import { createDocumentSourceStore, type DocumentSourceStore } from "./projects/documentSource";
 import { registerProjectCommands } from "./registerProjectCommands";
+import { registerSandboxCommands } from "./sandbox/registerSandboxCommands";
 import { registerSqlCommands } from "./registerSqlCommands";
 import { registerViewCommands } from "./registerViewCommands";
 import type { SettingsStore } from "./settings";
@@ -33,6 +34,8 @@ export interface AppCommandDeps {
     saveToFile(): Promise<void>;
     openHistory(): void;
   };
+  /** "Run in sandbox" (feature 005); without it the command is never enabled. */
+  sandbox?: { request(): void };
 }
 
 export function registerAppCommands({
@@ -43,7 +46,9 @@ export function registerAppCommands({
   fileActions,
   sqlExport,
   projects,
+  sandbox,
 }: AppCommandDeps): () => void {
+  const source = projects?.source ?? createDocumentSourceStore();
   const offs = [
     registerCoreCommands(registry),
     registerModelCommands(registry, editor, ui),
@@ -55,8 +60,13 @@ export function registerAppCommands({
     registerProjectCommands(
       registry,
       projects ?? { saveToFile: () => fileActions.save(true), openHistory: () => undefined },
-      projects?.source ?? createDocumentSourceStore(),
+      source,
       ui,
+    ),
+    registerSandboxCommands(
+      registry,
+      sandbox?.request ?? (() => undefined),
+      sandbox ? source : createDocumentSourceStore(),
     ),
   ];
   return () => offs.forEach((off) => off());

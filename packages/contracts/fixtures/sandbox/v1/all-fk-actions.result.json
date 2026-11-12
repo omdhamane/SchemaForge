@@ -1,0 +1,194 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "child",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "ref_1",
+          "position": 2,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "ref_2",
+          "position": 3,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "ref_3",
+          "position": 4,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "ref_4",
+          "position": 5,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "ref_5",
+          "position": 6,
+          "type": "bigint",
+          "nullable": true,
+          "default": "0",
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "child_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        },
+        {
+          "name": "child_ref_1_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "ref_1"
+          ],
+          "definition": "FOREIGN KEY (ref_1) REFERENCES parent(id)",
+          "references": {
+            "table": "parent",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        },
+        {
+          "name": "child_ref_2_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "ref_2"
+          ],
+          "definition": "FOREIGN KEY (ref_2) REFERENCES parent(id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+          "references": {
+            "table": "parent",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "restrict",
+            "onUpdate": "restrict"
+          }
+        },
+        {
+          "name": "child_ref_3_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "ref_3"
+          ],
+          "definition": "FOREIGN KEY (ref_3) REFERENCES parent(id) ON UPDATE CASCADE ON DELETE CASCADE",
+          "references": {
+            "table": "parent",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "cascade",
+            "onUpdate": "cascade"
+          }
+        },
+        {
+          "name": "child_ref_4_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "ref_4"
+          ],
+          "definition": "FOREIGN KEY (ref_4) REFERENCES parent(id) ON UPDATE SET NULL ON DELETE SET NULL",
+          "references": {
+            "table": "parent",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "setNull",
+            "onUpdate": "setNull"
+          }
+        },
+        {
+          "name": "child_ref_5_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "ref_5"
+          ],
+          "definition": "FOREIGN KEY (ref_5) REFERENCES parent(id) ON UPDATE SET DEFAULT ON DELETE SET DEFAULT",
+          "references": {
+            "table": "parent",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "setDefault",
+            "onUpdate": "setDefault"
+          }
+        }
+      ],
+      "indexes": [
+        {
+          "name": "child_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "parent",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "parent_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "parent_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

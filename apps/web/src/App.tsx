@@ -17,6 +17,9 @@ import { appDocumentSource } from "@/app/projects/documentSource";
 import type { OpenResult } from "@/app/projects/projectSession";
 import { appSession } from "@/app/session/sessionStore";
 import { registerAppCommands } from "@/app/registerAppCommands";
+import { createRunStore } from "@/app/sandbox/runStore";
+import { createAppSandboxApi } from "@/app/sandbox/sandboxApi";
+import { createSandboxController } from "@/app/sandbox/sandboxController";
 import { createFocusIssue } from "@/app/focusIssue";
 import { createFileActions } from "@/app/registerFileCommands";
 import { createProjectAwareFileActions } from "@/app/registerProjectCommands";
@@ -41,6 +44,7 @@ import { SignInDialog } from "@/components/auth/SignInDialog";
 import { Dashboard, type DashboardActions } from "@/components/dashboard/Dashboard";
 import { NotFoundPage } from "@/components/pages/NotFoundPage";
 import { RevisionPanel } from "@/components/revisions/RevisionPanel";
+import { SandboxPanel } from "@/components/sandbox/SandboxPanel";
 import { AppShell } from "@/components/shell/AppShell";
 import { ArchivedBanner } from "@/components/shell/ProjectStatus";
 
@@ -69,6 +73,15 @@ const fileActions = createProjectAwareFileActions({
   navigate,
 });
 
+/** Sandbox runs of the open server project (feature 005). */
+const sandboxRuns = createRunStore(createAppSandboxApi(appSession));
+const sandbox = createSandboxController({
+  runs: sandboxRuns,
+  editor: editorStore,
+  source: appDocumentSource,
+  autosave: appAutosave,
+});
+
 /** The revision panel's open state (outside React so the command can open it). */
 let setHistoryOpen: (open: boolean) => void = () => undefined;
 
@@ -84,6 +97,7 @@ registerAppCommands({
     saveToFile: () => fileActions.saveToFile(),
     openHistory: () => setHistoryOpen(true),
   },
+  sandbox: { request: () => sandbox.getState().request() },
 });
 
 const dispatcher = createShortcutDispatcher({ registry: commandRegistry, settings: settingsStore });
@@ -155,6 +169,7 @@ function EditorApp() {
           await appProjectSession.restore(number);
         }}
       />
+      {server ? <SandboxPanel controller={sandbox} runs={sandboxRuns} /> : null}
     </>
   );
 }

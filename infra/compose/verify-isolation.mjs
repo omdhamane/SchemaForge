@@ -8,9 +8,14 @@
  * 2. A creates a project and saves two revisions.
  * 3. B calls every projects operation with A's project ID (and with a random and a malformed ID).
  *
- * Pass: every answer to B is 404 PROJECT_NOT_FOUND, identical to the random-ID answer apart from
- * correlationId, and A's project is unchanged. An operation the stack doesn't serve yet is
- * reported as PENDING, never as a pass, so the suite fails until every operation exists.
+ * 4. A runs the project in the sandbox (feature 005, T054); B calls the sandbox operations with
+ *    A's project and run (specs/005-sql-sandbox/contracts/api.md).
+ *
+ * Pass: every answer to B is 404 PROJECT_NOT_FOUND (or RUN_NOT_FOUND for a run), identical to the
+ * random-ID answer apart from correlationId, and A's project and run are unchanged. An operation
+ * the stack doesn't serve yet is reported as PENDING, never as a pass, so the suite fails until
+ * every operation exists. Cancelling a run is feature 005's US6 (a later phase): it is reported as
+ * DEFERRED, with what the stack answered, and is not a pass either.
  *
  * Usage (stack running): node infra/compose/verify-isolation.mjs
  * Writes the table to verify-isolation-result.txt (git-ignored).
@@ -153,6 +158,97 @@ if (!projectA) {
     JSON.stringify(after.json) === JSON.stringify(before.json) ? "PASS" : "FAIL",
     after.json ? `${after.json.name}, revision ${after.json.latestRevision}` : String(after.status),
   );
+  // Feature 005 (T054): the sandbox operations, for B against A's project and run.
+  const queued = await call("POST", `/api/v1/projects/${projectA}/sandbox-runs`, {
+    token: tokenA,
+    body: {},
+  });
+  const runA = queued.status === 202 ? queued.json?.id : null;
+  if (!runA) {
+    record(
+      "sandbox operations",
+      "PENDING",
+      `A's run wasn't queued (${queued.status} ${queued.json?.code ?? ""})`,
+    );
+  } else {
+    const runBefore = await call("GET", `/api/v1/projects/${projectA}/sandbox-runs/${runA}`, {
+      token: tokenA,
+    });
+    const projectOps = [
+      [
+        "sandbox: request a run",
+        "POST",
+        (id) => `/api/v1/projects/${id}/sandbox-runs`,
+        { body: {} },
+      ],
+      ["sandbox: list runs", "GET", (id) => `/api/v1/projects/${id}/sandbox-runs`],
+    ];
+    for (const [name, method, path, options = {}] of projectOps) {
+      const asB = await call(method, path(projectA), { token: tokenB, ...options });
+      const random = await call(method, path(randomId), { token: tokenB, ...options });
+      const malformed = await call(method, path("not-a-uuid"), { token: tokenB, ...options });
+      const ok =
+        asB.status === 404 &&
+        asB.json?.code === "PROJECT_NOT_FOUND" &&
+        shape(asB) === shape(random) &&
+        shape(asB) === shape(malformed);
+      record(name, ok ? "PASS" : "FAIL", `${asB.status} ${asB.json?.code ?? ""}`);
+    }
+    const runOps = [
+      ["sandbox: get a run", "GET", (run) => `/api/v1/projects/${projectA}/sandbox-runs/${run}`],
+      [
+        "sandbox: get its script",
+        "GET",
+        (run) => `/api/v1/projects/${projectA}/sandbox-runs/${run}/script`,
+      ],
+    ];
+    for (const [name, method, path] of runOps) {
+      const asB = await call(method, path(runA), { token: tokenB });
+      const random = await call(method, path(crypto.randomUUID()), { token: tokenB });
+      const malformed = await call(method, path("not-a-uuid"), { token: tokenB });
+      const ok =
+        asB.status === 404 &&
+        asB.json?.code === "RUN_NOT_FOUND" &&
+        shape(asB) === shape(random) &&
+        shape(asB) === shape(malformed);
+      record(name, ok ? "PASS" : "FAIL", `${asB.status} ${asB.json?.code ?? ""}`);
+    }
+    const cancel = await call("POST", `/api/v1/projects/${projectA}/sandbox-runs/${runA}/cancel`, {
+      token: tokenB,
+      body: {},
+    });
+    record(
+      "sandbox: cancel a run",
+      "DEFERRED",
+      `feature 005 US6 (Phase 8); the stack answered ${cancel.status} ${cancel.json?.code ?? ""}`,
+    );
+    const runAfter = await call("GET", `/api/v1/projects/${projectA}/sandbox-runs/${runA}`, {
+      token: tokenA,
+    });
+    // The worker may have moved the run on meanwhile; B's calls must not have changed who owns it.
+    record(
+      "A's run is still A's",
+      runAfter.status === 200 &&
+        runAfter.json?.id === runBefore.json?.id &&
+        runAfter.json?.projectId === projectA
+        ? "PASS"
+        : "FAIL",
+      `${runAfter.status} ${runAfter.json?.status ?? ""}`,
+    );
+    const listedB = await call("GET", `/api/v1/projects/${projectA}/sandbox-runs`, {
+      token: tokenB,
+    });
+    record(
+      "B queued nothing on A's project",
+      listedB.status === 404 &&
+        (await call("GET", `/api/v1/projects/${projectA}/sandbox-runs`, { token: tokenA })).json
+          ?.runs?.length === 1
+        ? "PASS"
+        : "FAIL",
+      String(listedB.status),
+    );
+  }
+
   const listB = await call("GET", "/api/v1/projects", { token: tokenB });
   record(
     "B's project list doesn't contain it",
@@ -172,7 +268,14 @@ record(
 );
 
 const lines = rows.map((r) => `${r.outcome.padEnd(8)} ${r.operation.padEnd(36)} ${r.detail}`);
-const summary = failed ? "FAIL" : pending ? "PENDING (incomplete, counts as a failure)" : "PASS";
+const deferred = rows.filter((r) => r.outcome === "DEFERRED").length;
+const summary = failed
+  ? "FAIL"
+  : pending
+    ? "PENDING (incomplete, counts as a failure)"
+    : deferred
+      ? `PASS (${deferred} operation of a later phase deferred)`
+      : "PASS";
 const output = [`Cross-user isolation against ${BASE}`, ...lines, `Result: ${summary}`].join("\n");
 console.log(output);
 writeFileSync(`${REPO_ROOT}verify-isolation-result.txt`, `${output}\n`);

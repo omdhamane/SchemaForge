@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SandboxWorker.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SandboxWorker.Domain/SandboxWorker.Domain.csproj" />
+  </ItemGroup>
+</Project>

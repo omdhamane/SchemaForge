@@ -11,6 +11,7 @@ public sealed record ServiceSettings(
     string ServiceName,
     int Port,
     string ServiceTokenFile,
+    IReadOnlyList<string> ServiceCallers,
     string JwksFile,
     DatabaseSettings Database,
     long MaxBodyBytes)
@@ -32,6 +33,7 @@ public sealed record ServiceSettings(
             ServiceName: Get("OTEL_SERVICE_NAME", "schemaforge-project-service"),
             Port: GetInt("PORT", 8080),
             ServiceTokenFile: Get("SF_SERVICE_TOKEN_FILE", "/run/sf-service/token"),
+            ServiceCallers: ServiceCredential.ParseCallers(configuration["SF_SERVICE_CALLERS"], "gateway,orchestrator"),
             JwksFile: Get("SF_JWKS_FILE", "/run/sf-keys/jwks.json"),
             Database: new DatabaseSettings(
                 Host: Get("SF_DB_HOST", "project-db"),

@@ -42,7 +42,8 @@ public sealed partial class CorrelationMiddleware(RequestDelegate next, ILogger<
         {
             var durationMs = Math.Round(Stopwatch.GetElapsedTime(started).TotalMilliseconds, 1);
             var path = context.Request.Path.Value ?? "/";
-            LogRequest(logger, context.Request.Method, path, context.Response.StatusCode, durationMs);
+            var caller = context.Items[ServiceCredential.CallerKey] as string ?? "-";
+            LogRequest(logger, context.Request.Method, path, context.Response.StatusCode, durationMs, caller);
         }
     }
 
@@ -50,6 +51,6 @@ public sealed partial class CorrelationMiddleware(RequestDelegate next, ILogger<
     // are separate JSON fields, so they are deliberately not in the message template.
 #pragma warning disable SYSLIB1015
     [LoggerMessage(Level = LogLevel.Information, Message = "request")]
-    private static partial void LogRequest(ILogger logger, string method, string path, int status, double durationMs);
+    private static partial void LogRequest(ILogger logger, string method, string path, int status, double durationMs, string caller);
 #pragma warning restore SYSLIB1015
 }

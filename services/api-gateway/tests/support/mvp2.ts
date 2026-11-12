@@ -12,6 +12,7 @@ import { TOKEN_A, identityFile, startStubEngine, type StubEngine } from "./stubE
 
 export const IDENTITY_TOKEN = "I".repeat(43);
 export const PROJECT_TOKEN = "P".repeat(43);
+export const SANDBOX_TOKEN = "S".repeat(43);
 export const ISSUER = "schemaforge-identity";
 export const AUDIENCE = "schemaforge-api";
 
@@ -54,6 +55,7 @@ export interface Harness {
   engine: StubEngine;
   identity: StubEngine;
   projects: StubEngine;
+  sandbox: StubEngine;
   key: SigningKey;
   jwksFile: string;
   identityTokenFile: string;
@@ -62,7 +64,8 @@ export interface Harness {
 }
 
 export async function startHarness(options: Partial<GatewayOptions> = {}): Promise<Harness> {
-  const [engine, identity, projects] = await Promise.all([
+  const [engine, identity, projects, sandbox] = await Promise.all([
+    startStubEngine(),
     startStubEngine(),
     startStubEngine(),
     startStubEngine(),
@@ -75,6 +78,8 @@ export async function startHarness(options: Partial<GatewayOptions> = {}): Promi
   const projectTokenFile = join(dir, "project-token");
   writeFileSync(identityTokenFile, IDENTITY_TOKEN);
   writeFileSync(projectTokenFile, PROJECT_TOKEN);
+  const sandboxTokenFile = join(dir, "sandbox-token");
+  writeFileSync(sandboxTokenFile, SANDBOX_TOKEN);
   const gateway = buildServer({
     engineUrl: engine.url,
     identityFile: identityFile(TOKEN_A),
@@ -82,6 +87,8 @@ export async function startHarness(options: Partial<GatewayOptions> = {}): Promi
     projectUrl: projects.url,
     identityTokenFile,
     projectTokenFile,
+    sandboxUrl: sandbox.url,
+    sandboxTokenFile,
     jwksFile,
     logLevel: "silent",
     ...options,
@@ -91,13 +98,14 @@ export async function startHarness(options: Partial<GatewayOptions> = {}): Promi
     engine,
     identity,
     projects,
+    sandbox,
     key,
     jwksFile,
     identityTokenFile,
     projectTokenFile,
     async close() {
       await gateway.close();
-      await Promise.all([engine.close(), identity.close(), projects.close()]);
+      await Promise.all([engine.close(), identity.close(), projects.close(), sandbox.close()]);
     },
   };
 }

@@ -11,6 +11,13 @@
 /services/project-service/  @omdhamane
 /services/dotnet/         @omdhamane
 /infra/postgres/          @omdhamane
+/services/sandbox-orchestrator/ @omdhamane
+/services/sandbox-worker/  @omdhamane
+/infra/sandbox-db/        @omdhamane
+/infra/rabbitmq/          @omdhamane
+/infra/redis/             @omdhamane
+/infra/sandbox-secrets/   @omdhamane
+/packages/contracts/asyncapi/ @omdhamane
 /docs/adr/                @omdhamane
 /.specify/memory/         @omdhamane
 /infra/                  @omdhamane

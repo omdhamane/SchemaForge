@@ -1,0 +1,135 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "defaults",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "flag",
+          "position": 2,
+          "type": "boolean",
+          "nullable": true,
+          "default": "true",
+          "identity": null
+        },
+        {
+          "name": "created_at",
+          "position": 3,
+          "type": "timestamp with time zone",
+          "nullable": false,
+          "default": "now()",
+          "identity": null
+        },
+        {
+          "name": "seen_at",
+          "position": 4,
+          "type": "timestamp without time zone",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP",
+          "identity": null
+        },
+        {
+          "name": "token",
+          "position": 5,
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()",
+          "identity": null
+        },
+        {
+          "name": "note",
+          "position": 6,
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "zero",
+          "position": 7,
+          "type": "integer",
+          "nullable": true,
+          "default": "0",
+          "identity": null
+        },
+        {
+          "name": "price",
+          "position": 8,
+          "type": "numeric(10,2)",
+          "nullable": true,
+          "default": "1.50",
+          "identity": null
+        },
+        {
+          "name": "ratio",
+          "position": 9,
+          "type": "real",
+          "nullable": true,
+          "default": "0.0002",
+          "identity": null
+        },
+        {
+          "name": "quote",
+          "position": 10,
+          "type": "text",
+          "nullable": true,
+          "default": "\u0027it\u0027\u0027s\u0027::text",
+          "identity": null
+        },
+        {
+          "name": "padded",
+          "position": 11,
+          "type": "text",
+          "nullable": true,
+          "default": "\u0027padded value\u0027::text",
+          "identity": null
+        },
+        {
+          "name": "big",
+          "position": 12,
+          "type": "bigint",
+          "nullable": true,
+          "default": "42",
+          "identity": null
+        },
+        {
+          "name": "day",
+          "position": 13,
+          "type": "date",
+          "nullable": true,
+          "default": "\u00272024-01-01\u0027::date",
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "defaults_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "defaults_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

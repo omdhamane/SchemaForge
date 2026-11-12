@@ -84,6 +84,7 @@ class CorrelationMiddleware:
                     "status": status,
                     "durationMs": round((time.perf_counter() - started) * 1000, 1),
                     "bodyBytes": _content_length(scope),
+                    "caller": scope.get("state", {}).get("caller", "-"),
                 },
             )
             _correlation_id.reset(token)

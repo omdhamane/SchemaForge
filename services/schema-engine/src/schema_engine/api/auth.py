@@ -1,4 +1,4 @@
-"""FastAPI dependency that admits only the API gateway (FR-044, Constitution IV.1).
+"""FastAPI dependency that admits only the engine's allowed callers (FR-044, IV.1; ADR-0014).
 
 Used on every `/api/v1/*` route; health endpoints stay open for the container health check.
 Missing, malformed and wrong credentials get the same answer, so a caller learns nothing.
@@ -16,5 +16,8 @@ class UnauthenticatedError(HTTPException):
 
 def require_service_identity(request: Request) -> None:
     verifier: TokenVerifier | None = getattr(request.app.state, "verifier", None)
-    if verifier is None or not verifier.verify(request.headers.get("authorization")):
+    caller = verifier.verify(request.headers.get("authorization")) if verifier else None
+    if caller is None:
         raise UnauthenticatedError
+    # The request log line names the calling service (ADR-0014); see correlation.py.
+    request.scope.setdefault("state", {})["caller"] = caller

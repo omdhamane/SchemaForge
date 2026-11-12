@@ -12,5 +12,20 @@ updates:
     directories:
       - /services/identity-service
       - /services/project-service
+      - /services/sandbox-orchestrator
+      - /services/sandbox-worker
+    schedule:
+      interval: weekly
+  # Feature 005 (T008): base image digests of the sandbox images, and the pinned rabbitmq and redis
+  # images in compose.yaml.
+  - package-ecosystem: docker
+    directories:
+      - /services/sandbox-orchestrator
+      - /services/sandbox-worker
+      - /infra/sandbox-db
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /
     schedule:
       interval: weekly

@@ -18,7 +18,7 @@
  *
  * Feature 004 (T024; specs/004-identity-projects/contracts/compose-stack.md §3): the identity and
  * project services, their databases and migrators (verify-mvp2.mjs).
- *   node infra/compose/verify-stack.mjs --limits   only check that identity-service runs with the
+ *   node infra/compose/verify-stack.mjs --limits   only check that identity-service and the sandbox orchestrator run with their
  *                                                  default sign-in and sign-up limits (T007)
  */
 import { execFileSync, spawnSync } from "node:child_process";
@@ -27,6 +27,7 @@ import http from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { checkDefaultLimits, checkMvp2 } from "./verify-mvp2.mjs";
+import { checkSandboxLimits, checkSandboxStack } from "./verify-sandbox-stack.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -358,7 +359,8 @@ function currentToken() {
     "--entrypoint",
     "cat",
     IMAGE,
-    "/run/sf-identity/token",
+    // One token per caller since feature 005 (ADR-0014): the gateway's.
+    "/run/sf-identity/gateway/token",
   );
 }
 
@@ -581,6 +583,7 @@ async function checkHealthTiming() {
 
 if (process.argv.includes("--limits")) {
   checkDefaultLimits(REPO_ROOT, report);
+  checkSandboxLimits(REPO_ROOT, report);
   process.exit(failures === 0 ? 0 : 1);
 }
 
@@ -599,6 +602,7 @@ checkRuntime("otel-collector", null);
 await checkNetworks();
 await checkServices();
 await checkMvp2(REPO_ROOT, report);
+await checkSandboxStack(REPO_ROOT, report);
 await checkHealthTiming();
 
 process.exit(failures === 0 ? 0 : 1);

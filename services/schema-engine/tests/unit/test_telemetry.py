@@ -20,7 +20,7 @@ def _client(tmp_path: Path, exporter: SpanExporter) -> tuple[TestClient, str]:
     app = create_app(Settings(identity_file=token_file, span_exporter=exporter))
     client = TestClient(app)
     client.__enter__()
-    return client, token_file.read_text(encoding="ascii")
+    return client, (token_file.parent / "gateway" / token_file.name).read_text(encoding="ascii")
 
 
 def _model_with_marker() -> bytes:

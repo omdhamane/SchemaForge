@@ -13,7 +13,7 @@ from typing import Any
 
 from schema_engine.api.correlation import current_correlation_id
 
-_EXTRA_FIELDS = ("method", "path", "status", "durationMs", "bodyBytes")
+_EXTRA_FIELDS = ("method", "path", "status", "durationMs", "bodyBytes", "caller")
 _LEVELS = {
     "debug": logging.DEBUG,
     "info": logging.INFO,

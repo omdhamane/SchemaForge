@@ -27,6 +27,13 @@ call :step identity-coverage tools\dotnet-svc.cmd identity-service "test --proje
 call :step project-format    tools\dotnet-svc.cmd project-service "format ProjectService.slnx --verify-no-changes"
 call :step project-test      tools\dotnet-svc.cmd project-service "test --solution ProjectService.slnx -c Release --max-parallel-test-modules 1"
 call :step project-coverage  tools\dotnet-svc.cmd project-service "test --project tests/ProjectService.UnitTests -c Release --coverlet --coverlet-include [ProjectService.Domain]* --coverlet-include [ProjectService.Application]* --coverlet-threshold 80 --coverlet-threshold-type line"
+rem Feature 005 (T007): the sandbox orchestrator and worker, same steps as the 004 services.
+call :step orchestrator-format   tools\dotnet-svc.cmd sandbox-orchestrator "format SandboxOrchestrator.slnx --verify-no-changes"
+call :step orchestrator-test     tools\dotnet-svc.cmd sandbox-orchestrator "test --solution SandboxOrchestrator.slnx -c Release --max-parallel-test-modules 1"
+call :step orchestrator-coverage tools\dotnet-svc.cmd sandbox-orchestrator "test --project tests/SandboxOrchestrator.UnitTests -c Release --coverlet --coverlet-include [SandboxOrchestrator.Domain]* --coverlet-include [SandboxOrchestrator.Application]* --coverlet-threshold 80 --coverlet-threshold-type line"
+call :step worker-format   tools\dotnet-svc.cmd sandbox-worker "format SandboxWorker.slnx --verify-no-changes"
+call :step worker-test     tools\dotnet-svc.cmd sandbox-worker "test --solution SandboxWorker.slnx -c Release --max-parallel-test-modules 1"
+call :step worker-coverage tools\dotnet-svc.cmd sandbox-worker "test --project tests/SandboxWorker.UnitTests -c Release --coverlet --coverlet-include [SandboxWorker.Domain]* --coverlet-include [SandboxWorker.Application]* --coverlet-threshold 80 --coverlet-threshold-type line"
 
 if /i "%~1"=="full" (
   call :step build          pnpm build
@@ -37,15 +44,18 @@ if /i "%~1"=="full" (
   set SF_SIGN_UP_LIMIT_PER_HOUR=1000
   set SF_SIGN_IN_CLIENT_FAILURE_LIMIT=1000
   set SF_AUTH_RATE_LIMIT_PER_MINUTE=1000
+  set SF_SANDBOX_RATE_LIMIT_PER_MINUTE=1000
   call :step compose-up     docker compose up --build -d --wait
   call :step verify-stack   node infra/compose/verify-stack.mjs
   call :step verify-isolation node infra/compose/verify-isolation.mjs
+  call :step verify-sandbox node infra/compose/verify-sandbox.mjs
   call :step e2e-container  pnpm --filter web e2e:container
   rem Restart identity-service without the test limits and check the defaults are active (T007).
   set SF_SIGN_UP_LIMIT_PER_HOUR=
   set SF_SIGN_IN_CLIENT_FAILURE_LIMIT=
   set SF_AUTH_RATE_LIMIT_PER_MINUTE=
-  call :step compose-defaults docker compose up -d --wait identity-service api-gateway
+  set SF_SANDBOX_RATE_LIMIT_PER_MINUTE=
+  call :step compose-defaults docker compose up -d --wait identity-service api-gateway sandbox-orchestrator
   call :step verify-limits  node infra/compose/verify-stack.mjs --limits
   call :step compose-down   docker compose down
 )

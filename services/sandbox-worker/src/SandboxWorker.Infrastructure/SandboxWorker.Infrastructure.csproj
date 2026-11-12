@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SandboxWorker.Infrastructure</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SandboxWorker.Application/SandboxWorker.Application.csproj" />
+    <ProjectReference Include="../../../../packages/contracts/generated/dotnet/SandboxMessages/SchemaForge.Contracts.SandboxMessages.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="RabbitMQ.Client" />
+    <PackageReference Include="JsonSchema.Net" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The message schemas (packages/contracts/asyncapi/schemas), validated on every message (T028). -->
+    <EmbeddedResource Include="../../../../packages/contracts/asyncapi/schemas/*.json" LinkBase="Messaging/Schemas" LogicalName="SandboxSchemas.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -23,6 +23,8 @@ export const DEFAULT_ENGINE_TIMEOUT_MS = 5000;
 export const DEFAULT_RATE_LIMIT_PER_MINUTE = 60;
 export const DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE = 30;
 export const DEFAULT_PROJECT_RATE_LIMIT_PER_MINUTE = 600;
+/** Feature 005 (research R15): sandbox run requests per minute per client. */
+export const DEFAULT_SANDBOX_RATE_LIMIT_PER_MINUTE = 30;
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -60,6 +62,11 @@ export interface GatewayOptions {
   authRateLimitPerMinute?: number;
   projectRateLimitPerMinute?: number;
   upstreamTimeoutMs?: number;
+  // Feature 005 (research R15; ADR-0014). A missing URL makes the sandbox routes answer 503.
+  sandboxUrl?: string;
+  /** The gateway's per-start credential written by the sandbox orchestrator. */
+  sandboxTokenFile?: string;
+  sandboxRateLimitPerMinute?: number;
 }
 
 const API_ROUTES = ["/api/v1/validate", "/api/v1/generate-sql"] as const;
@@ -115,8 +122,9 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
     }
     if (
       (error.code === "FST_ERR_CTP_BODY_TOO_LARGE" || error.statusCode === 413) &&
-      request.url.startsWith("/api/v1/auth/")
+      (request.url.startsWith("/api/v1/auth/") || /\/sandbox-runs(\/|$|\?)/.test(request.url))
     ) {
+      // Small JSON requests (identity, feature 005 sandbox runs): not a model document.
       return sendError(request, reply, 413, "REQUEST_TOO_LARGE");
     }
     if (error.code === "FST_ERR_CTP_BODY_TOO_LARGE" || error.statusCode === 413) {
@@ -190,6 +198,15 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
       options.upstreamTimeoutMs ?? DEFAULT_ENGINE_TIMEOUT_MS,
       false,
     ),
+    sandbox: createUpstream(
+      options.sandboxUrl,
+      new ServiceIdentity(options.sandboxTokenFile ?? "/run/sf-sandbox-orchestrator/token"),
+      options.upstreamTimeoutMs ?? DEFAULT_ENGINE_TIMEOUT_MS,
+      false,
+    ),
+    sandboxUrl: options.sandboxUrl,
+    sandboxRateLimitPerMinute:
+      options.sandboxRateLimitPerMinute ?? DEFAULT_SANDBOX_RATE_LIMIT_PER_MINUTE,
     userAuth: createUserAuth(options.jwksFile, options.jwksReloadMs ?? DEFAULT_JWKS_RELOAD_MS),
     authRateLimitPerMinute: options.authRateLimitPerMinute ?? DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE,
     projectRateLimitPerMinute:

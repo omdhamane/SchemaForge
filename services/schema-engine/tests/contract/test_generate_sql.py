@@ -18,7 +18,9 @@ GOLDEN = CONTRACTS / "fixtures" / "sql" / "v1"
 def client(tmp_path: Path) -> Iterator[TestClient]:
     token_file = tmp_path / "token"
     with TestClient(create_app(Settings(identity_file=token_file))) as test_client:
-        test_client.headers["Authorization"] = "Bearer " + token_file.read_text(encoding="ascii")
+        test_client.headers["Authorization"] = "Bearer " + (
+            token_file.parent / "gateway" / token_file.name
+        ).read_text(encoding="ascii")
         yield test_client
 
 

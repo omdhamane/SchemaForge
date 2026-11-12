@@ -1,0 +1,153 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using SandboxWorker.Application;
+using SandboxWorker.Domain;
+using SandboxWorker.Infrastructure.Messaging;
+
+namespace SandboxWorker.ContractTests;
+
+/// <summary>
+/// T028 (FR-018, FR-042; Constitution V.4): every event the worker publishes, built from the
+/// generated message types, validates against packages/contracts/asyncapi/schemas; so do the golden
+/// results inside a RunFinished. The worker validates with schemas embedded at build time; they are
+/// checked to be byte-identical to the contract files (JsonSchema.Net registers each $id globally,
+/// so the files can't also be loaded into the same process).
+/// </summary>
+public sealed class MessageSchemaTests
+{
+    private static readonly string SchemaDir = Path.Combine(RepoPaths.Root, "packages", "contracts", "asyncapi", "schemas");
+    private static readonly Job Job = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "corr-1", "BEGIN;\nCOMMIT;\n", new string('a', 64), 30, Redelivered: false);
+    private static readonly DateTimeOffset Now = new(2026, 11, 12, 10, 0, 0, TimeSpan.Zero);
+
+    private static void AssertValid(string eventType, byte[] body)
+    {
+        using var document = JsonDocument.Parse(body);
+        Assert.True(MessageSchemas.IsValid(eventType, document.RootElement), $"{eventType}: {System.Text.Encoding.UTF8.GetString(body)}");
+    }
+
+    [Fact]
+    public void TheEmbeddedSchemas_AreTheContractFiles()
+    {
+        var assembly = typeof(MessageSchemas).Assembly;
+        var files = Directory.EnumerateFiles(SchemaDir, "*.json").Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(6, files.Count);
+        foreach (var file in files)
+        {
+            using var stream = assembly.GetManifestResourceStream($"SandboxSchemas.{file}");
+            Assert.NotNull(stream);
+            using var reader = new StreamReader(stream);
+            Assert.Equal(File.ReadAllText(Path.Combine(SchemaDir, file!)), reader.ReadToEnd());
+        }
+    }
+
+    [Fact]
+    public void RunStarted_MatchesItsSchema()
+    {
+        AssertValid("RunStarted", RabbitMqRunEvents.StartedMessage(Job, Now, Now));
+    }
+
+    public static TheoryData<Outcome, FailureKind?, string?> Outcomes() => new()
+    {
+        { Outcome.Succeeded, null, null },
+        { Outcome.Failed, FailureKind.SqlError, null },
+        { Outcome.Failed, FailureKind.DiskLimit, "256 MB of temporary files" },
+        { Outcome.Failed, FailureKind.ScriptMismatch, null },
+        { Outcome.Failed, FailureKind.WorkerStopped, null },
+        { Outcome.TimedOut, FailureKind.TimeLimit, "30 seconds" },
+        { Outcome.Cancelled, null, null },
+    };
+
+    [Theory]
+    [MemberData(nameof(Outcomes))]
+    public void RunFinished_MatchesItsSchema_ForEveryOutcome(Outcome outcome, FailureKind? failure, string? limit)
+    {
+        var log = new List<LogEntryData>
+        {
+            new(Now, "timeline", "Started"),
+            new(Now, "error", "relation \"x\" does not exist", Detail: null, Hint: "Check the name.", SqlState: "42P01", Line: 3, Column: 7),
+        };
+        IReadOnlyList<IntrospectedTable>? tables = outcome == Outcome.Succeeded
+            ?
+            [
+                new IntrospectedTable(
+                    "public",
+                    "orders",
+                    [new IntrospectedColumn("id", 1, "bigint", false, null, "always"), new IntrospectedColumn("customer_id", 2, "bigint", true, null, null)],
+                    [
+                        new IntrospectedConstraint("orders_pkey", "primaryKey", ["id"], "PRIMARY KEY (id)", null),
+                        new IntrospectedConstraint("orders_customer_fk", "foreignKey", ["customer_id"], "FOREIGN KEY (customer_id) REFERENCES customers(id)", new IntrospectedReference("public.customers", ["id"], "cascade", "noAction")),
+                    ],
+                    [new IntrospectedIndex("orders_pkey", ["id"], true, "btree")]),
+            ]
+            : null;
+        AssertValid("RunFinished", RabbitMqRunEvents.FinishedMessage(Job, outcome, failure, limit, Now, log, tables, Now));
+    }
+
+    public static TheoryData<string> GoldenResults()
+    {
+        var data = new TheoryData<string>();
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(RepoPaths.Root, "packages", "contracts", "fixtures", "sandbox", "v1"), "*.result.json").Order(StringComparer.Ordinal))
+        {
+            data.Add(Path.GetFileName(file));
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(GoldenResults))]
+    public void GoldenResults_MatchTheResultSchema(string file)
+    {
+        var result = JsonNode.Parse(File.ReadAllText(Path.Combine(RepoPaths.Root, "packages", "contracts", "fixtures", "sandbox", "v1", file)));
+        var message = JsonNode.Parse(RabbitMqRunEvents.FinishedMessage(Job, Outcome.Succeeded, null, null, Now, [], [], Now))!.AsObject();
+        message["result"] = result;
+        AssertValid("RunFinished", JsonSerializer.SerializeToUtf8Bytes(message));
+    }
+
+    [Fact]
+    public void AJob_IsAcceptedOnlyAsTheContractDescribesIt()
+    {
+        // FR-005: a job that carries anything else is refused.
+        var job = new Dictionary<string, object?>
+        {
+            ["eventId"] = Guid.CreateVersion7(),
+            ["eventType"] = "RunRequested",
+            ["eventVersion"] = 1,
+            ["occurredAt"] = Now,
+            ["correlationId"] = "corr-1",
+            ["projectId"] = Job.ProjectId,
+            ["idempotencyKey"] = $"{Job.RunId}:RunRequested",
+            ["runId"] = Job.RunId,
+            ["ownerId"] = Guid.CreateVersion7(),
+            ["revision"] = 3,
+            ["script"] = Job.Script,
+            ["scriptSha256"] = Job.ScriptSha256,
+            ["limits"] = new Dictionary<string, object?> { ["timeSeconds"] = 30 },
+        };
+        var valid = JsonSerializer.SerializeToElement(job);
+        Assert.True(MessageSchemas.IsValid("RunRequested", valid));
+
+        job["sql"] = "DROP TABLE x";
+        Assert.False(MessageSchemas.IsValid("RunRequested", JsonSerializer.SerializeToElement(job)));
+        Assert.False(MessageSchemas.IsValid("Unknown", valid));
+    }
+}
+
+/// <summary>Locates the repository root (the directory with compose.yaml).</summary>
+public static class RepoPaths
+{
+    public static string Root { get; } = Find();
+
+    private static string Find()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "compose.yaml")))
+            {
+                return dir.FullName;
+            }
+        }
+
+        throw new InvalidOperationException("Repository root (compose.yaml) not found.");
+    }
+}

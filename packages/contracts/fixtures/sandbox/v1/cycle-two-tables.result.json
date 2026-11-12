@@ -1,0 +1,122 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "a",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "b_id",
+          "position": 2,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "a_b_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "b_id"
+          ],
+          "definition": "FOREIGN KEY (b_id) REFERENCES b(id)",
+          "references": {
+            "table": "b",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        },
+        {
+          "name": "a_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "a_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "b",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "a_id",
+          "position": 2,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "b_a_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "a_id"
+          ],
+          "definition": "FOREIGN KEY (a_id) REFERENCES a(id)",
+          "references": {
+            "table": "a",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        },
+        {
+          "name": "b_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "b_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

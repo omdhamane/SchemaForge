@@ -1,0 +1,199 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "every_type",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_smallint",
+          "position": 2,
+          "type": "smallint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_integer",
+          "position": 3,
+          "type": "integer",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_bigint",
+          "position": 4,
+          "type": "bigint",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_numeric",
+          "position": 5,
+          "type": "numeric(10,2)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_decimal",
+          "position": 6,
+          "type": "numeric(8,3)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_real",
+          "position": 7,
+          "type": "real",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_double_precision",
+          "position": 8,
+          "type": "double precision",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_boolean",
+          "position": 9,
+          "type": "boolean",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_char",
+          "position": 10,
+          "type": "character(1)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_varchar",
+          "position": 11,
+          "type": "character varying(255)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_text",
+          "position": 12,
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_date",
+          "position": 13,
+          "type": "date",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_time",
+          "position": 14,
+          "type": "time without time zone",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_timestamp",
+          "position": 15,
+          "type": "timestamp without time zone",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_timestamptz",
+          "position": 16,
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_interval",
+          "position": 17,
+          "type": "interval",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_uuid",
+          "position": 18,
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_json",
+          "position": 19,
+          "type": "json",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_jsonb",
+          "position": 20,
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "col_bytea",
+          "position": 21,
+          "type": "bytea",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "every_type_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "every_type_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

@@ -22,11 +22,22 @@
  *   tsx scripts/generate.ts           write the files
  *   tsx scripts/generate.ts --check   exit 1 if any generated file differs from the schema output
  */
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
+import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
 import standaloneCode from "ajv/dist/standalone/index.js";
 import { compile } from "json-schema-to-typescript";
 import openapiTS, { astToString } from "openapi-typescript";
@@ -40,7 +51,8 @@ const ENGINE_DIR = join(REPO_ROOT, "services/schema-engine");
 const ENGINE_MODELS = join(ENGINE_DIR, "src/schema_engine/model/canonical.py");
 const EDITOR_CLIENT = join(REPO_ROOT, "apps/web/src/lib/api/generated/schema-engine.ts");
 // Feature 004 (T011; FR-044): the identity and projects APIs, each with its own editor client.
-const FEATURE_004_CLIENTS = ["identity", "projects"].map((name) => ({
+// Feature 005 (T010): the sandbox API's editor client, the same way.
+const FEATURE_004_CLIENTS = ["identity", "projects", "sandbox"].map((name) => ({
   source: join(ROOT, `openapi/${name}.v1.yaml`),
   output: join(REPO_ROOT, `apps/web/src/lib/api/generated/${name}.ts`),
   banner: `/* eslint-disable */
@@ -196,11 +208,22 @@ async function main(): Promise<void> {
     outputs[client.output] = `${client.banner}
 ${astToString(await openapiTS(pathToFileURL(client.source)))}`;
   }
+  // Feature 005 (T010, T011; III.4): the orchestrator's C# clients and the C# message types.
+  for (const spec of KIOTA_CLIENTS) Object.assign(outputs, generateKiotaClient(spec));
+  outputs[join(DOTNET_DIR, "SandboxMessages/SandboxMessages.g.cs")] = generateMessageTypes();
+  checkAsyncApi();
 
   if (check) {
+    const generatedDirs = [...KIOTA_CLIENTS.map((spec) => spec.project), "SandboxMessages"].map(
+      (project) => join(DOTNET_DIR, project),
+    );
+    const orphans = generatedDirs
+      .flatMap((dir) => listCsFiles(dir))
+      .filter((path) => !(path in outputs));
     const stale = Object.entries(outputs)
       .filter(([path, content]) => !existsSync(path) || readFileSync(path, "utf8") !== content)
-      .map(([path]) => relative(REPO_ROOT, path));
+      .map(([path]) => relative(REPO_ROOT, path))
+      .concat(orphans.map((path) => `${relative(REPO_ROOT, path)} (no longer generated)`));
     if (stale.length > 0) {
       console.error(
         `Generated contract code is out of date (Constitution III.4):\n  ${stale.join("\n  ")}\n` +
@@ -212,10 +235,236 @@ ${astToString(await openapiTS(pathToFileURL(client.source)))}`;
     return;
   }
 
+  for (const dir of [...KIOTA_CLIENTS.map((spec) => spec.project), "SandboxMessages"]) {
+    for (const path of listCsFiles(join(DOTNET_DIR, dir))) {
+      if (!(path in outputs)) rmSync(path);
+    }
+  }
   for (const [path, content] of Object.entries(outputs)) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, content, "utf8");
     console.log(`wrote ${relative(REPO_ROOT, path)}`);
+  }
+}
+
+// ------------------------------------------------------------------------------------------------
+// Feature 005 (T010): C# clients for the orchestrator, generated with Kiota (pinned dotnet tool in
+// packages/contracts/dotnet-tools.json). Kiota can't resolve the relative $ref to the canonical
+// schema on every platform, and both clients pass that document as raw bytes, so Kiota is given a
+// copy of the contract in which that $ref (and only that one) is a plain JSON object schema.
+
+const DOTNET_DIR = join(ROOT, "generated/dotnet");
+
+interface KiotaSpec {
+  source: string;
+  project: string;
+  className: string;
+  include: string[];
+}
+
+const KIOTA_CLIENTS: KiotaSpec[] = [
+  {
+    source: "openapi/projects.v1.yaml",
+    project: "ProjectsClient",
+    className: "ProjectsApiClient",
+    // Only what the orchestrator may call (ADR-0014): the project and a revision's document.
+    include: ["/api/v1/projects/*#GET", "/api/v1/projects/*/revisions/*/document#GET"],
+  },
+  {
+    source: "openapi/schema-engine.v1.yaml",
+    project: "SchemaEngineClient",
+    className: "SchemaEngineApiClient",
+    include: ["/api/v1/generate*"],
+  },
+];
+
+function withoutCanonicalRefs(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(withoutCanonicalRefs);
+  if (node && typeof node === "object") {
+    const record = node as Record<string, unknown>;
+    if (typeof record.$ref === "string" && record.$ref.includes("canonical-schema")) {
+      return { type: "object", additionalProperties: true };
+    }
+    return Object.fromEntries(Object.entries(record).map(([k, v]) => [k, withoutCanonicalRefs(v)]));
+  }
+  return node;
+}
+
+function listCsFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".cs"))
+    .map((entry) => join(entry.parentPath, entry.name))
+    .filter((path) => !/[\\/](bin|obj)[\\/]/.test(path))
+    .sort();
+}
+
+let kiotaRestored = false;
+
+function generateKiotaClient(spec: KiotaSpec): Record<string, string> {
+  if (!kiotaRestored) {
+    const restore = spawnSync("dotnet", ["tool", "restore"], { cwd: ROOT, encoding: "utf8" });
+    if (restore.status !== 0) throw new Error(`dotnet tool restore failed:\n${restore.stderr}`);
+    kiotaRestored = true;
+  }
+  const work = mkdtempSync(join(tmpdir(), "sf-kiota-"));
+  try {
+    const derived = join(work, "contract.yaml");
+    const document = parseYaml(readFileSync(join(ROOT, spec.source), "utf8")) as unknown;
+    writeFileSync(derived, stringifyYaml(withoutCanonicalRefs(document)), "utf8");
+    const out = join(work, "out");
+    const args = ["tool", "run", "kiota", "generate", "-l", "CSharp", "-d", derived];
+    args.push("-c", spec.className, "-n", `SchemaForge.Contracts.${spec.project}`, "-o", out);
+    for (const path of spec.include) args.push("--include-path", path);
+    args.push("--exclude-backward-compatible", "--clean-output", "--log-level", "Warning");
+    const result = spawnSync("dotnet", args, { cwd: ROOT, encoding: "utf8" });
+    const files = listCsFiles(out);
+    if (result.status !== 0 || files.length < 2) {
+      throw new Error(`kiota failed for ${spec.source}:\n${result.stdout}${result.stderr}`);
+    }
+    const target = join(DOTNET_DIR, spec.project);
+    return Object.fromEntries(
+      files.map((file) => [
+        join(target, relative(out, file)),
+        readFileSync(file, "utf8").replace(/\r\n/g, "\n"),
+      ]),
+    );
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+// ------------------------------------------------------------------------------------------------
+// Feature 005 (T011): C# message types from the AsyncAPI JSON Schemas. A small, deterministic
+// emitter for exactly the schema features those files use (objects, arrays, nullable types, $ref
+// between the files, titled nested objects); anything else is an error, so a schema change can't
+// silently produce a wrong type.
+
+const ASYNCAPI_DIR = join(ROOT, "asyncapi");
+const SCHEMA_DIR = join(ASYNCAPI_DIR, "schemas");
+
+type JsonSchema = Record<string, unknown>;
+
+function loadSchema(file: string): JsonSchema {
+  return JSON.parse(readFileSync(join(SCHEMA_DIR, file), "utf8")) as JsonSchema;
+}
+
+function pascal(name: string): string {
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function generateMessageTypes(): string {
+  const classes = new Map<string, string>();
+  const order: string[] = [];
+
+  const typeOf = (schema: JsonSchema, context: string): { type: string; nullable: boolean } => {
+    if (typeof schema.$ref === "string") {
+      const target = loadSchema(schema.$ref);
+      return { type: emitClass(target), nullable: false };
+    }
+    if (Array.isArray(schema.oneOf)) {
+      const options = schema.oneOf as JsonSchema[];
+      const other = options.filter((option) => option.type !== "null");
+      if (options.length !== 2 || other.length !== 1)
+        throw new Error(`${context}: unsupported oneOf`);
+      return { type: typeOf(other[0]!, context).type, nullable: true };
+    }
+    const types = Array.isArray(schema.type) ? (schema.type as string[]) : [schema.type as string];
+    const nullable = types.includes("null");
+    const base = types.filter((type) => type !== "null");
+    if (base.length !== 1)
+      throw new Error(`${context}: unsupported type ${JSON.stringify(schema.type)}`);
+    switch (base[0]) {
+      case "string":
+        if (schema.format === "uuid") return { type: "Guid", nullable };
+        if (schema.format === "date-time") return { type: "DateTimeOffset", nullable };
+        return { type: "string", nullable };
+      case "integer":
+        return { type: "int", nullable };
+      case "boolean":
+        return { type: "bool", nullable };
+      case "array":
+        return {
+          type: `IReadOnlyList<${typeOf(schema.items as JsonSchema, `${context}[]`).type}>`,
+          nullable,
+        };
+      case "object":
+        return { type: emitClass(schema), nullable };
+      default:
+        throw new Error(`${context}: unsupported type ${String(base[0])}`);
+    }
+  };
+
+  const emitClass = (schema: JsonSchema): string => {
+    const name = schema.title;
+    if (typeof name !== "string") throw new Error("every object schema needs a title");
+    if (classes.has(name)) return name;
+    classes.set(name, "");
+    const required = new Set((schema.required as string[] | undefined) ?? []);
+    const properties = Object.entries((schema.properties as Record<string, JsonSchema>) ?? {});
+    const members = properties.map(([property, propertySchema]) => {
+      const { type, nullable } = typeOf(propertySchema, `${name}.${property}`);
+      const description =
+        typeof propertySchema.description === "string"
+          ? `    /// <summary>${propertySchema.description.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</summary>\n`
+          : "";
+      const modifier = required.has(property) && !nullable ? "required " : "";
+      const csType = required.has(property) && !nullable ? type : `${type}?`;
+      return (
+        `${description}    [JsonPropertyName("${property}")]\n` +
+        `    public ${modifier}${csType} ${pascal(property)} { get; init; }`
+      );
+    });
+    const summary =
+      typeof schema.description === "string"
+        ? `/// <summary>${schema.description.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</summary>\n`
+        : "";
+    classes.set(name, `${summary}public sealed record ${name}\n{\n${members.join("\n\n")}\n}`);
+    order.push(name);
+    return name;
+  };
+
+  const files = readdirSync(SCHEMA_DIR)
+    .filter((file) => file.endsWith(".json"))
+    .sort();
+  for (const file of files) emitClass(loadSchema(file));
+  const body = order.map((name) => classes.get(name)).join("\n\n");
+  return `// <auto-generated/>
+// GENERATED FILE — DO NOT EDIT.
+// Source: packages/contracts/asyncapi/schemas/*.json
+// Regenerate with: pnpm --filter contracts generate
+#nullable enable
+using System.Text.Json.Serialization;
+
+namespace SchemaForge.Contracts.SandboxMessages;
+
+${body}
+`;
+}
+
+/** The AsyncAPI document's payloads must be the schema files, and each must compile (III.2). */
+function checkAsyncApi(): void {
+  const document = parseYaml(readFileSync(join(ASYNCAPI_DIR, "sandbox.v1.yaml"), "utf8")) as {
+    components?: { messages?: Record<string, { payload?: { $ref?: string } }> };
+  };
+  const messages = Object.entries(document.components?.messages ?? {});
+  if (messages.length === 0) throw new Error("asyncapi/sandbox.v1.yaml declares no messages");
+  const ajv = new Ajv2020({ strict: true, allErrors: true });
+  addFormats(ajv);
+  for (const file of readdirSync(SCHEMA_DIR)
+    .filter((name) => name.endsWith(".json"))
+    .sort()) {
+    ajv.addSchema(loadSchema(file), file);
+  }
+  for (const [name, message] of messages) {
+    const ref = message.payload?.$ref;
+    if (!ref?.startsWith("./schemas/"))
+      throw new Error(`message ${name}: payload must $ref ./schemas/*.json`);
+    const file = ref.slice("./schemas/".length);
+    if (!existsSync(join(SCHEMA_DIR, file))) throw new Error(`message ${name}: missing ${file}`);
+    if (!ajv.getSchema(file)) throw new Error(`message ${name}: ${file} doesn't compile`);
+    if (loadSchema(file).title !== name)
+      throw new Error(`message ${name}: ${file} has another title`);
   }
 }
 

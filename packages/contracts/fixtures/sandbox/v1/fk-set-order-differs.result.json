@@ -1,0 +1,118 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "pair",
+      "columns": [
+        {
+          "name": "a",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "b",
+          "position": 2,
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "pair_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "a",
+            "b"
+          ],
+          "definition": "PRIMARY KEY (a, b)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pair_pkey",
+          "columns": [
+            "a",
+            "b"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    },
+    {
+      "schema": "public",
+      "name": "pair_ref",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "ref_b",
+          "position": 2,
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "ref_a",
+          "position": 3,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "pair_ref_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        },
+        {
+          "name": "pair_ref_ref_b_ref_a_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "ref_b",
+            "ref_a"
+          ],
+          "definition": "FOREIGN KEY (ref_b, ref_a) REFERENCES pair(b, a)",
+          "references": {
+            "table": "pair",
+            "columns": [
+              "b",
+              "a"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        }
+      ],
+      "indexes": [
+        {
+          "name": "pair_ref_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ]
+    }
+  ]
+}

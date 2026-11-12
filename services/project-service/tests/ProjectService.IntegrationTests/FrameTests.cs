@@ -48,7 +48,7 @@ public sealed class FrameTests : IDisposable
         Assert.Matches("^[A-Za-z0-9_-]{43}$", token);
         if (!OperatingSystem.IsWindows())
         {
-            Assert.Equal(UnixFileMode.UserRead, File.GetUnixFileMode(_factory.TokenFile));
+            Assert.Equal(UnixFileMode.UserRead, File.GetUnixFileMode(_factory.CallerTokenFile("gateway")));
         }
     }
 

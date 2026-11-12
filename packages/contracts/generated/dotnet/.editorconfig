@@ -1,0 +1,5 @@
+root = true
+
+# Generated C# (packages/contracts/scripts/generate.ts): analyzers and dotnet format skip it.
+[*.cs]
+generated_code = true

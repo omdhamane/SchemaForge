@@ -46,7 +46,7 @@ message; the password is 32 random bytes, base64url, held in memory only. "Alrea
 - A cancel request sends the same sequence, and the result is `cancelled`.
 - After a successful commit, `pg_database_size` over 256 MiB → `failed` / `SIZE_LIMIT`.
 - Errors map to failure codes:
-  - SQLSTATE `53100` (disk full) or `54000` with `temp_file_limit` in the message → `DISK_LIMIT`;
+  - SQLSTATE `53100` (disk full) or `53400` with `temp_file_limit` in the message → `DISK_LIMIT`;
   - a backend killed by the kernel (connection lost with server recovery) → `MEMORY_LIMIT`;
   - any other error → `SQL_ERROR`.
 

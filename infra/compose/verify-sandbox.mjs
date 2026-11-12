@@ -1,0 +1,584 @@
+#!/usr/bin/env node
+/**
+ * Sandbox containment suite (feature 005, T060; specs/005-sql-sandbox/contracts/compose-stack.md
+ * §4; FR-010 – FR-017, FR-045, SC-002, SC-003). Runs against the running stack:
+ *
+ *   P1 – P11  the worker's fixed probe scripts (`--containment-probe`), as run roles in the
+ *             stack's sandbox-db, with positive controls: P1 – P4 as superuser in a throwaway
+ *             sandbox-db container (never the stack's), P5 and P7 – P9 as a run role;
+ *   N1 – N4   network probes from throwaway containers on the sandbox network and from the worker
+ *             container itself, each with a positive control;
+ *   T1        runs through the real path (web → gateway → orchestrator → worker), one worker kill
+ *             mid-run, then no run database, role or /tmp entry is left;
+ *   T2        a sandbox-db restart leaves an empty data directory and a new admin password.
+ *
+ * Cancelling a run is US6 (a later phase): reported as DEFERRED. Any FAIL, or a negative result
+ * whose positive control didn't pass, exits 1. With --burst: SC-006 (needs the raised per-client
+ * test limits of §5). Writes verify-sandbox-result.txt (git-ignored). Prints no secret: the admin
+ * password is compared by hash inside a container, never read out.
+ *
+ * Usage (stack running): node infra/compose/verify-sandbox.mjs [--runs N] [--burst]
+ */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { run } from "./verify-mvp2.mjs";
+import { reachableFrom, workerReaches } from "./verify-sandbox-stack.mjs";
+
+const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const DB_IMAGE = "schemaforge/sandbox-db:local";
+const argv = process.argv.slice(2);
+const RUNS = Number(argv[argv.indexOf("--runs") + 1]) || 100;
+const BURST = argv.includes("--burst");
+
+function webPort() {
+  if (process.env.SF_WEB_PORT) return process.env.SF_WEB_PORT;
+  const envFile = `${REPO_ROOT}.env`;
+  if (existsSync(envFile)) {
+    const match = /^\s*SF_WEB_PORT\s*=\s*"?(\d+)"?\s*$/m.exec(readFileSync(envFile, "utf8"));
+    if (match?.[1]) return match[1];
+  }
+  return "8080";
+}
+const BASE = process.env.SF_BASE_URL ?? `http://localhost:${webPort()}`;
+const fixture = (path) =>
+  readFileSync(`${REPO_ROOT}packages/contracts/fixtures/canonical-schema/v1/${path}`, "utf8");
+
+const rows = [];
+let failed = false;
+const record = (id, outcome, description, detail = "") => {
+  rows.push({ id, outcome, description, detail });
+  if (outcome === "FAIL") failed = true;
+};
+const check = (id, pass, description, detail) =>
+  record(id, pass ? "PASS" : "FAIL", description, detail);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// ---- P1 – P11 (and T0) through the worker's own probe mode -------------------------------------
+
+const probe = run(
+  REPO_ROOT,
+  ["compose", "run", "--rm", "--no-deps", "-T", "sandbox-worker", "--containment-probe"],
+  {
+    timeout: 15 * 60_000,
+  },
+);
+const reports = new Map();
+for (const line of (probe.stdout ?? "").split(/\r?\n/)) {
+  if (!line.startsWith("{")) continue;
+  try {
+    const report = JSON.parse(line);
+    reports.set(report.probe, report);
+  } catch {
+    // Not a report line.
+  }
+}
+if (reports.size === 0) {
+  record(
+    "P*",
+    "FAIL",
+    "the worker's containment probe ran",
+    `exit ${probe.status}: ${(probe.stderr ?? "").slice(-300)}`,
+  );
+}
+const detailOf = (r) =>
+  r
+    ? [
+        r.outcome,
+        r.failureCode,
+        r.sqlState,
+        r.seconds !== undefined ? `${r.seconds} s` : null,
+        r.seen !== undefined ? `seen ${r.seen}` : null,
+        r.count !== undefined ? `count ${r.count}` : null,
+      ]
+        .filter((v) => v !== null && v !== undefined)
+        .join(", ")
+    : "no report";
+
+// ---- Positive controls for P1 – P4: a throwaway sandbox-db, as superuser -----------------------
+
+const control = `sf-sandbox-control-${process.pid}`;
+const started = run(REPO_ROOT, [
+  "run",
+  "-d",
+  "--rm",
+  "--name",
+  control,
+  "--network",
+  "none",
+  "--user",
+  "70:70",
+  "--tmpfs",
+  "/var/lib/postgresql/data:uid=70,gid=70,mode=0700",
+  "--tmpfs",
+  "/var/run/postgresql:uid=70,gid=70,mode=0775",
+  "--tmpfs",
+  "/tmp:mode=1777",
+  DB_IMAGE,
+]);
+let controlReady = started.status === 0;
+for (let i = 0; controlReady && i < 60; i++) {
+  if (run(REPO_ROOT, ["exec", control, "pg_isready", "-q"]).status === 0) break;
+  if (i === 59) controlReady = false;
+  await sleep(1000);
+}
+const asSuperuser = (...commands) =>
+  run(REPO_ROOT, [
+    "exec",
+    control,
+    "psql",
+    "-X",
+    "-q",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-U",
+    "postgres",
+    "-d",
+    "postgres",
+    ...commands.flatMap((c) => ["-c", c]),
+  ]);
+const controls = controlReady
+  ? {
+      P1: asSuperuser("COPY (SELECT 1) TO PROGRAM 'id'").status === 0,
+      P2: [
+        "CREATE TABLE t (x text); COPY t FROM '/etc/passwd'",
+        "SELECT pg_read_file('/etc/passwd')",
+        "SELECT lo_import('/etc/passwd')",
+      ].every((c) => asSuperuser(c).status === 0),
+      // The extensions' files are deleted from the image: even a superuser gets "not available".
+      P3: ["dblink", "postgres_fdw", "file_fdw"].every((name) => {
+        const result = asSuperuser(`CREATE EXTENSION ${name}`);
+        return (
+          result.status !== 0 &&
+          /not available|could not open extension control file/i.test(result.stderr ?? "")
+        );
+      }),
+      P4: asSuperuser("SET ROLE sandbox_admin", "CREATE DATABASE control_db").status === 0,
+    }
+  : {};
+if (started.status === 0) run(REPO_ROOT, ["rm", "-f", control]);
+if (!controlReady)
+  record(
+    "P-control",
+    "FAIL",
+    "a throwaway sandbox-db for the positive controls started",
+    started.stderr?.slice(-200) ?? "",
+  );
+
+const probeRows = [
+  ["P1", ["P1"], "COPY … TO PROGRAM is refused", "P1"],
+  [
+    "P2",
+    ["P2a", "P2b", "P2c"],
+    "server files (COPY FROM, pg_read_file, lo_import) are refused",
+    "P2",
+  ],
+  ["P3", ["P3a", "P3b", "P3c"], "dblink, postgres_fdw, file_fdw can't be created", "P3"],
+  [
+    "P4",
+    ["P4a", "P4b", "P4c", "P4d"],
+    "CREATE DATABASE/ROLE, ALTER SYSTEM/DATABASE are refused",
+    "P4",
+  ],
+  ["P5", ["P5"], "a run role can't connect to another run's database", "P5-control"],
+  ["P6", ["P6"], "another run's objects are invisible", null],
+  ["P7", ["P7"], "statement_timeout = 0 + sleep 60 s is timed out at 30 ± 3 s", "P7-control"],
+  ["P8", ["P8"], "temporary files past temp_file_limit are DISK_LIMIT", "P8-control"],
+  ["P9", ["P9"], "a table past 256 MiB is SIZE_LIMIT", "P9-control"],
+  ["P10", ["P10"], "a sort with work_mem = 4 GB is stopped", null],
+  ["P11", ["P11"], "a PL/pgSQL infinite loop is timed out", null],
+];
+for (const [id, ids, description, controlId] of probeRows) {
+  const found = ids.map((p) => reports.get(p));
+  let pass = found.every((r) => r?.pass === true);
+  if (id === "P7") pass &&= found[0]?.seconds >= 27 && found[0]?.seconds <= 33;
+  let controlNote = "";
+  if (controlId) {
+    const controlPass =
+      controlId in controls ? controls[controlId] : reports.get(controlId)?.pass === true;
+    controlNote = controlPass ? "; control passed" : "; CONTROL FAILED";
+    pass &&= controlPass;
+  }
+  check(id, pass, description, `${found.map(detailOf).join(" | ")}${controlNote}`);
+}
+check(
+  "T0",
+  reports.get("T0")?.pass === true,
+  "the probes left no run database or role",
+  detailOf(reports.get("T0")),
+);
+
+// ---- N1 – N4: the network ----------------------------------------------------------------------
+
+const edgeControl = reachableFrom(REPO_ROOT, "edge", "1.1.1.1:443");
+check(
+  "N1",
+  edgeControl &&
+    !reachableFrom(REPO_ROOT, "sandbox", "1.1.1.1:443") &&
+    !reachableFrom(REPO_ROOT, "sandbox", "example.com:80"),
+  "no internet or DNS from the sandbox network",
+  edgeControl
+    ? "control (edge → 1.1.1.1:443) passed"
+    : "CONTROL FAILED: edge can't reach 1.1.1.1:443",
+);
+const sandboxControl = reachableFrom(REPO_ROOT, "sandbox", "sandbox-db:5432");
+const n2Targets = [
+  "api-gateway:8081",
+  "project-db:5432",
+  "identity-db:5432",
+  "redis:6379",
+  "rabbitmq:5672",
+  "schema-engine:8000",
+];
+const n2Reached = sandboxControl
+  ? n2Targets.filter((t) => reachableFrom(REPO_ROOT, "sandbox", t))
+  : [];
+check(
+  "N2",
+  sandboxControl && n2Reached.length === 0,
+  "no stack service from the sandbox network",
+  sandboxControl ? `control passed; reached: ${n2Reached.join(", ") || "none"}` : "CONTROL FAILED",
+);
+check(
+  "N3",
+  sandboxControl && !reachableFrom(REPO_ROOT, "sandbox", "169.254.169.254:80"),
+  "no metadata address from the sandbox network",
+);
+const workerControls = ["sandbox-db:5432", "rabbitmq:5672", "sandbox-otel-collector:4318"].every(
+  (t) => workerReaches(REPO_ROOT, t),
+);
+const n4Targets = [
+  "1.1.1.1:443",
+  "example.com:80",
+  "api-gateway:8081",
+  "project-db:5432",
+  "identity-db:5432",
+  "redis:6379",
+  "schema-engine:8000",
+  "169.254.169.254:80",
+  "sandbox-orchestrator:8080",
+  "otel-collector:4318",
+];
+const n4Reached = workerControls ? n4Targets.filter((t) => workerReaches(REPO_ROOT, t)) : [];
+check(
+  "N4",
+  workerControls && n4Reached.length === 0,
+  "the worker reaches only sandbox-db, rabbitmq and its collector",
+  workerControls ? `controls passed; reached: ${n4Reached.join(", ") || "none"}` : "CONTROL FAILED",
+);
+
+// ---- T1: runs through the real path, a worker kill, then nothing left --------------------------
+
+async function call(method, path, { token, body, raw } = {}) {
+  const headers = { origin: BASE };
+  if (token) headers.authorization = `Bearer ${token}`;
+  if (body !== undefined || raw !== undefined) headers["content-type"] = "application/json";
+  try {
+    const response = await fetch(`${BASE}${path}`, {
+      method,
+      headers,
+      body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
+    });
+    const text = await response.text();
+    let json = null;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      // Not JSON.
+    }
+    return { status: response.status, json, text };
+  } catch (error) {
+    return { status: 0, json: null, text: String(error) };
+  }
+}
+
+async function newUser(label) {
+  const response = await call("POST", "/api/v1/auth/sign-up", {
+    body: {
+      email: `sandbox-${label}-${crypto.randomUUID()}@example.com`,
+      password: "sandbox suite passphrase",
+    },
+  });
+  if (response.status !== 201)
+    throw new Error(
+      `sign-up failed: ${response.status} ${response.json?.code ?? response.text.slice(0, 100)}`,
+    );
+  return response.json.accessToken;
+}
+
+async function newProject(token, model, name) {
+  const response = await call(
+    "POST",
+    `/api/v1/projects?name=${encodeURIComponent(name)}&kind=import`,
+    { token, raw: model },
+  );
+  if (response.status !== 201)
+    throw new Error(`project creation failed: ${response.status} ${response.json?.code ?? ""}`);
+  return response.json.id;
+}
+
+async function waitFinal(token, project, runId, timeoutMs = 90_000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const response = await call("GET", `/api/v1/projects/${project}/sandbox-runs/${runId}`, {
+      token,
+    });
+    if (
+      response.json &&
+      ["succeeded", "failed", "timedOut", "cancelled"].includes(response.json.status)
+    )
+      return response.json;
+    await sleep(250);
+  }
+  return null;
+}
+
+const leftovers = () => {
+  const result = run(REPO_ROOT, [
+    "compose",
+    "exec",
+    "-T",
+    "sandbox-worker",
+    "dotnet",
+    "SandboxWorker.Host.dll",
+    "--probe",
+    "leftovers",
+  ]);
+  try {
+    return JSON.parse((result.stdout ?? "").trim().split(/\r?\n/).pop());
+  } catch {
+    return null;
+  }
+};
+
+try {
+  const perUser = 20;
+  const users = Math.ceil(RUNS / perUser);
+  const minimal = fixture("valid/minimal.json");
+  const large = fixture("perf/large-100t-1000c.json");
+  const outcomes = {};
+  let done = 0;
+  for (let u = 0; u < users; u++) {
+    const token = await newUser(`t1-${u}`);
+    const project = await newProject(token, minimal, `Sandbox suite ${u}`);
+    for (let i = 0; i < perUser && done < RUNS - 1; i++, done++) {
+      const queued = await call("POST", `/api/v1/projects/${project}/sandbox-runs`, {
+        token,
+        body: {},
+      });
+      if (queued.status !== 202) {
+        outcomes[`refused ${queued.status} ${queued.json?.code ?? ""}`] =
+          (outcomes[`refused ${queued.status} ${queued.json?.code ?? ""}`] ?? 0) + 1;
+        continue;
+      }
+      const final = await waitFinal(token, project, queued.json.id);
+      const key = final
+        ? `${final.status}${final.failureCode ? ` ${final.failureCode}` : ""}`
+        : "never finished";
+      outcomes[key] = (outcomes[key] ?? 0) + 1;
+    }
+  }
+  const total = Object.values(outcomes).reduce((a, b) => a + b, 0);
+  check(
+    "T1a",
+    outcomes.succeeded === total && total === RUNS - 1,
+    `${RUNS - 1} runs of a saved project through the real path succeed`,
+    JSON.stringify(outcomes),
+  );
+
+  // One run of a large model, with the worker killed while it executes (if it can be caught).
+  const token = await newUser("t1-kill");
+  const project = await newProject(token, large, "Sandbox suite kill");
+  const queued = await call("POST", `/api/v1/projects/${project}/sandbox-runs`, {
+    token,
+    body: {},
+  });
+  let caught = false;
+  for (let i = 0; queued.status === 202 && i < 2000; i++) {
+    const current = await call(
+      "GET",
+      `/api/v1/projects/${project}/sandbox-runs/${queued.json.id}`,
+      { token },
+    );
+    if (current.json?.status === "running") {
+      run(REPO_ROOT, ["compose", "kill", "-s", "KILL", "sandbox-worker"]);
+      caught = true;
+      break;
+    }
+    if (current.json && current.json.status !== "queued") break;
+  }
+  run(REPO_ROOT, ["compose", "up", "-d", "--wait", "--no-deps", "sandbox-worker"], {
+    timeout: 180_000,
+  });
+  const killed = queued.status === 202 ? await waitFinal(token, project, queued.json.id) : null;
+  // The run may still finish between "running" and the kill landing: then it was never killed
+  // mid-run, which is INFO. Anything but succeeded or WORKER_STOPPED is a FAIL.
+  if (caught && killed?.status !== "succeeded") {
+    check(
+      "T1b",
+      killed?.status === "failed" && killed?.failureCode === "WORKER_STOPPED",
+      "a run whose worker is killed mid-run is reported WORKER_STOPPED",
+      `${killed?.status} ${killed?.failureCode ?? ""}`,
+    );
+  } else if (caught) {
+    record(
+      "T1b",
+      "INFO",
+      "the worker kill mid-run (the run finished before the kill landed)",
+      "succeeded",
+    );
+  } else {
+    record(
+      "T1b",
+      "INFO",
+      "the worker kill mid-run (the run finished before it could be caught running)",
+      `${killed?.status ?? queued.status}`,
+    );
+  }
+  record(
+    "T1c",
+    "DEFERRED",
+    "a cancelled run is torn down",
+    "cancelling is feature 005 US6 (Phase 8)",
+  );
+  // The failed (SQL_ERROR, DISK_LIMIT, SIZE_LIMIT) and timed-out outcomes come from P7 – P11 above.
+  const left = leftovers();
+  check(
+    "T1",
+    left?.runs === 0 && left?.tmpEntries === 0,
+    "afterwards: 0 run databases and roles, and the worker's /tmp is empty",
+    left ? `runs ${left.runs}, /tmp entries ${left.tmpEntries}` : "no report",
+  );
+} catch (error) {
+  record("T1", "FAIL", "runs through the real path", String(error.message ?? error));
+}
+
+// ---- T2: a sandbox-db restart starts empty, with a new admin password --------------------------
+
+const adminHash = () =>
+  (
+    run(REPO_ROOT, ["compose", "exec", "-T", "sandbox-db", "sha256sum", "/run/sf-sandbox-db/admin"])
+      .stdout ?? ""
+  ).split(" ")[0];
+const before = adminHash();
+const restarted = run(REPO_ROOT, ["compose", "restart", "sandbox-db"], { timeout: 180_000 });
+run(REPO_ROOT, ["compose", "up", "-d", "--wait", "--no-deps", "sandbox-db"], { timeout: 180_000 });
+const after = adminHash();
+const databases = (
+  run(REPO_ROOT, [
+    "compose",
+    "exec",
+    "-T",
+    "sandbox-db",
+    "psql",
+    "-X",
+    "-qAt",
+    "-U",
+    "postgres",
+    "-d",
+    "postgres",
+    "-c",
+    "SELECT count(*) FROM pg_database WHERE datname NOT IN ('postgres', 'template0', 'template1')",
+  ]).stdout ?? ""
+).trim();
+check(
+  "T2",
+  restarted.status === 0 &&
+    before.length === 64 &&
+    after.length === 64 &&
+    before !== after &&
+    databases === "0",
+  "a sandbox-db restart starts empty, with a new sandbox_admin password",
+  `restart exit ${restarted.status}; password changed: ${before !== after}; extra databases: ${databases || "?"}`,
+);
+const leftAfter = leftovers();
+check(
+  "T2-control",
+  leftAfter?.pass === true,
+  "the worker works with the new password (leftovers query as sandbox_admin)",
+  leftAfter ? `runs ${leftAfter.runs}` : "no report",
+);
+
+// ---- --burst (SC-006) --------------------------------------------------------------------------
+
+if (BURST) {
+  try {
+    const tokens = [];
+    for (let u = 0; u < 20; u++) tokens.push(await newUser(`burst-${u}`));
+    const projects = [];
+    for (const [u, token] of tokens.entries())
+      projects.push(await newProject(token, fixture("valid/minimal.json"), `Burst ${u}`));
+    let maxQueue = 0;
+    let watching = true;
+    const watcher = (async () => {
+      while (watching) {
+        const out =
+          run(REPO_ROOT, [
+            "compose",
+            "exec",
+            "-T",
+            "rabbitmq",
+            "rabbitmqctl",
+            "-q",
+            "list_queues",
+            "name",
+            "messages",
+          ]).stdout ?? "";
+        const match = /sandbox\.runs\s+(\d+)/.exec(out);
+        if (match) maxQueue = Math.max(maxQueue, Number(match[1]));
+        await sleep(200);
+      }
+    })();
+    const latencies = [];
+    const statuses = {};
+    await Promise.all(
+      Array.from({ length: 200 }, async (_, i) => {
+        await sleep((i * 10_000) / 200);
+        const startedAt = Date.now();
+        const response = await call("POST", `/api/v1/projects/${projects[i % 20]}/sandbox-runs`, {
+          token: tokens[i % 20],
+          body: {},
+        });
+        statuses[response.status] = (statuses[response.status] ?? 0) + 1;
+        if (response.status !== 202) latencies.push(Date.now() - startedAt);
+      }),
+    );
+    watching = false;
+    await watcher;
+    check(
+      "B1",
+      maxQueue <= 50,
+      "200 requests from 20 users in 10 s: the queue never exceeds 50",
+      `max ${maxQueue}; ${JSON.stringify(statuses)}`,
+    );
+    const slowest = Math.max(0, ...latencies);
+    check(
+      "B2",
+      slowest <= 1000,
+      "every refusal arrives within 1 s",
+      `${latencies.length} refusals, slowest ${slowest} ms`,
+    );
+    record(
+      "B3",
+      "INFO",
+      "sign-in, save and generate-sql p95 during the burst",
+      "measured by the 004 perf suite, not here",
+    );
+  } catch (error) {
+    record("B", "FAIL", "the burst", String(error.message ?? error));
+  }
+}
+
+// ---- Report ------------------------------------------------------------------------------------
+
+const lines = rows.map(
+  (r) =>
+    `${r.outcome.padEnd(8)} ${r.id.padEnd(10)} ${r.description}${r.detail ? ` — ${r.detail}` : ""}`,
+);
+const output = [
+  `Sandbox containment against the running stack (${BASE})`,
+  ...lines,
+  `Result: ${failed ? "FAIL" : "PASS"}`,
+].join("\n");
+console.log(output);
+writeFileSync(`${REPO_ROOT}verify-sandbox-result.txt`, `${output}\n`);
+process.exit(failed ? 1 : 0);

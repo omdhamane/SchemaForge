@@ -1,0 +1,78 @@
+asyncapi: 3.0.0
+info:
+  title: SchemaForge sandbox messages
+  version: 1.0.0
+  description: >
+    Messages between sandbox-orchestrator and sandbox-worker on RabbitMQ (feature 005, research R6,
+    R10, R13, R16). Every message carries the Constitution III.5 envelope. The broker verifies the
+    AMQP user-id property against the connection's user; consumers reject any message whose
+    user-id is not the expected sender (orchestrator for RunRequested and RunCancelRequested,
+    worker for RunStarted and RunFinished). Consumers are idempotent. The payload schemas are in ./schemas/.
+defaultContentType: application/json
+servers:
+  local:
+    host: rabbitmq:5672
+    protocol: amqp
+    protocolVersion: 0-9-1
+    description: Compose network sandbox-queue only; no published port.
+channels:
+  runs:
+    address: sandbox.runs
+    description: >
+      Quorum queue, max length 50 (overflow reject-publish), message TTL 300 s, dead-letters to
+      sandbox.runs.expired.
+    messages:
+      runRequested: { $ref: "#/components/messages/RunRequested" }
+  runsExpired:
+    address: sandbox.runs.expired
+    description: Jobs not started within 5 minutes (FR-032); the orchestrator marks them failed.
+    messages:
+      runRequested: { $ref: "#/components/messages/RunRequested" }
+  events:
+    address: sandbox.events
+    messages:
+      runStarted: { $ref: "#/components/messages/RunStarted" }
+      runFinished: { $ref: "#/components/messages/RunFinished" }
+  control:
+    address: sandbox.control
+    description: Fanout; each worker binds its own exclusive queue.
+    messages:
+      runCancelRequested: { $ref: "#/components/messages/RunCancelRequested" }
+operations:
+  publishRun:
+    action: send
+    channel: { $ref: "#/channels/runs" }
+    summary: Orchestrator queues a run (publisher confirms; a reject is SANDBOX_BUSY).
+  consumeRun:
+    action: receive
+    channel: { $ref: "#/channels/runs" }
+    summary: Worker takes a run (prefetch 1 per slot, manual ack after the terminal event).
+  consumeExpired:
+    action: receive
+    channel: { $ref: "#/channels/runsExpired" }
+  publishEvents:
+    action: send
+    channel: { $ref: "#/channels/events" }
+  consumeEvents:
+    action: receive
+    channel: { $ref: "#/channels/events" }
+  publishCancel:
+    action: send
+    channel: { $ref: "#/channels/control" }
+  consumeCancel:
+    action: receive
+    channel: { $ref: "#/channels/control" }
+components:
+  # One JSON Schema 2020-12 file per message (Constitution III.2). Each carries the III.5 envelope
+  # (eventId, eventType, eventVersion, occurredAt, correlationId, projectId, idempotencyKey) inline,
+  # so every schema stands alone. The C# message types are generated from these files
+  # (packages/contracts/scripts/generate.ts → generated/dotnet/SandboxMessages).
+  messages:
+    RunRequested:
+      payload: { $ref: "./schemas/run-requested.json" }
+    RunStarted:
+      payload: { $ref: "./schemas/run-started.json" }
+    RunFinished:
+      payload: { $ref: "./schemas/run-finished.json" }
+    RunCancelRequested:
+      payload: { $ref: "./schemas/run-cancel-requested.json" }
