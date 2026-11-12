@@ -730,7 +730,7 @@ US4).
   `specs/005-sql-sandbox/checklists/security-review.md`.
 - [X] T086 (SC-001 – SC-009; V.8) Run [quickstart.md](quickstart.md) §2 – §8 and record every result, including
   failures as they happened, in `specs/005-sql-sandbox/checklists/quickstart-run.md`.
-- [ ] T087 (FR-043; I.4) Ask the project owner to accept ADR-0012, ADR-0013 and ADR-0014. Change their
+- [X] T087 (FR-043; I.4) Ask the project owner to accept ADR-0012, ADR-0013 and ADR-0014. Change their
   status to Accepted only after approval.
 
 ---
@@ -744,7 +744,7 @@ US4).
 - **T082**: the scan (S1) reads every stored log and result through a throwaway container on
   `sandbox-state`, at the end of the suite and again after the container e2e (`--scan-only`, a new
   step in `tools\verify.cmd` and CI).
-- **T087** stays open: the ADRs stay Proposed until the project owner accepts them.
+- **T087**: the project owner accepted ADR-0012, ADR-0013 and ADR-0014 on 2026-11-12, after the implementation results.
 
 ## Dependencies and execution order
 

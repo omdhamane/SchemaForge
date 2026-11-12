@@ -1,11 +1,12 @@
 # ADR-0014: Per-caller service credentials
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-11-12
 - **Feature**: `specs/005-sql-sandbox` (FR-042; research R8)
 - **Amends**: ADR-0007 (per-start service identity) and the service-credential part of ADR-0011's
   Decision (feature 004)
 - **Deciders**: Project owner (Om Dhamane)
+- **Approved**: 2026-11-12 by Om Dhamane (project owner), after the implementation results
 - **Constitution**: IV.1 (every internal call carries an authenticated service identity; each
   service authorizes it), IV.7 (no committed secrets), I.4 (deviations recorded)
 

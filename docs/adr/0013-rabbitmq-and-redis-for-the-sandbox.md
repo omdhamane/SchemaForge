@@ -1,9 +1,10 @@
 # ADR-0013: RabbitMQ for sandbox jobs and Redis for quotas and short-lived results
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-11-12
 - **Feature**: `specs/005-sql-sandbox` (FR-018, FR-024, FR-030 – FR-034, FR-041, FR-042; research R6, R7, R16)
 - **Deciders**: Project owner (Om Dhamane)
+- **Approved**: 2026-11-12 by Om Dhamane (project owner), after the implementation results
 - **Constitution**: IX.1 (no new infrastructure without an ADR), III.2 and III.5 (events), IV.1, II.1
 
 ## Context

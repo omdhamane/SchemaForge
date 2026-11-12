@@ -2,7 +2,7 @@
 
 **Feature**: [005 Safe SQL sandbox](../spec.md) · **Date**: 2026-11-12 · **Scope**: Phases 1 – 8 as
 built on branch `005-sql-sandbox` · **Reviewer**: implementation review by the coding assistant;
-the project owner's acceptance of ADR-0012 – ADR-0014 is still pending (T087).
+the project owner accepted ADR-0012 – ADR-0014 on 2026-11-12 (T087).
 
 Reviewed against the threat table of
 [ADR-0012](../../../docs/adr/0012-sandbox-threat-model-and-isolation.md) (T1 – T10) and OWASP ASVS
@@ -58,4 +58,3 @@ unless it says otherwise.
   covered by `ExecuteRunTests.Redelivered_IsReportedAsWorkerStopped_AndNeverExecuted`.
 - The quota scripts build some keys inside Lua (`sbx:run:*`, `sbx:hold:*`), which is fine for the
   single Redis of the stack but not for Redis Cluster.
-- ADR-0012, ADR-0013 and ADR-0014 are **Proposed** until the project owner accepts them (T087).

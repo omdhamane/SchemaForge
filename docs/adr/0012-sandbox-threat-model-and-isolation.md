@@ -1,9 +1,10 @@
 # ADR-0012: Sandbox threat model and isolation (local, trusted use only)
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-11-12
 - **Feature**: `specs/005-sql-sandbox` (FR-010 – FR-018, FR-041 – FR-045; research R2 – R5, R10 – R13, R17, R19)
 - **Deciders**: Project owner (Om Dhamane)
+- **Approved**: 2026-11-12 by Om Dhamane (project owner), after the implementation results
 - **Constitution**: IV.3 (never untrusted SQL against a persistent application database), IV.4
   (Docker is not a sufficient boundary; production needs a microVM or equivalent by ADR), IV.5
   (worker hardening), IV.6 (only engine-generated DDL), IX.1 (new infrastructure)
