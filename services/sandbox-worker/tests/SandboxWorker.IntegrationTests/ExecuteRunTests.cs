@@ -18,9 +18,12 @@ public sealed class ExecuteRunTests(SandboxDbFixture db)
     private readonly NpgsqlSandboxDatabase _database = new(db.Settings, TimeProvider.System);
     private static readonly DeadlinePolicy Deadline = new(TimeSpan.FromSeconds(30));
 
+    private readonly List<string> _names = [];
+
     private async Task<(ExecutionResult Result, IReadOnlyList<IntrospectedTable>? Tables)> RunAsync(string script)
     {
         var run = RunDatabase.For(Guid.CreateVersion7());
+        _names.Add(run.Name);
         try
         {
             Assert.True(await _database.ProvisionAsync(run, default));
@@ -87,7 +90,8 @@ public sealed class ExecuteRunTests(SandboxDbFixture db)
     {
         await RunAsync("CREATE TABLE a (id int)");
         await RunAsync("CREATE TABLE a (id nonsense_type)");
-        Assert.Empty(await _database.ListRunNamesAsync(default));
+        // Other tests run in parallel on the same server: look only at this test's runs.
+        Assert.Empty((await _database.ListRunNamesAsync(default)).Intersect(_names));
     }
 
     [Fact]

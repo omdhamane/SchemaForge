@@ -105,10 +105,12 @@ public static class ServiceHost
         });
         services.AddSingleton<RedisRunStore>();
         services.AddSingleton<IRunStore>(provider => provider.GetRequiredService<RedisRunStore>());
+        services.AddSingleton<IQuotaStore, RedisQuotaStore>();
         services.AddSingleton<RabbitMqConnection>();
         services.AddSingleton<RabbitMqJobPublisher>();
         services.AddSingleton<IJobPublisher>(provider => provider.GetRequiredService<RabbitMqJobPublisher>());
         services.AddHostedService<WorkerEventsConsumer>();
+        services.AddHostedService<ExpiredJobsConsumer>();
         services.AddHttpClient(nameof(ProjectsGateway)).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
         services.AddHttpClient(nameof(EngineGateway)).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
         services.AddSingleton<IProjects>(provider => new ProjectsGateway(

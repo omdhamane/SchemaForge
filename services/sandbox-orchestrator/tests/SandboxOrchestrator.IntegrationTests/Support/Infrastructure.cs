@@ -69,6 +69,25 @@ public sealed class BrokerFixture : IAsyncLifetime
     }
 
     /// <summary>A connection as the worker: to take jobs from sandbox.runs and publish events.</summary>
+    /// <summary>A connection as the orchestrator: to fill sandbox.runs (reject-publish tests).</summary>
+    public Task<IConnection> ConnectAsOrchestratorAsync() => new ConnectionFactory
+    {
+        HostName = RabbitHost,
+        Port = RabbitPort,
+        UserName = "orchestrator",
+        Password = File.ReadAllText(OrchestratorQueuePassword).Trim(),
+    }.CreateConnectionAsync();
+
+    /// <summary>Redis as the orchestrator, for tests that reset or look at the quota keys.</summary>
+    public StackExchange.Redis.IConnectionMultiplexer Redis => _redisClient ??= StackExchange.Redis.ConnectionMultiplexer.Connect(new StackExchange.Redis.ConfigurationOptions
+    {
+        EndPoints = { { RedisHost, RedisPort } },
+        User = "orchestrator",
+        Password = File.ReadAllText(RedisPassword).Trim(),
+    });
+
+    private StackExchange.Redis.ConnectionMultiplexer? _redisClient;
+
     public Task<IConnection> ConnectAsWorkerAsync() => new ConnectionFactory
     {
         HostName = RabbitHost,
@@ -79,6 +98,7 @@ public sealed class BrokerFixture : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
+        _redisClient?.Dispose();
         if (_rabbit is not null)
         {
             await _rabbit.DisposeAsync();
@@ -128,6 +148,10 @@ public sealed class ServiceFactory(BrokerFixture broker) : WebApplicationFactory
         builder.UseSetting("SF_REDIS_HOST", broker.RedisHost);
         builder.UseSetting("SF_REDIS_PORT", broker.RedisPort.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("SF_REDIS_PASSWORD_FILE", broker.RedisPassword);
+        // Jobs here are drained and never finish, and tests share one queue: generous limits by
+        // default; the quota tests set the ones they check.
+        builder.UseSetting("SF_SANDBOX_UNFINISHED_PER_USER", "1000");
+        builder.UseSetting("SF_SANDBOX_WAITING", "100000");
         foreach (var (key, value) in Settings)
         {
             builder.UseSetting(key, value);

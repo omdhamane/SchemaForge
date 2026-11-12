@@ -21,6 +21,7 @@ public sealed class SandboxApiContractTests : IAsyncLifetime
     private const string Collection = "/api/v1/projects/{projectId}/sandbox-runs";
     private const string Item = "/api/v1/projects/{projectId}/sandbox-runs/{runId}";
     private const string Script = "/api/v1/projects/{projectId}/sandbox-runs/{runId}/script";
+    private const string Cancel = "/api/v1/projects/{projectId}/sandbox-runs/{runId}/cancel";
 
     private readonly BrokerFixture _broker;
     private readonly ServiceFactory _factory;
@@ -187,6 +188,28 @@ public sealed class SandboxApiContractTests : IAsyncLifetime
         }));
         await WaitForAsync(client, $"{Runs}/{id}", status);
         Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Get, $"{Runs}/{id}", Item)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cancel_And_Quota_Responses()
+    {
+        using var client = _factory.CreateTrustedClient(_ana);
+        var queued = await Send(client, HttpMethod.Post, Runs, Collection, Json("{}"));
+        var id = (await queued.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+        await Jobs.DrainAsync(_broker);
+
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Post, $"{Runs}/{id}/cancel", Cancel)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, HttpMethod.Post, $"{Runs}/{id}/cancel", Cancel)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(client, HttpMethod.Post, $"{Runs}/{Guid.NewGuid()}/cancel", Cancel)).StatusCode);
+
+        // 429 RUN_QUOTA with Retry-After: a host that allows one unfinished run.
+        using var strict = new ServiceFactory(_broker);
+        strict.Settings["SF_SANDBOX_UNFINISHED_PER_USER"] = "1";
+        strict.Projects.Projects[_project] = new ProjectInfo(_project, Archived: false, LatestRevision: 2);
+        strict.Projects.Documents[(_project, 2)] = "{\"formatVersion\":1}"u8.ToArray();
+        using var limited = strict.CreateTrustedClient(Guid.CreateVersion7());
+        Assert.Equal(HttpStatusCode.Accepted, (await Send(limited, HttpMethod.Post, Runs, Collection, Json("{}"))).StatusCode);
+        Assert.Equal((HttpStatusCode)429, (await Send(limited, HttpMethod.Post, Runs, Collection, Json("{}"))).StatusCode);
     }
 
     private Dictionary<string, object?> Event(Guid runId, string type, Dictionary<string, object?> fields)

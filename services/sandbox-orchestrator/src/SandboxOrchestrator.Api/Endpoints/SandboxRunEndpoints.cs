@@ -23,6 +23,7 @@ public static class SandboxRunEndpoints
         endpoints.MapGet(Runs, ListAsync);
         endpoints.MapGet(Runs + "/{runId}", GetAsync);
         endpoints.MapGet(Runs + "/{runId}/script", ScriptAsync);
+        endpoints.MapPost(Runs + "/{runId}/cancel", CancelAsync);
     }
 
     private static async Task<IResult> RequestAsync(HttpContext context, string projectId, SandboxRuns runs, CancellationToken cancellationToken)
@@ -57,7 +58,8 @@ public static class SandboxRunEndpoints
             RequestRefusal.RevisionNotFound => ErrorEnvelope.Result(context, StatusCodes.Status404NotFound, "REVISION_NOT_FOUND"),
             RequestRefusal.ProjectArchived => ErrorEnvelope.Result(context, StatusCodes.Status409Conflict, "PROJECT_ARCHIVED"),
             RequestRefusal.ModelInvalid => ModelInvalid(context, result.IssuesJson ?? "[]"),
-            RequestRefusal.Busy => Limited(context, StatusCodes.Status503ServiceUnavailable, "SANDBOX_BUSY", 60),
+            RequestRefusal.Quota when result.Quota is { } quota => Limited(context, quota.Status, quota.Code!, quota.RetryAfterSeconds, quota.Message),
+            RequestRefusal.Busy => Limited(context, StatusCodes.Status503ServiceUnavailable, "SANDBOX_BUSY", QuotaDecision.BusyRetrySeconds),
             RequestRefusal.Internal => ErrorEnvelope.Result(context, StatusCodes.Status500InternalServerError, "INTERNAL_ERROR"),
             _ => Limited(context, StatusCodes.Status503ServiceUnavailable, "SANDBOX_UNAVAILABLE", 10),
         };
@@ -99,7 +101,7 @@ public static class SandboxRunEndpoints
         }
 
         var stored = read.Run!;
-        var etag = ETag(stored.Run);
+        var etag = ETag(stored);
         context.Response.Headers.ETag = etag;
         if (context.Request.Headers.IfNoneMatch.Any(value => string.Equals(value, etag, StringComparison.Ordinal)))
         {
@@ -110,6 +112,23 @@ public static class SandboxRunEndpoints
         json["log"] = read.LogJson is null ? new JsonArray() : JsonNode.Parse(read.LogJson);
         json["result"] = read.ResultJson is null ? null : JsonNode.Parse(read.ResultJson);
         return Json(context, StatusCodes.Status200OK, json);
+    }
+
+    private static async Task<IResult> CancelAsync(HttpContext context, string projectId, string runId, SandboxRuns runs, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(projectId, out var project) || !Guid.TryParse(runId, out var run))
+        {
+            return NotFound(context, "RUN_NOT_FOUND", projectId, runId);
+        }
+
+        var result = await runs.CancelAsync(UserAuthenticationMiddleware.Owner(context), project, run, cancellationToken).ConfigureAwait(false);
+        return result.Outcome switch
+        {
+            ReadOutcome.Found when result.Unavailable => Limited(context, StatusCodes.Status503ServiceUnavailable, "SANDBOX_UNAVAILABLE", 10),
+            ReadOutcome.Found => Json(context, StatusCodes.Status200OK, RunJson(result.Run!)),
+            ReadOutcome.Expired => ErrorEnvelope.Result(context, StatusCodes.Status410Gone, "RUN_EXPIRED"),
+            _ => NotFound(context, "RUN_NOT_FOUND", projectId, runId),
+        };
     }
 
     private static async Task<IResult> ScriptAsync(HttpContext context, string projectId, string runId, SandboxRuns runs, CancellationToken cancellationToken)
@@ -150,10 +169,10 @@ public static class SandboxRunEndpoints
         return Json(context, StatusCodes.Status422UnprocessableEntity, body);
     }
 
-    private static IResult Limited(HttpContext context, int status, string code, int retryAfterSeconds)
+    private static IResult Limited(HttpContext context, int status, string code, int retryAfterSeconds, string? message = null)
     {
         context.Response.Headers.RetryAfter = retryAfterSeconds.ToString(CultureInfo.InvariantCulture);
-        return ErrorEnvelope.Result(context, status, code);
+        return ErrorEnvelope.Result(context, status, code, message: message);
     }
 
     private static IResult Json(HttpContext context, int status, JsonNode body)
@@ -162,8 +181,9 @@ public static class SandboxRunEndpoints
         return Results.Text(body.ToJsonString(), "application/json", statusCode: status);
     }
 
-    private static string ETag(Run run) =>
-        $"\"{RunStatuses.Name(run.Status)}-{run.StartedAt?.ToUnixTimeMilliseconds() ?? 0}-{run.FinishedAt?.ToUnixTimeMilliseconds() ?? 0}\"";
+    /// <summary>Changes with the status, the times and the queue position, so polling sees each of them.</summary>
+    private static string ETag(StoredRun stored) =>
+        $"\"{RunStatuses.Name(stored.Run.Status)}-{stored.Run.StartedAt?.ToUnixTimeMilliseconds() ?? 0}-{stored.Run.FinishedAt?.ToUnixTimeMilliseconds() ?? 0}-{stored.QueuePosition ?? 0}\"";
 
     /// <summary>The contract's Run object (sandbox.v1.yaml), field by field.</summary>
     public static JsonObject RunJson(StoredRun stored)
@@ -178,7 +198,7 @@ public static class SandboxRunEndpoints
             ["status"] = RunStatuses.Name(run.Status),
             ["failureCode"] = run.FailureCode is { } code ? FailureCodes.Name(code) : null,
             ["limitReached"] = run.LimitReached,
-            ["queuePosition"] = null,
+            ["queuePosition"] = stored.QueuePosition,
             ["scriptSha256"] = run.ScriptSha256,
             ["scriptBytes"] = run.ScriptBytes,
             ["queuedAt"] = Time(run.QueuedAt),

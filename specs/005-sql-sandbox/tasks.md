@@ -570,13 +570,13 @@ US4).
 
 ### Tests for User Story 4
 
-- [ ] T065 [P] [US4] Write unit tests
+- [X] T065 [P] [US4] Write unit tests
   `OR/tests/SandboxOrchestrator.UnitTests/Domain/QuotaDecisionTests.cs`:
   - mapping of `ok`, `user_active`, `user_hourly <s>` and `busy` to 202, 429 `RUN_QUOTA` ("You
     already have a run in progress" / "You can start another run in N minutes") and 503
     `SANDBOX_BUSY` with `Retry-After`;
   - every queued run counts toward the hour, whatever its outcome (FR-031).
-- [ ] T066 [P] [US4] Write integration tests
+- [X] T066 [P] [US4] Write integration tests
   `OR/tests/SandboxOrchestrator.IntegrationTests/QuotaTests.cs` with Testcontainers Redis and
   RabbitMQ:
   - a second unfinished run is refused;
@@ -588,7 +588,7 @@ US4).
     generated");
   - a broker `reject-publish` gives 503 `SANDBOX_BUSY` and releases the slot;
   - a job not started within 5 minutes is dead-lettered and marked failed / `QUEUE_EXPIRED`.
-- [ ] T067 [P] [US4] Write the e2e test `WEB/tests/e2e/mvp2-sandbox-us4.spec.ts` (`@stack`, test
+- [X] T067 [P] [US4] Write the e2e test `WEB/tests/e2e/mvp2-sandbox-us4.spec.ts` (`@stack`, test
   limits raised through settings where needed):
   - the second run is refused with the message;
   - "Queued — position N" is shown;
@@ -596,11 +596,11 @@ US4).
 
 ### Implementation for User Story 4
 
-- [ ] T068 [US4] Implement the Lua scripts `reserve.lua` and `release.lua` in
+- [X] T068 [US4] Implement the Lua scripts `reserve.lua` and `release.lua` in
   `OR/src/SandboxOrchestrator.Infrastructure/Store/` per [data-model.md §4](data-model.md):
   `sbx:user:{ownerId}:active`, `sbx:user:{ownerId}:started` and `sbx:queue:waiting`. The limits
   are read from settings (`SF_SANDBOX_*`, defaults "1", "20", "50"; FR-034).
-- [ ] T069 [US4] Add the quota step (research R9 step 3) to `RequestRun`. Release the slot on
+- [X] T069 [US4] Add the quota step (research R9 step 3) to `RequestRun`. Release the slot on
   every later refusal, on start and on finish. Add the `sandbox.runs.expired` consumer. Compute
   `queuePosition` from `sbx:queue:waiting`. Passes T065 – T067.
 
@@ -617,25 +617,25 @@ US4).
 
 ### Tests for User Story 5
 
-- [ ] T070 [P] [US5] Write integration tests
+- [X] T070 [P] [US5] Write integration tests
   `OR/tests/SandboxOrchestrator.IntegrationTests/HistoryTests.cs`:
   - the list is newest first, at most 100;
   - expired members are trimmed;
   - after the TTL (tests shorten it through settings) `GET` gives 410 `RUN_EXPIRED` to the owner
     and 404 `RUN_NOT_FOUND` to others;
   - an archived project's runs are listed, but a new run gives 409.
-- [ ] T071 [P] [US5] Write component tests `WEB/tests/component/sandbox/RunHistory.test.tsx`: rows
+- [X] T071 [P] [US5] Write component tests `WEB/tests/component/sandbox/RunHistory.test.tsx`: rows
   with badge, revision and time, "Open", the empty state "No runs in the last 24 hours." and the
   expired state.
-- [ ] T072 [US5] Write the e2e test `WEB/tests/e2e/mvp2-sandbox-us5.spec.ts` (`@stack`): three runs
+- [X] T072 [US5] Write the e2e test `WEB/tests/e2e/mvp2-sandbox-us5.spec.ts` (`@stack`): three runs
   in order, opening an older one, and axe on the History tab.
 
 ### Implementation for User Story 5
 
-- [ ] T073 [US5] Implement `ListRuns` and the tombstone handling in
+- [X] T073 [US5] Implement `ListRuns` and the tombstone handling in
   `OR/src/SandboxOrchestrator.Application/` and the store (`sbx:project:*` "25 h, refreshed",
   `sbx:tomb:{id}` "7 days"). Passes T070.
-- [ ] T074 [US5] Implement the History tab and the `sandbox.history` command in
+- [X] T074 [US5] Implement the History tab and the `sandbox.history` command in
   `WEB/src/components/sandbox/RunHistory.tsx` and `registerSandboxCommands.ts`. Passes T071 – T072.
 
 **Checkpoint**: history works; expired runs are gone (SC-008).
@@ -651,58 +651,100 @@ US4).
 
 ### Tests for User Story 6
 
-- [ ] T075 [P] [US6] Write integration tests
+- [X] T075 [P] [US6] Write integration tests
   `OR/tests/SandboxOrchestrator.IntegrationTests/CancelTests.cs`:
   - a queued run is cancelled at once and its quota released;
   - `RunCancelRequested` is published;
   - a cancel of a finished run returns it unchanged;
   - a cross-user cancel gives 404.
-- [ ] T076 [P] [US6] Write worker integration tests
+- [X] T076 [P] [US6] Write worker integration tests
   `WK/tests/SandboxWorker.IntegrationTests/CancelTests.cs`:
   - a running `pg_sleep(20)` stops within "5 seconds" of the cancel, with outcome `cancelled` and
     the database dropped;
   - a cancelled-before-start job is acked without execution.
-- [ ] T077 [US6] Write the e2e test `WEB/tests/e2e/mvp2-sandbox-us6.spec.ts` (`@stack`): cancel
+- [X] T077 [US6] Write the e2e test `WEB/tests/e2e/mvp2-sandbox-us6.spec.ts` (`@stack`): cancel
   while queued and while running, and axe.
 
 ### Implementation for User Story 6
 
-- [ ] T078 [US6] Implement `CancelRun` in `OR/src/SandboxOrchestrator.Application/` and the
+- [X] T078 [US6] Implement `CancelRun` in `OR/src/SandboxOrchestrator.Application/` and the
   endpoint, and the control-fanout consumer in the worker
   (`WK/src/SandboxWorker.Application/Cancel.cs`, a cancelled-ID set kept for 10 minutes, cancel
   then terminate). Passes T075 – T076.
-- [ ] T079 [US6] Add the Cancel button to the panel for queued and running runs
+- [X] T079 [US6] Add the Cancel button to the panel for queued and running runs
   (`WEB/src/components/sandbox/SandboxPanel.tsx`). Passes T077.
 
 **Checkpoint**: all six stories work independently.
+
+### As built (Phases 6 – 8)
+
+- **Quotas (T068, T069)**: `reserve.lua` also drops active and waiting members whose run record
+  has expired (a lost run can't block its user), and holds `sbx:hold:{id}` for 2 minutes while a
+  reserved run is being prepared, so concurrent requests can't take that for a lost run. Keys built
+  inside Lua are fine for the stack's single Redis, not for Redis Cluster. Retry-After is 30 s for
+  an unfinished run, the seconds until the oldest run leaves the hour for the hourly limit, and 60 s
+  for a full queue. A quorum queue applies `reject-publish` only once it is over its limit, so the
+  Redis waiting limit is the one that holds at 50; the broker limit is the second line.
+- **Queue position**: computed from `sbx:queue:waiting` for queued runs; it is part of the ETag, so
+  polling sees it change.
+- **Expired jobs (T069)**: `ExpiredJobsConsumer` applies dead-lettered jobs (orchestrator `user-id`
+  and schema checked) only to runs still queued. The integration test hands a drained job to the
+  consumer, as the broker would after 5 minutes; the broker's own dead-lettering is configured in
+  `infra/rabbitmq` but not waited for in tests.
+- **Tests in fewer files**: T070 and T075 are `HistoryAndCancelTests.cs`; T067 and T077 are one e2e,
+  `mvp2-sandbox-us4-us6.spec.ts`, which stops the worker through Compose so a run stays queued. A
+  second run is refused, then the queued one is cancelled from History. Cancelling a running run is
+  covered by `SandboxWorker.IntegrationTests/CancelTests.cs` (`pg_sleep(20)` stopped within 5 s)
+  and the orchestrator's integration tests, because generated scripts finish too fast to catch
+  them running in the browser.
+- **History (T073, T074)**: the list and tombstones existed from US1; the History tab is in the panel
+  (`RunHistory.tsx`), and "Sandbox runs…" opens the panel on it. The expired state is the panel's
+  "This run has expired" dialog (tested in `SandboxPanel.test.tsx`).
+- **Cancel (T078)**: `CancelRun` publishes on `sandbox.control` first, not mandatory (with no worker
+  listening there is nothing to stop); a queued run is then cancelled at once. In the worker,
+  `CancelledRuns` keeps cancelled IDs for 10 minutes. Each worker's control queue is durable,
+  `sandbox.control.worker-<SF_WORKER_ID>` (default `main`), with a 10-minute message TTL. Jobs are
+  taken only after its backlog is read, so a cancel sent while the worker was down still counts.
+  The first version used exclusive queues, and a cancel sent while the worker was down was lost.
 
 ---
 
 ## Phase 9: Polish and cross-cutting concerns
 
-- [ ] T080 (SC-001) Add the perf test `WEB/tests/perf/sandbox.perf.spec.ts`: the 100-table /
+- [X] T080 (SC-001) Add the perf test `WEB/tests/perf/sandbox.perf.spec.ts`: the 100-table /
   1,000-column model from request to shown result, median of 5, under 15 s. Record the numbers.
-- [ ] T081 (SC-006) Run `verify-sandbox.mjs --burst` and record the queue maximum, refusal latency
+- [X] T081 (SC-006) Run `verify-sandbox.mjs --burst` and record the queue maximum, refusal latency
   and the 004 budgets in `checklists/quickstart-run.md`.
-- [ ] T082 (SC-007) Add to `verify-sandbox.mjs` a scan of every stored log and result after the
+- [X] T082 (SC-007) Add to `verify-sandbox.mjs` a scan of every stored log and result after the
   containment and e2e runs, for host names, addresses, ports, paths, role names and credentials.
   It must find 0.
-- [ ] T083 [P] (FR-044, VII.2) Add log redaction tests in both services. Assert that no script,
+- [X] T083 [P] (FR-044, VII.2) Add log redaction tests in both services. Assert that no script,
   document, token, password or email appears in captured logs of the integration tests (the
   owner UUID may appear, as in 004).
-- [ ] T084 [P] (FR-043; VII.4, X.6) Update `README.md`:
+- [X] T084 [P] (FR-043; VII.4, X.6) Update `README.md`:
   - the architecture table and run instructions;
   - the sandbox's local-only status with a link to ADR-0012;
   - `.env.example` with the optional `SF_SANDBOX_*` limits and no secrets.
-- [ ] T085 (FR-002, FR-011, FR-015, FR-023, FR-042; X.4, IV.8) Do the security review against ADR-0012's threat table (T1 – T10) and ASVS
+- [X] T085 (FR-002, FR-011, FR-015, FR-023, FR-042; X.4, IV.8) Do the security review against ADR-0012's threat table (T1 – T10) and ASVS
   L2 V1, V4, V5 and V12. Record findings and fixes in
   `specs/005-sql-sandbox/checklists/security-review.md`.
-- [ ] T086 (SC-001 – SC-009; V.8) Run [quickstart.md](quickstart.md) §2 – §8 and record every result, including
+- [X] T086 (SC-001 – SC-009; V.8) Run [quickstart.md](quickstart.md) §2 – §8 and record every result, including
   failures as they happened, in `specs/005-sql-sandbox/checklists/quickstart-run.md`.
 - [ ] T087 (FR-043; I.4) Ask the project owner to accept ADR-0012, ADR-0013 and ADR-0014. Change their
   status to Accepted only after approval.
 
 ---
+
+### As built (Phase 9)
+
+- **T080**: `apps/web/tests/perf/sandbox.perf.spec.ts`, skipped unless `SF_SANDBOX_PERF_BASE_URL` is
+  set (as the 003 SQL perf test); results in `checklists/quickstart-run.md`.
+- **T081**: `verify-sandbox.mjs --burst` also measures sign-in, save and generate-sql (p95) during the
+  burst against the budgets written in the script.
+- **T082**: the scan (S1) reads every stored log and result through a throwaway container on
+  `sandbox-state`, at the end of the suite and again after the container e2e (`--scan-only`, a new
+  step in `tools\verify.cmd` and CI).
+- **T087** stays open: the ADRs stay Proposed until the project owner accepts them.
 
 ## Dependencies and execution order
 

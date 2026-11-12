@@ -22,6 +22,9 @@ public sealed record RabbitMqSettings(string Host, int Port, string User, string
     /// <summary>The broker-verified sender of events (AMQP user-id, ADR-0013).</summary>
     public const string WorkerUser = "worker";
 
+    /// <summary>The broker-verified sender of jobs: dead-lettered jobs keep it.</summary>
+    public const string OrchestratorUser = "orchestrator";
+
     public ConnectionFactory Factory() => new()
     {
         HostName = Host,
@@ -117,10 +120,13 @@ public sealed class RabbitMqJobPublisher(RabbitMqConnection connection, RabbitMq
             ScriptSha256 = run.ScriptSha256,
             Limits = new MessageLimits { TimeSeconds = timeSeconds },
         };
-        return await PublishAsync(RabbitMqSettings.JobsExchange, "run", "RunRequested", run.Id, run.CorrelationId, JsonSerializer.SerializeToUtf8Bytes(message), cancellationToken).ConfigureAwait(false);
+        return await PublishAsync(RabbitMqSettings.JobsExchange, "run", mandatory: true, "RunRequested", run.Id, run.CorrelationId, JsonSerializer.SerializeToUtf8Bytes(message), cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Publishes a cancel request on the control fanout (research R13).</summary>
+    /// <summary>
+    /// Publishes a cancel request on the control fanout (research R13). Not mandatory: with no
+    /// worker listening there is nothing to stop, and a queued run is cancelled by the orchestrator.
+    /// </summary>
     public async Task<PublishOutcome> PublishCancelAsync(Run run, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);
@@ -135,10 +141,10 @@ public sealed class RabbitMqJobPublisher(RabbitMqConnection connection, RabbitMq
             IdempotencyKey = $"{run.Id}:RunCancelRequested",
             RunId = run.Id,
         };
-        return await PublishAsync(RabbitMqSettings.ControlExchange, string.Empty, "RunCancelRequested", run.Id, run.CorrelationId, JsonSerializer.SerializeToUtf8Bytes(message), cancellationToken).ConfigureAwait(false);
+        return await PublishAsync(RabbitMqSettings.ControlExchange, string.Empty, mandatory: false, "RunCancelRequested", run.Id, run.CorrelationId, JsonSerializer.SerializeToUtf8Bytes(message), cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<PublishOutcome> PublishAsync(string exchange, string routingKey, string type, Guid runId, string correlationId, byte[] body, CancellationToken cancellationToken)
+    private async Task<PublishOutcome> PublishAsync(string exchange, string routingKey, bool mandatory, string type, Guid runId, string correlationId, byte[] body, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -154,7 +160,7 @@ public sealed class RabbitMqJobPublisher(RabbitMqConnection connection, RabbitMq
                 UserId = settings.User,
                 Timestamp = new AmqpTimestamp(clock.GetUtcNow().ToUnixTimeSeconds()),
             };
-            await channel.BasicPublishAsync(exchange, routingKey, mandatory: true, properties, body, cancellationToken).ConfigureAwait(false);
+            await channel.BasicPublishAsync(exchange, routingKey, mandatory, properties, body, cancellationToken).ConfigureAwait(false);
             return PublishOutcome.Published;
         }
         catch (PublishException exception)
@@ -275,6 +281,85 @@ public sealed class WorkerEventsConsumer(RabbitMqConnection connection, IService
     }
 }
 
+/// <summary>
+/// Consumes <c>sandbox.runs.expired</c>: jobs that waited 5 minutes in <c>sandbox.runs</c> without a
+/// worker taking them, dead-lettered by the broker (research R6, FR-032). Each such run becomes
+/// failed / <c>QUEUE_EXPIRED</c> and its quota is released. Only the orchestrator's own jobs (by
+/// broker-verified user-id and schema) are applied.
+/// </summary>
+public sealed class ExpiredJobsConsumer(RabbitMqConnection connection, IServiceProvider services, ILogger<ExpiredJobsConsumer> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                var conn = await connection.GetAsync(stoppingToken).ConfigureAwait(false);
+                await using var channel = await conn.CreateChannelAsync(cancellationToken: stoppingToken).ConfigureAwait(false);
+                await channel.BasicQosAsync(0, 16, false, stoppingToken).ConfigureAwait(false);
+                var consumer = new AsyncEventingBasicConsumer(channel);
+                consumer.ReceivedAsync += async (_, delivery) =>
+                {
+                    await HandleAsync(delivery, stoppingToken).ConfigureAwait(false);
+                    await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, stoppingToken).ConfigureAwait(false);
+                };
+                await channel.BasicConsumeAsync(RabbitMqSettings.ExpiredQueue, autoAck: false, consumer, stoppingToken).ConfigureAwait(false);
+                while (channel.IsOpen && !stoppingToken.IsCancellationRequested)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception) when (exception is BrokerUnreachableException or AlreadyClosedException or OperationInterruptedException or IOException or TimeoutException)
+            {
+                MessagingLog.BrokerUnavailable(logger, exception.GetType().Name);
+                await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>Validates and applies one expired job; public for the integration tests.</summary>
+    public async Task HandleAsync(BasicDeliverEventArgs delivery, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(delivery);
+        if (!string.Equals(delivery.BasicProperties.UserId, RabbitMqSettings.OrchestratorUser, StringComparison.Ordinal))
+        {
+            MessagingLog.MessageRefused(logger, "user-id", "RunRequested");
+            return;
+        }
+
+        RunRequested? job = null;
+        try
+        {
+            using var document = JsonDocument.Parse(delivery.Body);
+            if (MessageSchemas.IsValid("RunRequested", document.RootElement))
+            {
+                job = document.RootElement.Deserialize<RunRequested>();
+            }
+        }
+        catch (JsonException)
+        {
+            job = null;
+        }
+
+        if (job is null)
+        {
+            MessagingLog.MessageRefused(logger, "schema", "RunRequested");
+            return;
+        }
+
+        var runs = (SandboxRuns)services.GetService(typeof(SandboxRuns))!;
+        if (await runs.ApplyExpiredAsync(job.RunId, cancellationToken).ConfigureAwait(false))
+        {
+            MessagingLog.RunExpired(logger, job.RunId);
+        }
+    }
+}
+
 /// <summary>Log lines of the orchestrator's messaging (FR-044): run IDs and outcomes, never scripts.</summary>
 public static partial class MessagingLog
 {
@@ -287,6 +372,9 @@ public static partial class MessagingLog
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "sandbox_message_refused")]
     public static partial void MessageRefused(ILogger logger, string reason, string eventType);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "sandbox_run_expired")]
+    public static partial void RunExpired(ILogger logger, Guid runId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "sandbox_run_finished")]
     public static partial void RunFinished(ILogger logger, Guid runId, string status, string failureCode, DateTimeOffset finishedAt);

@@ -45,6 +45,10 @@ export interface SandboxApi {
     runId: string,
   ): Promise<{ kind: "ok"; text: string } | { kind: "expired" } | Failure>;
   list(projectId: string): Promise<{ kind: "ok"; runs: Run[] } | Failure>;
+  cancel(
+    projectId: string,
+    runId: string,
+  ): Promise<{ kind: "ok"; run: Run } | { kind: "expired" } | Failure>;
 }
 
 function failure(response: Response, error: ErrorBody | undefined): Failure {
@@ -124,6 +128,16 @@ export function createSandboxApi(client: Client<paths>): SandboxApi {
               response,
               (error ? JSON.parse(String(error)) : undefined) as ErrorBody | undefined,
             );
+      }, down),
+
+    cancel: (projectId, runId) =>
+      guard(async () => {
+        const { data, error, response } = await client.POST(
+          "/api/v1/projects/{projectId}/sandbox-runs/{runId}/cancel",
+          { params: { path: { projectId, runId } } },
+        );
+        if (response.status === 410) return { kind: "expired" as const };
+        return data ? { kind: "ok" as const, run: data } : failure(response, error);
       }, down),
 
     list: (projectId) =>

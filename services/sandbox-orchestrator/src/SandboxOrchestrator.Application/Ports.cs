@@ -61,7 +61,11 @@ public interface IEngine
 }
 
 /// <summary>A run as stored, with what the API returns besides the run itself.</summary>
-public sealed record StoredRun(Run Run, string WarningsJson);
+public sealed record StoredRun(Run Run, string WarningsJson)
+{
+    /// <summary>The run's 1-based place in the waiting queue while it is queued (FR-020).</summary>
+    public int? QueuePosition { get; init; }
+}
 
 /// <summary>The orchestrator's run store (data-model.md §5; Redis in the stack).</summary>
 public interface IRunStore
@@ -105,4 +109,30 @@ public enum PublishOutcome
 public interface IJobPublisher
 {
     Task<PublishOutcome> PublishRunAsync(Run run, string script, int timeSeconds, CancellationToken cancellationToken);
+
+    /// <summary>Asks every worker to cancel the run (the control fanout, research R13).</summary>
+    Task<PublishOutcome> PublishCancelAsync(Run run, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// The per-user quotas and the waiting queue (data-model.md §4; FR-030 – FR-034). A reservation
+/// is taken before anything about the project is read (FR-033) and released on every later
+/// refusal; the hourly count keeps every run that was queued, whatever its outcome (FR-031).
+/// </summary>
+public interface IQuotaStore
+{
+    /// <summary>Checks the limits and, if they allow it, reserves the run in one atomic step.</summary>
+    Task<QuotaDecision> ReserveAsync(OwnerId owner, Guid runId, DateTimeOffset now, RunLimits limits, CancellationToken cancellationToken);
+
+    /// <summary>Undoes a reservation of a run that was never queued: not active, not waiting, not counted.</summary>
+    Task UnreserveAsync(OwnerId owner, Guid runId, CancellationToken cancellationToken);
+
+    /// <summary>The run started: it no longer waits (it stays active and counted).</summary>
+    Task StartedAsync(OwnerId owner, Guid runId, CancellationToken cancellationToken);
+
+    /// <summary>The run finished: it is neither active nor waiting (it stays counted for the hour).</summary>
+    Task FinishedAsync(OwnerId owner, Guid runId, CancellationToken cancellationToken);
+
+    /// <summary>The run's 1-based place in the waiting queue, or null when it isn't waiting.</summary>
+    Task<int?> QueuePositionAsync(Guid runId, CancellationToken cancellationToken);
 }

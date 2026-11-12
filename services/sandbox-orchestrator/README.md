@@ -13,6 +13,14 @@ keeps the run in Redis, applies the worker's `RunStarted`/`RunFinished` events a
 their sender and schema, redacts the log a second time, and serves the run, its log, result and
 script. It never connects to sandbox-db and never executes SQL.
 
+Before anything about the project is read, a Redis Lua script reserves the run against the
+per-user limits (one unfinished run, 20 per rolling hour) and the waiting queue (50); every later
+refusal releases the reservation (FR-030 – FR-033). Jobs no worker starts within 5 minutes are
+dead-lettered by RabbitMQ to `sandbox.runs.expired` and become failed / `QUEUE_EXPIRED`. A cancel
+(`POST …/{runId}/cancel`) is published on the `sandbox.control` fanout; a queued run is cancelled
+at once, a running one by its worker. Runs are listed newest first and expire after 24 h; their
+owner then hears 410 `RUN_EXPIRED`, anyone else 404.
+
 It starts only with `SF_SANDBOX_MODE=local` (ADR-0012: Docker isolation is accepted for local,
 trusted use only). It listens on 127.0.0.1 and on its `internal` address, never on the sandbox
 networks (FR-041).

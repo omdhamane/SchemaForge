@@ -35,7 +35,7 @@ export interface AppCommandDeps {
     openHistory(): void;
   };
   /** "Run in sandbox" (feature 005); without it the command is never enabled. */
-  sandbox?: { request(): void };
+  sandbox?: { request(): void; openHistory(): void };
 }
 
 export function registerAppCommands({
@@ -65,7 +65,7 @@ export function registerAppCommands({
     ),
     registerSandboxCommands(
       registry,
-      sandbox?.request ?? (() => undefined),
+      sandbox ?? { request: () => undefined, openHistory: () => undefined },
       sandbox ? source : createDocumentSourceStore(),
     ),
   ];

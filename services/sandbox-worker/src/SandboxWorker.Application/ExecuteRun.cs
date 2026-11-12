@@ -68,6 +68,9 @@ public sealed class ExecuteRun(ISandboxDatabase database, IRunEvents events, Run
     /// <summary>The pause between teardown attempts (1 s; tests set zero).</summary>
     public TimeSpan TeardownRetryPause { get; init; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>Cancel requests heard by this worker (null: none are, as in tests of other rules).</summary>
+    public CancelledRuns? Cancels { get; init; }
+
     /// <summary>Called when every teardown attempt failed (the host logs <c>sandbox_teardown_failed</c>); the sweeper removes what's left.</summary>
     public Action<Guid, string>? TeardownFailed { get; init; }
 
@@ -90,11 +93,22 @@ public sealed class ExecuteRun(ISandboxDatabase database, IRunEvents events, Run
             return;
         }
 
+        if (Cancels?.IsCancelled(job.RunId) == true)
+        {
+            // Cancelled while it waited: nothing is provisioned or executed (contracts/execution.md §1).
+            log.Timeline("Cancelled before it started", clock.GetUtcNow());
+            await events.FinishedAsync(job, Outcome.Cancelled, null, null, clock.GetUtcNow(), log.Entries(), null, stopping).ConfigureAwait(false);
+            return;
+        }
+
         var run = RunDatabase.For(job.RunId);
         if (!inFlight.TryAdd(run.Name))
         {
             return;
         }
+
+        using var tracking = Cancels?.Track(job.RunId);
+        using var cancelled = CancellationTokenSource.CreateLinkedTokenSource(cancel, tracking?.Token ?? CancellationToken.None);
 
         var outcome = Outcome.Failed;
         FailureKind? failure = FailureKind.WorkerStopped;
@@ -111,7 +125,7 @@ public sealed class ExecuteRun(ISandboxDatabase database, IRunEvents events, Run
             log.Timeline("Created the run's database and role", clock.GetUtcNow());
             await events.StartedAsync(job, clock.GetUtcNow(), stopping).ConfigureAwait(false);
             log.Timeline("Running the script", clock.GetUtcNow());
-            var execution = await database.ExecuteAsync(run, job.Script, new DeadlinePolicy(TimeSpan.FromSeconds(job.TimeSeconds)), cancel, stopping).ConfigureAwait(false);
+            var execution = await database.ExecuteAsync(run, job.Script, new DeadlinePolicy(TimeSpan.FromSeconds(job.TimeSeconds)), cancelled.Token, stopping).ConfigureAwait(false);
             foreach (var notice in execution.Notices.Where(n => Sanitizer.KeepsNotice(n.Severity)))
             {
                 log.Add(sanitizer.Notice(notice, job.Script, clock.GetUtcNow()));

@@ -119,6 +119,7 @@ function setup({
     get: vi.fn(async () => ({ kind: "ok" as const, run: answer, etag: '"1"' })),
     script: vi.fn(async () => ({ kind: "ok" as const, text: SCRIPT })),
     list: vi.fn(async () => ({ kind: "ok" as const, runs: [] })),
+    cancel: vi.fn(async () => ({ kind: "ok" as const, run: detail("cancelled") })),
     ...overrides,
   };
   const runs = createRunStore(api, document);
@@ -276,7 +277,7 @@ describe("sandbox panel", () => {
     await ctx.user.keyboard("{ArrowRight}");
     expect(within(panel()).getByRole("tab", { name: "Log" })).toHaveFocus();
     await ctx.user.keyboard("{End}");
-    expect(within(panel()).getByRole("tab", { name: "Script" })).toHaveAttribute(
+    expect(within(panel()).getByRole("tab", { name: "History" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -394,5 +395,89 @@ describe("unsaved changes", () => {
     await waitFor(() => expect(opener).toHaveFocus());
     expect(ctx.api.request).not.toHaveBeenCalled();
     expect(ctx.saveNow).not.toHaveBeenCalled();
+  });
+});
+
+describe("cancel and quotas", () => {
+  it("offers Cancel run while queued or running, and shows the cancelled run", async () => {
+    const ctx = setup({ answer: detail("cancelled") });
+    await ctx.user.click(screen.getByRole("button", { name: "Run in sandbox" }));
+    await ctx.user.click(within(panel()).getByRole("button", { name: "Cancel run" }));
+    expect(ctx.api.cancel).toHaveBeenCalledWith("p-1", "run-1");
+    expect(within(panel()).getByRole("status")).toHaveTextContent("Cancelled");
+    expect(within(panel()).queryByRole("button", { name: "Cancel run" })).not.toBeInTheDocument();
+  });
+
+  it("shows the queue position while queued", async () => {
+    const ctx = setup({
+      api: {
+        request: vi.fn(async () => ({
+          kind: "queued" as const,
+          run: detail("queued", { queuePosition: 3 }),
+        })),
+      },
+      answer: detail("queued", { queuePosition: 2 }),
+    });
+    await ctx.user.click(screen.getByRole("button", { name: "Run in sandbox" }));
+    expect(within(panel()).getByRole("status")).toHaveTextContent("Queued — position 3");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(within(panel()).getByRole("status")).toHaveTextContent("Queued — position 2");
+  });
+
+  it.each([
+    ["RUN_QUOTA", "You already have a run in progress.", "You can't start a run yet"],
+    ["RUN_QUOTA", "You can start another run in 12 minutes.", "You can't start a run yet"],
+    ["SANDBOX_BUSY", "The sandbox is busy. Try again in 60 seconds.", "The sandbox is busy"],
+  ])("%s: %s", async (code, message, title) => {
+    const ctx = setup({
+      api: {
+        request: vi.fn(async () => ({
+          kind: "refused" as const,
+          code,
+          message,
+          retryAfterSeconds: 60,
+        })),
+      },
+    });
+    await ctx.user.click(screen.getByRole("button", { name: "Run in sandbox" }));
+    const dialog = await screen.findByRole("alertdialog", { name: title });
+    expect(dialog).toHaveTextContent(message);
+    expect(ctx.api.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("history", () => {
+  it("Sandbox runs… opens the History tab; Open loads a run; an expired one says so", async () => {
+    const older = detail("succeeded", { id: "run-0", revision: 6 });
+    const ctx = setup({
+      api: {
+        list: vi.fn(async () => ({ kind: "ok" as const, runs: [detail("failed"), older] })),
+        get: vi.fn(async (_p: string, runId: string) =>
+          runId === "run-0" ? { kind: "ok" as const, run: older } : { kind: "expired" as const },
+        ),
+      },
+    });
+    act(() => ctx.controller.getState().openHistory());
+    const list = await within(panel()).findByRole("list", { name: "Sandbox runs" });
+    expect(within(panel()).getByRole("tab", { name: "History" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+
+    await ctx.user.click(within(list).getByRole("button", { name: /^Open the run of revision 6/ }));
+    expect(await within(panel()).findByText("Revision 6")).toBeInTheDocument();
+    expect(within(panel()).getByRole("status")).toHaveTextContent("Succeeded");
+
+    await ctx.user.click(within(panel()).getByRole("tab", { name: "History" }));
+    const again = await within(panel()).findByRole("list", { name: "Sandbox runs" });
+    await ctx.user.click(
+      within(again).getByRole("button", { name: /^Open the run of revision 7/ }),
+    );
+    expect(
+      await screen.findByRole("alertdialog", { name: "This run has expired" }),
+    ).toBeInTheDocument();
   });
 });

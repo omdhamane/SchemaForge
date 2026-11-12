@@ -49,3 +49,73 @@ negative result has a positive control; see the suite's header for how each prob
 - **Cancelled runs (T1c)**: US6, Phase 8.
 - **`--burst` (SC-006)**: not run here; it belongs with the quotas and backpressure of US4
   (Phase 6).
+
+---
+
+# Quickstart run: §2 – §8 after Phases 6 – 9 (T081, T086)
+
+**Date**: 2026-11-12 · same machine and stack, test limits raised in the process environment only.
+Results as they happened, failures included.
+
+## §2 – §3 Static checks and the stack
+
+Recorded from `tools\verify.cmd full` (§8 below).
+
+## §4 Containment, with cancel and the stored-output scan
+
+`node infra/compose/verify-sandbox.mjs`: P1 – P11, N1 – N4, T0, T1a, T1, T2 PASS as before, plus:
+
+| # | Outcome | Detail |
+| --- | --- | --- |
+| T1b | INFO | the run finished before the kill landed (as before) |
+| T1c | PASS | a run cancelled while queued (worker stopped) is cancelled at once; the restarted worker heard the cancel from its durable control queue and skipped the job |
+| S1 | PASS | 214 stored logs and results scanned: 0 addresses, internal names, ports, paths, roles or credentials (SC-007) |
+
+## §5 Journeys
+
+`e2e:container`, sandbox specs: US1 (3), US2, US4 + US6 (worker stopped: "Queued — position N", the
+second run refused, cancel from History), US5 (three revisions newest first, an older one opened),
+each with axe on every state. First attempt: 5 of 6 passed; the first US1 journey timed out on its
+sign-up page (5 s) right after the stack was rebuilt. It passed in the full run (§8).
+
+`verify-isolation.mjs`: all five sandbox operations for B against A's project and run answer exactly
+like unknown IDs (cancel: see §8).
+
+## §6 Manual walk-through
+
+Not done by hand: the in-app browser couldn't attach to the running stack on this machine. Each step
+is covered by an automated journey or component test instead:
+
+| Step | Covered by |
+| --- | --- |
+| 1 – 2 two related tables, Queued → Succeeded, Result, Script, Copy | e2e US1 "two related tables…" (script equals Generate SQL's); component test "shows the script… and copies it" |
+| 3 a revision with an error is refused, nothing queued | e2e US1 "a revision with errors is refused…"; `QuotaTests`/`SandboxApiTests` (nothing published) |
+| 4 unsaved changes → "Save and run" | e2e US1 "with unsaved changes…" |
+| 5 a second run at once is refused | e2e US4 + US6 |
+| 6 History newest first | e2e US5 |
+| 7 keyboard only: tabs, copy, Escape | component tests "moves between tabs with the arrow keys", "returns focus to the opener on Escape" |
+
+## §7 Performance
+
+| Check | Result | Budget |
+| --- | --- | --- |
+| SC-001 perf model (100 tables, 1,000 columns), request to shown result, 5 runs | 2,868 · 1,865 · 1,804 · 1,829 · 1,827 ms; **median 1,829 ms** | < 15 s |
+| SC-006 burst: 200 run requests from 20 users in 10 s | queue max **19**; 77 accepted, 123 refused (`RUN_QUOTA`); slowest refusal **110 ms** | queue ≤ 50; refusals < 1 s |
+| SC-006 the rest of the application during the burst (p95) | sign-in **890 ms**, save **57 ms**, generate-sql of the perf model **477 ms** | 2 s, 2 s, 1 s |
+
+The first `--burst` run failed B2 (slowest refusal 5,049 ms) and B3 (sign-in 5,053 ms, generate
+4,797 ms). Profiling the burst on its own showed refusals at p95 19 ms. The cause was the suite: its
+queue watcher called `rabbitmqctl` through a blocking `spawnSync`, freezing the Node event loop for
+about 5 s at a time, so every request in flight looked 5 s slower. The watcher is asynchronous now;
+the second run passed.
+
+## §8 Full verification
+
+`tools\verify.cmd full`: all 32 steps PASS. These include format, lint, types, contracts, unit, the
+engine, the four .NET solutions with coverage, build, browser e2e (116 passed, 14 skipped),
+verify-stack, verify-isolation, verify-sandbox, container e2e (102 passed), the new stored-output
+scan (S1: 1,299 stored values, 0 findings) and the default-limits check.
+
+In that run, verify-isolation still reported the cancel operation as DEFERRED (the stack answered
+404 `RUN_NOT_FOUND`, as required). That leftover from Phase 5 was then turned into a real check, and
+the isolation suite rerun on its own against the stack: all five sandbox operations PASS.

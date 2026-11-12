@@ -12,14 +12,18 @@
  *             mid-run, then no run database, role or /tmp entry is left;
  *   T2        a sandbox-db restart leaves an empty data directory and a new admin password.
  *
- * Cancelling a run is US6 (a later phase): reported as DEFERRED. Any FAIL, or a negative result
- * whose positive control didn't pass, exits 1. With --burst: SC-006 (needs the raised per-client
- * test limits of §5). Writes verify-sandbox-result.txt (git-ignored). Prints no secret: the admin
- * password is compared by hash inside a container, never read out.
+ *   S1        every stored log and result is free of internal details (SC-007); with
+ *             --scan-only, only this scan (run after the e2e, into verify-sandbox-scan-result.txt).
  *
- * Usage (stack running): node infra/compose/verify-sandbox.mjs [--runs N] [--burst]
+ * Any FAIL, or a negative result whose positive control didn't pass, exits 1. With --burst: SC-006
+ * (needs the raised per-client test limits of §5). Writes verify-sandbox-result.txt (git-ignored).
+ * Prints no secret: passwords are read and compared inside containers, never read out.
+ *
+ * Usage (stack running): node infra/compose/verify-sandbox.mjs [--runs N] [--burst | --scan-only]
  */
+import { execFile } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { run } from "./verify-mvp2.mjs";
 import { reachableFrom, workerReaches } from "./verify-sandbox-stack.mjs";
@@ -29,6 +33,7 @@ const DB_IMAGE = "schemaforge/sandbox-db:local";
 const argv = process.argv.slice(2);
 const RUNS = Number(argv[argv.indexOf("--runs") + 1]) || 100;
 const BURST = argv.includes("--burst");
+const SCAN_ONLY = argv.includes("--scan-only");
 
 function webPort() {
   if (process.env.SF_WEB_PORT) return process.env.SF_WEB_PORT;
@@ -52,6 +57,91 @@ const record = (id, outcome, description, detail = "") => {
 const check = (id, pass, description, detail) =>
   record(id, pass ? "PASS" : "FAIL", description, detail);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// ---- SC-007: every stored log and result is free of internal details (T082) --------------------
+
+/**
+ * Reads every run log and result the orchestrator stored, through a throwaway container on
+ * sandbox-state as the orchestrator's Redis user, and counts what must never appear: addresses,
+ * internal host names and ports, server paths, run and admin role names, credentials. Prints
+ * counts only, never a value.
+ */
+const FORBIDDEN = [
+  ["an IPv4 address", /\b\d{1,3}(?:\.\d{1,3}){3}\b/g],
+  [
+    "an internal host name",
+    /\b(?:sandbox-db|sandbox-worker|sandbox-orchestrator|rabbitmq|redis|project-db|identity-db|project-service|identity-service|schema-engine|api-gateway|localhost)\b/g,
+  ],
+  ["an internal port", /:(?:5432|5672|6379|8000|8080|8081|4317|4318)\b/g],
+  ["a server path", /(?:^|[\s"'(])\/(?:var|etc|run|tmp|usr|home|proc|app)\//g],
+  ["a run or admin role", /\b(?:run_[0-9a-f]{32}|sandbox_admin)\b/g],
+  ["a credential", /(?:password\s*=|Bearer\s+[A-Za-z0-9._-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.)/gi],
+];
+
+function scanStoredOutput() {
+  const script = [
+    'P="$(cat /c/orchestrator/password)"',
+    'redis-cli -h redis --user orchestrator --pass "$P" --no-auth-warning --scan --pattern "sbx:run:*" | while read -r k; do',
+    '  case "$k" in *:log|*:result) redis-cli -h redis --user orchestrator --pass "$P" --no-auth-warning GET "$k"; echo "@@END@@";; esac',
+    "done",
+  ].join("\n");
+  const result = run(
+    REPO_ROOT,
+    [
+      "compose",
+      "run",
+      "--rm",
+      "--no-deps",
+      "-T",
+      "--user",
+      "10001:10001",
+      "-v",
+      "schemaforge_sandbox-state-credentials:/c:ro",
+      "--entrypoint",
+      "sh",
+      "redis",
+      "-c",
+      script,
+    ],
+    { timeout: 300_000, maxBuffer: 512 * 1024 * 1024 },
+  );
+  const values = (result.stdout ?? "")
+    .split("@@END@@")
+    .map((v) => v.trim())
+    .filter(Boolean);
+  if (result.status !== 0 || values.length === 0) {
+    record(
+      "S1",
+      "FAIL",
+      "every stored log and result was read",
+      `exit ${result.status}, ${values.length} values: ${(result.stderr ?? "").slice(-200)}`,
+    );
+    return;
+  }
+  const found = FORBIDDEN.map(([what, pattern]) => [
+    what,
+    values.reduce((n, v) => n + (v.match(pattern)?.length ?? 0), 0),
+  ]);
+  const total = found.reduce((n, [, count]) => n + count, 0);
+  check(
+    "S1",
+    total === 0,
+    "no stored log or result holds an address, internal name, port, path, role or credential (SC-007)",
+    `${values.length} stored values scanned; ${found.map(([what, count]) => `${what}: ${count}`).join(", ")}`,
+  );
+}
+
+if (SCAN_ONLY) {
+  scanStoredOutput();
+  const output = [
+    `Stored output scan (${BASE})`,
+    ...rows.map((r) => `${r.outcome.padEnd(8)} ${r.id.padEnd(10)} ${r.description} — ${r.detail}`),
+    `Result: ${failed ? "FAIL" : "PASS"}`,
+  ].join("\n");
+  console.log(output);
+  writeFileSync(`${REPO_ROOT}verify-sandbox-scan-result.txt`, `${output}\n`);
+  process.exit(failed ? 1 : 0);
+}
 
 // ---- P1 – P11 (and T0) through the worker's own probe mode -------------------------------------
 
@@ -434,11 +524,50 @@ try {
       `${killed?.status ?? queued.status}`,
     );
   }
-  record(
+  // A run cancelled while it waits (the worker stopped, so it can't start) is never executed,
+  // even after the worker comes back (its durable control queue kept the cancel).
+  run(REPO_ROOT, ["compose", "stop", "sandbox-worker"], { timeout: 120_000 });
+  const cancelToken = await newUser("t1-cancel");
+  const cancelProject = await newProject(cancelToken, minimal, "Sandbox suite cancel");
+  const waiting = await call("POST", `/api/v1/projects/${cancelProject}/sandbox-runs`, {
+    token: cancelToken,
+    body: {},
+  });
+  const cancelled =
+    waiting.status === 202
+      ? await call(
+          "POST",
+          `/api/v1/projects/${cancelProject}/sandbox-runs/${waiting.json.id}/cancel`,
+          { token: cancelToken },
+        )
+      : waiting;
+  run(REPO_ROOT, ["compose", "up", "-d", "--wait", "--no-deps", "sandbox-worker"], {
+    timeout: 180_000,
+  });
+  await sleep(5000);
+  const after =
+    waiting.status === 202
+      ? await call("GET", `/api/v1/projects/${cancelProject}/sandbox-runs/${waiting.json.id}`, {
+          token: cancelToken,
+        })
+      : waiting;
+  // The restarted worker read the cancel from its control queue before taking the job.
+  const workerLog =
+    run(REPO_ROOT, ["compose", "logs", "--no-color", "--since", "2m", "sandbox-worker"]).stdout ??
+    "";
+  const heard = workerLog
+    .split(/\r?\n/)
+    .some(
+      (line) => line.includes("sandbox_cancel_received") && line.includes(waiting.json?.id ?? "-"),
+    );
+  check(
     "T1c",
-    "DEFERRED",
-    "a cancelled run is torn down",
-    "cancelling is feature 005 US6 (Phase 8)",
+    cancelled.status === 200 &&
+      cancelled.json?.status === "cancelled" &&
+      after.json?.status === "cancelled" &&
+      heard,
+    "a run cancelled while queued is cancelled at once, and the restarted worker skips it",
+    `cancel ${cancelled.status} ${cancelled.json?.status ?? ""}; afterwards ${after.json?.status ?? after.status}; worker heard the cancel: ${heard}`,
   );
   // The failed (SQL_ERROR, DISK_LIMIT, SIZE_LIMIT) and timed-out outcomes come from P7 – P11 above.
   const left = leftovers();
@@ -509,10 +638,14 @@ if (BURST) {
       projects.push(await newProject(token, fixture("valid/minimal.json"), `Burst ${u}`));
     let maxQueue = 0;
     let watching = true;
+    // Asynchronous on purpose: a blocking spawnSync here freezes the event loop for the seconds
+    // rabbitmqctl takes, and every request in flight then looks that much slower.
+    const execAsync = promisify(execFile);
     const watcher = (async () => {
       while (watching) {
-        const out =
-          run(REPO_ROOT, [
+        const out = await execAsync(
+          "docker",
+          [
             "compose",
             "exec",
             "-T",
@@ -522,7 +655,12 @@ if (BURST) {
             "list_queues",
             "name",
             "messages",
-          ]).stdout ?? "";
+          ],
+          { cwd: REPO_ROOT, timeout: 30_000 },
+        ).then(
+          (result) => result.stdout,
+          () => "",
+        );
         const match = /sandbox\.runs\s+(\d+)/.exec(out);
         if (match) maxQueue = Math.max(maxQueue, Number(match[1]));
         await sleep(200);
@@ -530,6 +668,49 @@ if (BURST) {
     })();
     const latencies = [];
     const statuses = {};
+
+    // The rest of the application during the burst (SC-006): sign-in, save and generate-sql, one
+    // call of each per second, from a separate user.
+    const email = `sandbox-burst-probe-${crypto.randomUUID()}@example.com`;
+    const probeUp = await call("POST", "/api/v1/auth/sign-up", {
+      body: { email, password: "sandbox suite passphrase" },
+    });
+    const probeToken = probeUp.json?.accessToken;
+    const probeProject = await newProject(probeToken, fixture("valid/minimal.json"), "Burst probe");
+    const perfModel = fixture("perf/large-100t-1000c.json");
+    const timings = { signIn: [], save: [], generate: [] };
+    let base = 1;
+    const timed = async (list, request) => {
+      const at = Date.now();
+      const response = await request();
+      list.push(Date.now() - at);
+      return response;
+    };
+    const others = (async () => {
+      for (let second = 0; second < 10; second++) {
+        await timed(timings.signIn, () =>
+          call("POST", "/api/v1/auth/sign-in", {
+            body: { email, password: "sandbox suite passphrase" },
+          }),
+        );
+        const saved = await timed(timings.save, () =>
+          call(
+            "POST",
+            `/api/v1/projects/${probeProject}/revisions?baseRevision=${base}&kind=manual`,
+            {
+              token: probeToken,
+              raw: fixture(second % 2 ? "valid/composite-fk.json" : "valid/minimal.json"),
+            },
+          ),
+        );
+        if (saved.status === 201) base = saved.json?.number ?? base + 1;
+        await timed(timings.generate, () =>
+          call("POST", "/api/v1/generate-sql", { raw: perfModel }),
+        );
+        await sleep(1000);
+      }
+    })();
+
     await Promise.all(
       Array.from({ length: 200 }, async (_, i) => {
         await sleep((i * 10_000) / 200);
@@ -542,6 +723,7 @@ if (BURST) {
         if (response.status !== 202) latencies.push(Date.now() - startedAt);
       }),
     );
+    await others;
     watching = false;
     await watcher;
     check(
@@ -557,16 +739,29 @@ if (BURST) {
       "every refusal arrives within 1 s",
       `${latencies.length} refusals, slowest ${slowest} ms`,
     );
-    record(
+    const p95 = (list) =>
+      [...list].sort((a, b) => a - b)[Math.max(0, Math.ceil(list.length * 0.95) - 1)] ?? Infinity;
+    // Budgets: generate-sql of the 100-table model 1 s (003 SC-001, measured there in the browser);
+    // a save within 2 s, so autosave's 3 s idle plus the save stays within 004 SC-004's 5 s;
+    // sign-in within 2 s (004's interactive budget for opening a project, SC-005).
+    const budgets = { signIn: 2000, save: 2000, generate: 1000 };
+    const results = Object.entries(budgets).map(([name, budget]) => [
+      name,
+      p95(timings[name]),
+      budget,
+    ]);
+    check(
       "B3",
-      "INFO",
-      "sign-in, save and generate-sql p95 during the burst",
-      "measured by the 004 perf suite, not here",
+      results.every(([, value, budget]) => value <= budget),
+      "sign-in, save and generate-sql keep their budgets during the burst (p95)",
+      results.map(([name, value, budget]) => `${name} ${value} ms (≤ ${budget})`).join(", "),
     );
   } catch (error) {
     record("B", "FAIL", "the burst", String(error.message ?? error));
   }
 }
+
+scanStoredOutput();
 
 // ---- Report ------------------------------------------------------------------------------------
 

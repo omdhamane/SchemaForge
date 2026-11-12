@@ -14,8 +14,7 @@
  * Pass: every answer to B is 404 PROJECT_NOT_FOUND (or RUN_NOT_FOUND for a run), identical to the
  * random-ID answer apart from correlationId, and A's project and run are unchanged. An operation
  * the stack doesn't serve yet is reported as PENDING, never as a pass, so the suite fails until
- * every operation exists. Cancelling a run is feature 005's US6 (a later phase): it is reported as
- * DEFERRED, with what the stack answered, and is not a pass either.
+ * every operation exists.
  *
  * Usage (stack running): node infra/compose/verify-isolation.mjs
  * Writes the table to verify-isolation-result.txt (git-ignored).
@@ -213,14 +212,19 @@ if (!projectA) {
         shape(asB) === shape(malformed);
       record(name, ok ? "PASS" : "FAIL", `${asB.status} ${asB.json?.code ?? ""}`);
     }
-    const cancel = await call("POST", `/api/v1/projects/${projectA}/sandbox-runs/${runA}/cancel`, {
-      token: tokenB,
-      body: {},
-    });
+    const cancelPath = (run) => `/api/v1/projects/${projectA}/sandbox-runs/${run}/cancel`;
+    const cancel = await call("POST", cancelPath(runA), { token: tokenB });
+    const cancelRandom = await call("POST", cancelPath(crypto.randomUUID()), { token: tokenB });
+    const cancelMalformed = await call("POST", cancelPath("not-a-uuid"), { token: tokenB });
     record(
       "sandbox: cancel a run",
-      "DEFERRED",
-      `feature 005 US6 (Phase 8); the stack answered ${cancel.status} ${cancel.json?.code ?? ""}`,
+      cancel.status === 404 &&
+        cancel.json?.code === "RUN_NOT_FOUND" &&
+        shape(cancel) === shape(cancelRandom) &&
+        shape(cancel) === shape(cancelMalformed)
+        ? "PASS"
+        : "FAIL",
+      `${cancel.status} ${cancel.json?.code ?? ""}`,
     );
     const runAfter = await call("GET", `/api/v1/projects/${projectA}/sandbox-runs/${runA}`, {
       token: tokenA,

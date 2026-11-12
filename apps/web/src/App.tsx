@@ -97,7 +97,10 @@ registerAppCommands({
     saveToFile: () => fileActions.saveToFile(),
     openHistory: () => setHistoryOpen(true),
   },
-  sandbox: { request: () => sandbox.getState().request() },
+  sandbox: {
+    request: () => sandbox.getState().request(),
+    openHistory: () => sandbox.getState().openHistory(),
+  },
 });
 
 const dispatcher = createShortcutDispatcher({ registry: commandRegistry, settings: settingsStore });

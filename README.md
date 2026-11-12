@@ -1,9 +1,10 @@
 # SchemaForge
 
-Enterprise visual database modeling platform: design relational schemas on a canvas, validate them, generate deterministic PostgreSQL DDL, and (later) test it in isolated, disposable sandboxes.
+Enterprise visual database modeling platform: design relational schemas on a canvas, validate them, generate deterministic PostgreSQL DDL, and test it in isolated, disposable sandboxes.
 
-> **Status:** MVP 1 in progress. Built so far: the visual schema editor (feature 001), the local
-> Compose stack (002), and the schema engine with PostgreSQL SQL export (003).
+> **Status:** MVP 2 in progress. Built so far: the visual schema editor (feature 001), the local
+> Compose stack (002), the schema engine with PostgreSQL SQL export (003), accounts and
+> server-saved projects (004), and the SQL sandbox (005).
 > Development follows **Spec-Driven Development** with [GitHub Spec Kit](https://github.com/github/spec-kit).
 
 ## Architecture
@@ -14,11 +15,11 @@ Built components are marked ✔; the rest is planned.
 |---|---|---|
 | ✔ `apps/web` | React, TypeScript, React Flow, Tailwind, shadcn/ui; served by Caddy | Canvas editor and UI; proxies `/api` to the gateway |
 | ✔ `services/api-gateway` | Node.js, Fastify | Ingress, rate limits, timeouts, correlation IDs, service credential towards the engine |
-| `services/identity-service` | ASP.NET Core | Users, roles, tokens |
-| `services/project-service` | ASP.NET Core | Projects, revisions, autosave |
+| ✔ `services/identity-service` | ASP.NET Core | Users, roles, tokens |
+| ✔ `services/project-service` | ASP.NET Core | Projects, revisions, autosave |
 | ✔ `services/schema-engine` | Python, FastAPI | Validation and PostgreSQL DDL generation (never executes SQL) |
-| `services/sandbox-orchestrator` | Python, FastAPI | Sandbox job lifecycle and policy |
-| `services/sandbox-worker` | Isolated runtime + PostgreSQL | Disposable SQL execution |
+| ✔ `services/sandbox-orchestrator` | ASP.NET Core, RabbitMQ, Redis | Sandbox runs: quotas, queue, history, cancel; never executes SQL |
+| ✔ `services/sandbox-worker` | .NET worker + PostgreSQL 17 (`sandbox-db`) | Runs the engine's script for a saved revision in a fresh database per run, then drops it |
 | `services/collaboration-service` | Node.js, Socket.IO | Real-time collaboration (later) |
 
 Infrastructure: Docker Compose ✔ and an OpenTelemetry Collector ✔ (`infra/otel`); later PostgreSQL,
@@ -38,8 +39,9 @@ Redis, RabbitMQ. Decisions are recorded in [`docs/adr/`](docs/adr/).
 
 ## Run in Docker
 
-Run the editor, the API gateway, the schema engine and the telemetry collector locally with one
-command (needs only Docker; no `.env` and no secrets):
+Run the whole stack locally with one command: the editor, the API gateway, the schema engine,
+accounts and projects, the sandbox and the telemetry collectors (needs only Docker; no `.env` and
+no secrets):
 
 ```bash
 docker compose up --build -d --wait
@@ -48,6 +50,17 @@ docker compose up --build -d --wait
 Then open <http://127.0.0.1:8080> and choose **Generate SQL** (Ctrl/Cmd+Alt+G). The API is also
 published on <http://127.0.0.1:8081> (`/api/v1/validate`, `/api/v1/generate-sql`; contract:
 [`packages/contracts/openapi/schema-engine.v1.yaml`](packages/contracts/openapi/schema-engine.v1.yaml)).
+Sign up, open a project and choose **Run in sandbox** to run its saved revision's script in a
+fresh PostgreSQL 17 database and see the resulting tables, the log and the script; **File >
+Sandbox runs…** lists the project's runs of the last 24 hours.
+
+> **The sandbox is for local, trusted use only.** It isolates runs with Docker containers,
+> private networks and PostgreSQL privileges, and it runs only the scripts SchemaForge generates
+> from your saved project, never typed SQL. Docker is not a security boundary against a determined
+> attacker: running the sandbox for untrusted users requires a microVM or an equivalent layer.
+> The service refuses to start unless `SF_SANDBOX_MODE=local`. See
+> [ADR-0012](docs/adr/0012-sandbox-threat-model-and-isolation.md).
+
 Stop it with `docker compose down`. Details, port changes and troubleshooting:
 [`infra/compose/README.md`](infra/compose/README.md); settings: [`.env.example`](.env.example).
 

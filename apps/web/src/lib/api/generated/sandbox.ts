@@ -407,6 +407,7 @@ export interface operations {
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
             410: components["responses"]["Error"];
+            503: components["responses"]["Limited"];
         };
     };
 }

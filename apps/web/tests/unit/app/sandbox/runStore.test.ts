@@ -44,6 +44,7 @@ function fakeApi(
     }),
     script: vi.fn(async () => ({ kind: "ok" as const, text: "BEGIN;\nCOMMIT;\n" })),
     list: vi.fn(async () => ({ kind: "ok" as const, runs: [] })),
+    cancel: vi.fn(async () => ({ kind: "ok" as const, run: run("cancelled") })),
   };
 }
 
@@ -167,5 +168,34 @@ describe("statusText", () => {
     [run("cancelled"), "Cancelled"],
   ])("%#", (value, text) => {
     expect(statusText(value)).toBe(text);
+  });
+});
+
+describe("cancel and history", () => {
+  it("cancels the run, shows the answer at once and keeps polling until it is final", async () => {
+    const api = fakeApi([run("cancelled")]);
+    api.cancel = vi.fn(async () => ({ kind: "ok" as const, run: run("running") }));
+    const store = createRunStore(api, document);
+    await store.getState().start("p-1", null);
+    await store.getState().cancel();
+    expect(api.cancel).toHaveBeenCalledWith("p-1", "run-1");
+    expect(store.getState().run?.status).toBe("running");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(store.getState().run?.status).toBe("cancelled");
+    await store.getState().cancel();
+    expect(api.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads the project's runs for the History tab", async () => {
+    const api = fakeApi([]);
+    api.list = vi.fn(async () => ({ kind: "ok" as const, runs: [run("succeeded")] }));
+    const store = createRunStore(api, document);
+    const loading = store.getState().loadHistory("p-1");
+    expect(store.getState().history).toEqual({ kind: "loading" });
+    await loading;
+    expect(store.getState().history).toMatchObject({ kind: "ok", runs: [{ id: "run-1" }] });
+    api.list = vi.fn(async () => ({ kind: "unavailable" as const }));
+    await store.getState().loadHistory("p-1");
+    expect(store.getState().history).toEqual({ kind: "error" });
   });
 });

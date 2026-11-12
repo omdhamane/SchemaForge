@@ -313,6 +313,8 @@ jobs:
         run: node infra/compose/verify-sandbox.mjs
       - name: Run e2e and accessibility tests against the container
         run: pnpm --filter web e2e:container
+      - name: Scan every stored sandbox log and result (005 SC-007)
+        run: node infra/compose/verify-sandbox.mjs --scan-only
       - name: Check access log format
         run: node infra/compose/check-access-log.mjs
       - name: Restore the default limits and check them (T007)
@@ -353,6 +355,7 @@ jobs:
             verify-stack.txt
             verify-isolation-result.txt
             verify-sandbox-result.txt
+            verify-sandbox-scan-result.txt
           if-no-files-found: ignore
       - name: Stop the stack
         if: always()

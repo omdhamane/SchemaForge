@@ -20,10 +20,14 @@ public sealed class SandboxRunsTests
     private readonly FakeEngine _engine = new();
     private readonly InMemoryRunStore _store = new();
     private readonly FakePublisher _queue = new();
+    private readonly InMemoryQuotaStore _quota = new();
+
+    // Most tests queue several runs of one user; the quota tests use the defaults.
+    private RunLimits _limits = RunLimits.Default with { UnfinishedPerUser = 100, RunsPerHour = 100 };
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 11, 12, 10, 0, 0, TimeSpan.Zero));
     private readonly Guid _project = Guid.CreateVersion7();
 
-    private SandboxRuns Runs() => new(_projects, _engine, _store, _queue, _clock, RunLimits.Default);
+    private SandboxRuns Runs() => new(_projects, _engine, _store, _queue, _quota, _clock, _limits);
 
     public SandboxRunsTests()
     {
@@ -212,6 +216,171 @@ public sealed class SandboxRunsTests
         Assert.Equal(RequestRefusal.Unavailable, (await runs.ListAsync(Ana, "t", _project, "c", default)).Refusal);
     }
 
+    // ---- T065/T069 quotas (FR-030 – FR-033) -------------------------------------------------------
+
+    [Fact]
+    public async Task Quota_ASecondUnfinishedRun_IsRefusedBeforeAnyUpstreamCall()
+    {
+        _limits = RunLimits.Default;
+        await QueuedRun();
+        var calls = _projects.Calls;
+        var refused = await Runs().RequestAsync(Ana, "t", _project, null, "c", default);
+        Assert.Equal(RequestRefusal.Quota, refused.Refusal);
+        Assert.Equal(QuotaOutcome.UserActive, refused.Quota!.Outcome);
+        Assert.Equal(calls, _projects.Calls);
+        Assert.Single(_queue.Published);
+    }
+
+    [Fact]
+    public async Task Quota_EveryQueuedRunCountsTowardTheHour_WhateverItsOutcome()
+    {
+        _limits = RunLimits.Default with { RunsPerHour = 3 };
+        var runs = Runs();
+        for (var i = 0; i < 3; i++)
+        {
+            var run = await QueuedRun();
+            await runs.ApplyStartedAsync(run.Id, _clock.GetUtcNow(), default);
+            await runs.ApplyFinishedAsync(run.Id, i == 0 ? RunStatus.Succeeded : RunStatus.Failed, i == 0 ? null : FailureCode.SqlError, null, _clock.GetUtcNow(), "[]", null, default);
+            _clock.Advance(TimeSpan.FromMinutes(10));
+        }
+
+        var refused = await runs.RequestAsync(Ana, "t", _project, null, "c", default);
+        Assert.Equal(QuotaOutcome.UserHourly, refused.Quota!.Outcome);
+        Assert.Equal(30 * 60, refused.Quota.RetryAfterSeconds);
+        _clock.Advance(TimeSpan.FromMinutes(31));
+        Assert.NotNull((await runs.RequestAsync(Ana, "t", _project, null, "c", default)).Accepted);
+    }
+
+    [Theory]
+    [InlineData("notFound")]
+    [InlineData("archived")]
+    [InlineData("invalid")]
+    [InlineData("unavailable")]
+    [InlineData("rejected")]
+    public async Task Quota_ARefusalAfterTheReservation_ReleasesIt(string refusal)
+    {
+        _limits = RunLimits.Default;
+        switch (refusal)
+        {
+            case "notFound": _projects.ProjectFailure = UpstreamFailure.NotFound; break;
+            case "archived": _projects.Projects[_project] = new ProjectInfo(_project, Archived: true, LatestRevision: 4); break;
+            case "invalid": _engine.Answer = Generation.Failed(GenerationOutcome.ModelInvalid, "[]"); break;
+            case "unavailable": _engine.Answer = Generation.Failed(GenerationOutcome.Unavailable); break;
+            default: _queue.Outcome = PublishOutcome.Rejected; break;
+        }
+
+        Assert.Null((await Runs().RequestAsync(Ana, "t", _project, null, "c", default)).Accepted);
+        Assert.Empty(_quota.Active(Ana));
+        Assert.Equal(0, _quota.StartedInTheHour(Ana));
+        Assert.Empty(_quota.Waiting);
+    }
+
+    [Fact]
+    public async Task Quota_StartAndFinish_FreeTheQueueAndTheUser_AndThePositionIsShown()
+    {
+        _limits = RunLimits.Default;
+        var accepted = (await Runs().RequestAsync(Ana, "t", _project, null, "c", default)).Accepted!;
+        Assert.Equal(1, accepted.QueuePosition);
+        var runs = Runs();
+        Assert.Equal(1, (await runs.GetAsync(Ana, _project, accepted.Run.Id, default)).Run!.QueuePosition);
+        await runs.ApplyStartedAsync(accepted.Run.Id, _clock.GetUtcNow(), default);
+        Assert.Empty(_quota.Waiting);
+        Assert.Null((await runs.GetAsync(Ana, _project, accepted.Run.Id, default)).Run!.QueuePosition);
+        Assert.Single(_quota.Active(Ana));
+        await runs.ApplyFinishedAsync(accepted.Run.Id, RunStatus.Succeeded, null, null, _clock.GetUtcNow(), "[]", null, default);
+        Assert.Empty(_quota.Active(Ana));
+        Assert.NotNull((await runs.RequestAsync(Ana, "t", _project, null, "c", default)).Accepted);
+    }
+
+    [Fact]
+    public async Task Quota_AFullQueue_RefusesEveryone()
+    {
+        _limits = RunLimits.Default with { Waiting = 1 };
+        await QueuedRun();
+        var refused = await Runs().RequestAsync(Ben, "t", _project, null, "c", default);
+        Assert.Equal(QuotaOutcome.Busy, refused.Quota!.Outcome);
+    }
+
+    [Fact]
+    public async Task Expired_AQueuedRun_FailsAsQueueExpired_AndFreesTheUser()
+    {
+        _limits = RunLimits.Default;
+        var run = await QueuedRun();
+        var runs = Runs();
+        Assert.True(await runs.ApplyExpiredAsync(run.Id, default));
+        Assert.False(await runs.ApplyExpiredAsync(run.Id, default));
+        var read = await runs.GetAsync(Ana, _project, run.Id, default);
+        Assert.Equal(RunStatus.Failed, read.Run!.Run.Status);
+        Assert.Equal(FailureCode.QueueExpired, read.Run.Run.FailureCode);
+        Assert.Empty(_quota.Active(Ana));
+    }
+
+    [Fact]
+    public async Task Expired_ARunningRun_IsNotExpired()
+    {
+        var run = await QueuedRun();
+        var runs = Runs();
+        await runs.ApplyStartedAsync(run.Id, _clock.GetUtcNow(), default);
+        Assert.False(await runs.ApplyExpiredAsync(run.Id, default));
+    }
+
+    // ---- T075/T078 cancel (FR-026) ----------------------------------------------------------------
+
+    [Fact]
+    public async Task Cancel_AQueuedRun_IsCancelledAtOnce_TellsTheWorkers_AndReleasesTheQuota()
+    {
+        _limits = RunLimits.Default;
+        var run = await QueuedRun();
+        var result = await Runs().CancelAsync(Ana, _project, run.Id, default);
+        Assert.Equal(RunStatus.Cancelled, result.Run!.Run.Status);
+        Assert.Equal(run.Id, Assert.Single(_queue.Cancelled).Id);
+        Assert.Empty(_quota.Active(Ana));
+        Assert.Contains("Cancelled before it started", (await Runs().GetAsync(Ana, _project, run.Id, default)).LogJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Cancel_ARunningRun_TellsTheWorkers_AndStaysRunningUntilTheyReport()
+    {
+        var run = await QueuedRun();
+        var runs = Runs();
+        await runs.ApplyStartedAsync(run.Id, _clock.GetUtcNow(), default);
+        var result = await runs.CancelAsync(Ana, _project, run.Id, default);
+        Assert.Equal(RunStatus.Running, result.Run!.Run.Status);
+        Assert.Single(_queue.Cancelled);
+        Assert.True(await runs.ApplyFinishedAsync(run.Id, RunStatus.Cancelled, null, null, _clock.GetUtcNow(), "[]", null, default));
+    }
+
+    [Fact]
+    public async Task Cancel_AFinishedRun_ReturnsItUnchanged_AndPublishesNothing()
+    {
+        var run = await QueuedRun();
+        var runs = Runs();
+        await runs.ApplyStartedAsync(run.Id, _clock.GetUtcNow(), default);
+        await runs.ApplyFinishedAsync(run.Id, RunStatus.Succeeded, null, null, _clock.GetUtcNow(), "[]", null, default);
+        var result = await runs.CancelAsync(Ana, _project, run.Id, default);
+        Assert.Equal(RunStatus.Succeeded, result.Run!.Run.Status);
+        Assert.Empty(_queue.Cancelled);
+    }
+
+    [Fact]
+    public async Task Cancel_AnotherUsersRun_IsNotFound_AndChangesNothing()
+    {
+        var run = await QueuedRun();
+        Assert.Equal(ReadOutcome.NotFound, (await Runs().CancelAsync(Ben, _project, run.Id, default)).Outcome);
+        Assert.Empty(_queue.Cancelled);
+        Assert.Equal(RunStatus.Queued, (await Runs().GetAsync(Ana, _project, run.Id, default)).Run!.Run.Status);
+    }
+
+    [Fact]
+    public async Task Cancel_WhenTheBrokerIsDown_IsUnavailable_AndChangesNothing()
+    {
+        var run = await QueuedRun();
+        _queue.CancelOutcome = PublishOutcome.Unavailable;
+        var result = await Runs().CancelAsync(Ana, _project, run.Id, default);
+        Assert.True(result.Unavailable);
+        Assert.Equal(RunStatus.Queued, (await Runs().GetAsync(Ana, _project, run.Id, default)).Run!.Run.Status);
+    }
+
     [Fact]
     public void JsonTextRedactor_KeepsStructureAndModelText()
     {
@@ -228,9 +397,11 @@ public sealed class SandboxRunsTests
         public UpstreamFailure? ProjectFailure { get; set; }
         public UpstreamFailure? DocumentFailure { get; set; }
         public string? LastToken { get; private set; }
+        public int Calls { get; private set; }
 
         public Task<Upstream<ProjectInfo>> GetProjectAsync(Guid projectId, string accessToken, string correlationId, CancellationToken cancellationToken)
         {
+            Calls++;
             LastToken = accessToken;
             if (ProjectFailure is { } failure)
             {
@@ -266,7 +437,19 @@ public sealed class SandboxRunsTests
     private sealed class FakePublisher : IJobPublisher
     {
         public PublishOutcome Outcome { get; set; } = PublishOutcome.Published;
+        public PublishOutcome CancelOutcome { get; set; } = PublishOutcome.Published;
         public List<(Run Run, string Script, int TimeSeconds)> Published { get; } = [];
+        public List<Run> Cancelled { get; } = [];
+
+        public Task<PublishOutcome> PublishCancelAsync(Run run, CancellationToken cancellationToken)
+        {
+            if (CancelOutcome == PublishOutcome.Published)
+            {
+                Cancelled.Add(run);
+            }
+
+            return Task.FromResult(CancelOutcome);
+        }
 
         public Task<PublishOutcome> PublishRunAsync(Run run, string script, int timeSeconds, CancellationToken cancellationToken)
         {

@@ -1,13 +1,13 @@
 /**
  * The sandbox panel (feature 005, T049; FR-020 – FR-024a, FR-050, FR-051, contracts/editor-ui.md
- * §2): the run's revision, a status badge in a polite live region, its times, and the Result, Log
- * and Script tabs. Also the unsaved-changes question before a run, and the refusal dialogs.
+ * §2): the run's revision, a status badge in a polite live region, its times, a Cancel button
+ * while it is queued or running, and the Result, Log, Script and History tabs. Also the
+ * unsaved-changes question before a run, and the refusal dialogs.
  */
 import { CircleAlert, Info, MessageSquare } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useStore } from "zustand";
 import type { RunState, RunStore } from "@/app/sandbox/runStore";
-import { statusText } from "@/app/sandbox/runStore";
 import type { RunDetail } from "@/app/sandbox/sandboxApi";
 import type { DirtyChoice, SandboxController } from "@/app/sandbox/sandboxController";
 import {
@@ -21,6 +21,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { RunHistory } from "./RunHistory";
+import { StatusBadge } from "./StatusBadge";
+
+export { StatusBadge } from "./StatusBadge";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
@@ -30,31 +34,6 @@ type Table = NonNullable<RunDetail["result"]>["tables"][number];
 type LogEntry = RunDetail["log"][number];
 
 export const TRUNCATED = "Log truncated at 64 KiB";
-
-/** Badge colours (contracts/editor-ui.md §2): token pairs tested for contrast on the surface. */
-const BADGE_CLASS: Record<RunDetail["status"], string> = {
-  queued: "text-muted-foreground",
-  running: "text-link",
-  succeeded: "text-success",
-  failed: "text-error",
-  timedOut: "text-warning",
-  cancelled: "text-muted-foreground",
-};
-
-export function StatusBadge({
-  run,
-}: {
-  run: Pick<RunDetail, "status" | "queuePosition" | "limitReached">;
-}) {
-  return (
-    <span
-      data-status={run.status}
-      className={`inline-flex items-center rounded-md border border-border bg-surface px-2 py-0.5 text-sm font-semibold ${BADGE_CLASS[run.status]}`}
-    >
-      {statusText(run)}
-    </span>
-  );
-}
 
 const time = (value: string | null | undefined) =>
   value ? new Date(value).toLocaleTimeString() : "—";
@@ -67,14 +46,25 @@ function duration(run: RunDetail): string | null {
 
 // ---- Tabs (WAI-ARIA tabs pattern: arrow keys, Home and End move between tabs) -------------------
 
-type TabId = "result" | "log" | "script";
-const TABS: Array<{ id: TabId; label: string }> = [
+type TabId = "result" | "log" | "script" | "history";
+const RUN_TABS: Array<{ id: TabId; label: string }> = [
   { id: "result", label: "Result" },
   { id: "log", label: "Log" },
   { id: "script", label: "Script" },
+  { id: "history", label: "History" },
 ];
+const HISTORY_ONLY: Array<{ id: TabId; label: string }> = [{ id: "history", label: "History" }];
 
-function TabList({ selected, onSelect }: { selected: TabId; onSelect(tab: TabId): void }) {
+function TabList({
+  tabs,
+  selected,
+  onSelect,
+}: {
+  tabs: Array<{ id: TabId; label: string }>;
+  selected: TabId;
+  onSelect(tab: TabId): void;
+}) {
+  const TABS = tabs;
   const refs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
   const onKeyDown = (event: KeyboardEvent) => {
     const index = TABS.findIndex((tab) => tab.id === selected);
@@ -438,6 +428,8 @@ export function refusalText(refusal: NonNullable<RunState["refusal"]>): {
         title: "The sandbox is busy",
         message: `The sandbox is busy. Try again${refusal.retryAfterSeconds ? ` in ${refusal.retryAfterSeconds} seconds` : " shortly"}.`,
       };
+    case "RUN_QUOTA":
+      return { title: "You can't start a run yet", message: refusal.message };
     case "PROJECT_ARCHIVED":
       return {
         title: "This project is archived",
@@ -540,17 +532,22 @@ function RunBody({
   runs,
   refusal,
   script,
+  history,
+  onOpenRun,
 }: {
   run: RunDetail;
   runs: RunStore;
   refusal: RunState["refusal"];
   script: string | null;
+  history: RunState["history"];
+  onOpenRun(runId: string): void;
 }) {
   const [tab, setTab] = useState<TabId>("result");
   const [line, setLine] = useState<number | null>(null);
   const select = (next: TabId) => {
     setTab(next);
     if (next === "script") void runs.getState().loadScript();
+    if (next === "history") void runs.getState().loadHistory(run.projectId);
   };
   const firstError = run.log.findIndex((entry) => entry.kind === "error");
 
@@ -581,7 +578,7 @@ function RunBody({
         </p>
       )}
       {refusal && <p className="text-sm text-error">{refusalText(refusal).message}</p>}
-      <TabList selected={tab} onSelect={select} />
+      <TabList tabs={RUN_TABS} selected={tab} onSelect={select} />
       <TabPanel id="result" selected={tab}>
         <ResultView run={run} />
       </TabPanel>
@@ -596,6 +593,27 @@ function RunBody({
       </TabPanel>
       <TabPanel id="script" selected={tab}>
         <ScriptView run={run} script={script} line={line} />
+      </TabPanel>
+      <TabPanel id="history" selected={tab}>
+        <RunHistory history={history} onOpen={onOpenRun} />
+      </TabPanel>
+    </>
+  );
+}
+
+/** The panel opened with "Sandbox runs…": only the History tab, until a run is opened. */
+function HistoryBody({
+  history,
+  onOpenRun,
+}: {
+  history: RunState["history"];
+  onOpenRun(runId: string): void;
+}) {
+  return (
+    <>
+      <TabList tabs={HISTORY_ONLY} selected="history" onSelect={() => undefined} />
+      <TabPanel id="history" selected="history">
+        <RunHistory history={history} onOpen={onOpenRun} />
       </TabPanel>
     </>
   );
@@ -616,7 +634,12 @@ export function SandboxPanel({
   const run = useStore(runs, (s) => s.run);
   const refusal = useStore(runs, (s) => s.refusal);
   const script = useStore(runs, (s) => s.script);
+  const history = useStore(runs, (s) => s.history);
+  const cancelling = useStore(runs, (s) => s.cancelling);
+  const view = useStore(controller, (s) => s.view);
   const close = () => controller.getState().close();
+  const openRun = (runId: string) => controller.getState().openRun(runId);
+  const unfinished = run?.status === "queued" || run?.status === "running";
 
   return (
     <>
@@ -648,13 +671,41 @@ export function SandboxPanel({
           <div className="flex flex-col gap-1 pr-8">
             <DialogTitle tabIndex={-1}>Sandbox</DialogTitle>
             <DialogDescription>
-              {run ? `Revision ${run.revision}` : "Preparing the run…"}
+              {run
+                ? `Revision ${run.revision}`
+                : view === "history"
+                  ? "Runs of this project in the last 24 hours"
+                  : "Preparing the run…"}
             </DialogDescription>
           </div>
-          <div role="status" aria-live="polite" className="flex items-center gap-2">
-            {run ? <StatusBadge run={run} /> : null}
+          <div className="flex items-center gap-3">
+            <div role="status" aria-live="polite" className="flex items-center gap-2">
+              {run ? <StatusBadge run={run} /> : null}
+            </div>
+            {unfinished && (
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={() => void runs.getState().cancel()}
+                className={`${buttonClass} disabled:opacity-60`}
+              >
+                Cancel run
+              </button>
+            )}
           </div>
-          {run && <RunBody key={run.id} run={run} runs={runs} refusal={refusal} script={script} />}
+          {run ? (
+            <RunBody
+              key={run.id}
+              run={run}
+              runs={runs}
+              refusal={refusal}
+              script={script}
+              history={history}
+              onOpenRun={openRun}
+            />
+          ) : view === "history" && !refusal ? (
+            <HistoryBody history={history} onOpenRun={openRun} />
+          ) : null}
         </DialogContent>
       </Dialog>
     </>

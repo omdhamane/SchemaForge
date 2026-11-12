@@ -36,11 +36,19 @@ public static class WorkerHost
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(new LogSink(Console.Out));
         services.AddSingleton(new SandboxDbSettings(Get("SF_SANDBOX_DB_HOST", "sandbox-db"), Int("SF_SANDBOX_DB_PORT", 5432), Get("SF_SANDBOX_DB_PASSWORD_FILE", "/run/sf-sandbox-db/admin")));
-        services.AddSingleton(new RabbitMqSettings(Get("SF_RABBITMQ_HOST", "rabbitmq"), Int("SF_RABBITMQ_PORT", 5672), "worker", Get("SF_RABBITMQ_PASSWORD_FILE", "/run/sf-queue/password"), Int("SF_SANDBOX_CONCURRENT", 2)));
+        var workerId = Get("SF_WORKER_ID", "main");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(workerId, "^[a-z0-9-]{1,40}$"))
+        {
+            throw new InvalidOperationException("SF_WORKER_ID must be 1 – 40 lowercase letters, digits or dashes.");
+        }
+
+        services.AddSingleton(new RabbitMqSettings(Get("SF_RABBITMQ_HOST", "rabbitmq"), Int("SF_RABBITMQ_PORT", 5672), "worker", Get("SF_RABBITMQ_PASSWORD_FILE", "/run/sf-queue/password"), Int("SF_SANDBOX_CONCURRENT", 2)) { WorkerId = workerId });
         services.AddSingleton<ISandboxDatabase, NpgsqlSandboxDatabase>();
         services.AddSingleton<RunsInFlight>();
+        services.AddSingleton<CancelledRuns>();
         if (!string.Equals(configuration["SF_WORKER_CONSUME"], "false", StringComparison.Ordinal))
         {
+            services.AddHostedService<ControlConsumer>();
             services.AddHostedService<JobConsumer>();
             services.AddHostedService<SweepService>();
         }

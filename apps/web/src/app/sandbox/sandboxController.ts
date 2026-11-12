@@ -19,7 +19,13 @@ export interface SandboxUiState {
   askingAboutChanges: boolean;
   /** The save before a run failed; the panel shows why instead of a run. */
   saveFailed: boolean;
+  /** What the panel opened on: a run, or the project's runs (History). */
+  view: "run" | "history";
   request(): void;
+  /** "Sandbox runs…": the panel on its History tab (FR-025). */
+  openHistory(): void;
+  /** Opens one of the project's runs from History. */
+  openRun(runId: string): void;
   answer(choice: DirtyChoice): Promise<void>;
   close(): void;
 }
@@ -50,19 +56,41 @@ export function createSandboxController({
     const start = () => {
       const current = source.getState().source;
       if (current.kind !== "server") return;
-      set({ open: true, askingAboutChanges: false, saveFailed: false });
+      set({ open: true, askingAboutChanges: false, saveFailed: false, view: "run" });
       void runs.getState().start(current.projectId, current.baseRevision);
+    };
+
+    const remember = () => {
+      const active = doc.activeElement;
+      returnFocus = active instanceof HTMLElement && active !== doc.body ? active : null;
     };
 
     return {
       open: false,
       askingAboutChanges: false,
       saveFailed: false,
+      view: "run",
+
+      openHistory() {
+        const current = source.getState().source;
+        if (current.kind !== "server") return;
+        remember();
+        runs.getState().close();
+        runs.setState({ run: null, refusal: null, script: null, projectId: current.projectId });
+        set({ open: true, saveFailed: false, view: "history" });
+        void runs.getState().loadHistory(current.projectId);
+      },
+
+      openRun(runId) {
+        const current = source.getState().source;
+        if (current.kind !== "server") return;
+        set({ view: "run" });
+        void runs.getState().open(current.projectId, runId);
+      },
 
       request() {
         if (!canRunInSandbox(source)) return;
-        const active = doc.activeElement;
-        returnFocus = active instanceof HTMLElement && active !== doc.body ? active : null;
+        remember();
         if (selectIsDirty(editor.getState())) set({ askingAboutChanges: true });
         else start();
       },

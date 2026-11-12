@@ -14,9 +14,15 @@ public enum RequestRefusal
     Busy,
     Unavailable,
     Internal,
+
+    /// <summary>A quota or a full queue (<see cref="RequestResult.Quota"/> says which).</summary>
+    Quota,
 }
 
-public sealed record RequestResult(StoredRun? Accepted, RequestRefusal? Refusal, string? IssuesJson = null);
+public sealed record RequestResult(StoredRun? Accepted, RequestRefusal? Refusal, string? IssuesJson = null)
+{
+    public QuotaDecision? Quota { get; init; }
+}
 
 public enum ReadOutcome
 {
@@ -29,17 +35,51 @@ public sealed record RunRead(ReadOutcome Outcome, StoredRun? Run = null, string?
 
 public sealed record ListResult(IReadOnlyList<StoredRun>? Runs, RequestRefusal? Refusal);
 
+/// <summary>A cancel request's answer (contracts/api.md §3): the run after it, or why there is none.</summary>
+public sealed record CancelResult(ReadOutcome Outcome, StoredRun? Run = null, bool Unavailable = false);
+
 /// <summary>
 /// The sandbox run use cases (research R9 – R12; FR-001 – FR-026). The orchestrator never takes a
 /// script or a document from the client: it reads the saved revision from project-service as the
 /// user and has the engine generate the script (FR-001 – FR-005, IV.6).
 /// </summary>
-public sealed class SandboxRuns(IProjects projects, IEngine engine, IRunStore store, IJobPublisher queue, TimeProvider clock, RunLimits limits)
+public sealed class SandboxRuns(IProjects projects, IEngine engine, IRunStore store, IJobPublisher queue, IQuotaStore quota, TimeProvider clock, RunLimits limits)
 {
     public const int ListLimit = 100;
 
     /// <summary>Request a run of the saved revision (latest when <paramref name="revision"/> is null).</summary>
     public async Task<RequestResult> RequestAsync(OwnerId owner, string accessToken, Guid projectId, int? revision, string correlationId, CancellationToken cancellationToken)
+    {
+        // Quotas first: nothing about the project is read before the reservation (FR-033).
+        var runId = Guid.CreateVersion7();
+        var decision = await quota.ReserveAsync(owner, runId, clock.GetUtcNow(), limits, cancellationToken).ConfigureAwait(false);
+        if (!decision.IsReserved)
+        {
+            return new RequestResult(null, RequestRefusal.Quota) { Quota = decision };
+        }
+
+        RequestResult result;
+        try
+        {
+            result = await PrepareAsync(runId, owner, accessToken, projectId, revision, correlationId, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await quota.UnreserveAsync(owner, runId, CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+
+        if (result.Accepted is null)
+        {
+            // Every refusal after the reservation releases it (contracts/api.md §2).
+            await quota.UnreserveAsync(owner, runId, CancellationToken.None).ConfigureAwait(false);
+            return result;
+        }
+
+        return result with { Accepted = result.Accepted with { QueuePosition = await quota.QueuePositionAsync(runId, cancellationToken).ConfigureAwait(false) } };
+    }
+
+    private async Task<RequestResult> PrepareAsync(Guid runId, OwnerId owner, string accessToken, Guid projectId, int? revision, string correlationId, CancellationToken cancellationToken)
     {
         var project = await projects.GetProjectAsync(projectId, accessToken, correlationId, cancellationToken).ConfigureAwait(false);
         if (project.Value is not { } info)
@@ -74,7 +114,7 @@ public sealed class SandboxRuns(IProjects projects, IEngine engine, IRunStore st
         var script = generation.Sql!;
         var scriptBytes = Encoding.UTF8.GetBytes(script);
         var run = Run.Create(
-            Guid.CreateVersion7(),
+            runId,
             owner,
             projectId,
             number,
@@ -102,7 +142,13 @@ public sealed class SandboxRuns(IProjects projects, IEngine engine, IRunStore st
             return false;
         }
 
-        return await store.TryUpdateAsync(stored.Run, next, null, null, cancellationToken).ConfigureAwait(false);
+        if (!await store.TryUpdateAsync(stored.Run, next, null, null, cancellationToken).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        await quota.StartedAsync(stored.Run.Owner, runId, cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     /// <summary>
@@ -119,8 +165,76 @@ public sealed class SandboxRuns(IProjects projects, IEngine engine, IRunStore st
 
         var log = JsonTextRedactor.Redact(logJson);
         var result = status == RunStatus.Succeeded && resultJson is not null ? JsonTextRedactor.Redact(resultJson) : null;
-        return await store.TryUpdateAsync(stored.Run, next, log, result, cancellationToken).ConfigureAwait(false);
+        if (!await store.TryUpdateAsync(stored.Run, next, log, result, cancellationToken).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        await quota.FinishedAsync(stored.Run.Owner, runId, cancellationToken).ConfigureAwait(false);
+        return true;
     }
+
+    /// <summary>
+    /// A job no worker started within the queue's 5 minutes, dead-lettered by the broker (FR-032,
+    /// research R6): failed / <c>QUEUE_EXPIRED</c>, and its quota released. False when it changed nothing.
+    /// </summary>
+    public async Task<bool> ApplyExpiredAsync(Guid runId, CancellationToken cancellationToken)
+    {
+        var stored = await store.GetAsync(runId, cancellationToken).ConfigureAwait(false);
+        if (stored is not { Run.Status: RunStatus.Queued } || stored.Run.Finish(RunStatus.Failed, FailureCode.QueueExpired, null, clock.GetUtcNow(), limits.Retention) is not { } next)
+        {
+            return false;
+        }
+
+        if (!await store.TryUpdateAsync(stored.Run, next, Timeline("[{\"at\":\"{0}\",\"kind\":\"timeline\",\"message\":\"No sandbox could start this run within 5 minutes\"}]"), null, cancellationToken).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        await quota.FinishedAsync(stored.Run.Owner, runId, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>
+    /// Cancels the owner's queued or running run (FR-026; contracts/api.md §3). Every worker is told
+    /// first; a queued run is then cancelled at once and its quota released, a running one is
+    /// cancelled by its worker. A finished run is returned unchanged. The same "not found" rules as
+    /// <see cref="GetAsync"/> apply.
+    /// </summary>
+    public async Task<CancelResult> CancelAsync(OwnerId owner, Guid projectId, Guid runId, CancellationToken cancellationToken)
+    {
+        var read = await GetAsync(owner, projectId, runId, cancellationToken).ConfigureAwait(false);
+        if (read.Outcome != ReadOutcome.Found)
+        {
+            return new CancelResult(read.Outcome);
+        }
+
+        var stored = read.Run!;
+        if (stored.Run.IsFinished)
+        {
+            return new CancelResult(ReadOutcome.Found, stored);
+        }
+
+        if (await queue.PublishCancelAsync(stored.Run, cancellationToken).ConfigureAwait(false) != PublishOutcome.Published)
+        {
+            return new CancelResult(ReadOutcome.Found, stored, Unavailable: true);
+        }
+
+        if (stored.Run.Status == RunStatus.Queued
+            && stored.Run.Finish(RunStatus.Cancelled, null, null, clock.GetUtcNow(), limits.Retention) is { } cancelled
+            && await store.TryUpdateAsync(stored.Run, cancelled, Timeline("[{\"at\":\"{0}\",\"kind\":\"timeline\",\"message\":\"Cancelled before it started\"}]"), null, cancellationToken).ConfigureAwait(false))
+        {
+            await quota.FinishedAsync(owner, runId, cancellationToken).ConfigureAwait(false);
+            return new CancelResult(ReadOutcome.Found, new StoredRun(cancelled, stored.WarningsJson));
+        }
+
+        // Running (or it has just started): its worker reports "cancelled" within seconds.
+        var current = await GetAsync(owner, projectId, runId, cancellationToken).ConfigureAwait(false);
+        return new CancelResult(ReadOutcome.Found, current.Run ?? stored);
+    }
+
+    private string Timeline(string template) =>
+        template.Replace("{0}", clock.GetUtcNow().UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
 
     /// <summary>
     /// A run of the owner's project (FR-002, FR-024): anything not the caller's, not this project's,
@@ -141,7 +255,7 @@ public sealed class SandboxRuns(IProjects projects, IEngine engine, IRunStore st
         }
 
         var (log, result) = await store.GetOutputAsync(runId, cancellationToken).ConfigureAwait(false);
-        return new RunRead(ReadOutcome.Found, stored, log, stored.Run.Status == RunStatus.Succeeded ? result : null);
+        return new RunRead(ReadOutcome.Found, await WithPositionAsync(stored, cancellationToken).ConfigureAwait(false), log, stored.Run.Status == RunStatus.Succeeded ? result : null);
     }
 
     /// <summary>The exact script a run executed (FR-024a), under the same rules as <see cref="GetAsync"/>.</summary>
@@ -170,8 +284,19 @@ public sealed class SandboxRuns(IProjects projects, IEngine engine, IRunStore st
         }
 
         var runs = await store.ListAsync(owner, projectId, ListLimit, cancellationToken).ConfigureAwait(false);
-        return new ListResult(runs, null);
+        var withPositions = new List<StoredRun>(runs.Count);
+        foreach (var run in runs)
+        {
+            withPositions.Add(await WithPositionAsync(run, cancellationToken).ConfigureAwait(false));
+        }
+
+        return new ListResult(withPositions, null);
     }
+
+    private async Task<StoredRun> WithPositionAsync(StoredRun stored, CancellationToken cancellationToken) =>
+        stored.Run.Status == RunStatus.Queued
+            ? stored with { QueuePosition = await quota.QueuePositionAsync(stored.Run.Id, cancellationToken).ConfigureAwait(false) }
+            : stored;
 
     private static RequestResult Refused(RequestRefusal refusal) => new(null, refusal);
 }

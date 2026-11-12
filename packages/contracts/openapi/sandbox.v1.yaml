@@ -135,6 +135,7 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "410": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Limited" }
 components:
   securitySchemes:
     accessToken:

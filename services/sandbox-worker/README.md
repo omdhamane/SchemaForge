@@ -19,7 +19,13 @@ message schema and the script's SHA-256, then:
    60 s), then publishes `RunFinished`.
 
 A redelivered job is reported as `WORKER_STOPPED` without executing. A sweeper drops leftover
-`run_%` databases and roles at start and every 60 s.
+`run_%` databases and roles older than 2 minutes, at start and every 60 s.
+
+Cancel requests arrive on the `sandbox.control` fanout, in this worker's durable queue
+`sandbox.control.worker-<SF_WORKER_ID>` (messages kept 10 minutes). A running script is cancelled,
+then terminated 2 s later; a job cancelled before it started is acked without being provisioned.
+At start, the worker reads that queue's backlog before taking jobs, so cancels sent while it was
+down still count.
 
 ## Layout
 
@@ -69,6 +75,7 @@ compared.
 | `SF_SANDBOX_DB_PASSWORD_FILE` | `/run/sf-sandbox-db/admin` | `sandbox_admin`'s password, new at every sandbox-db start (read at each connection) |
 | `SF_RABBITMQ_HOST`, `SF_RABBITMQ_PORT`, `SF_RABBITMQ_PASSWORD_FILE` | `rabbitmq`, `5672`, `/run/sf-queue/password` | The job queue, as user `worker` |
 | `SF_SANDBOX_CONCURRENT` | `2` | Runs executed at once (one channel each, prefetch 1) |
+| `SF_WORKER_ID` | `main` | Names this worker's control queue; must differ per replica (lowercase letters, digits, dashes) |
 | `SF_WORKER_CONSUME` | (on) | `false` hosts the worker without consuming (tests) |
 | `SF_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
 

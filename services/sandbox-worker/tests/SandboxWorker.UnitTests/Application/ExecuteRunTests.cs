@@ -51,6 +51,19 @@ public sealed class ExecuteRunTests
     }
 
     [Fact]
+    public async Task CancelledBeforeItStarted_IsReportedCancelled_AndNeverProvisioned()
+    {
+        var cancels = new CancelledRuns(_clock);
+        var job = NewJob();
+        cancels.Cancel(job.RunId);
+        await new ExecuteRun(_db, _events, _inFlight, _clock) { Cancels = cancels }.HandleAsync(job, default, default);
+        Assert.Empty(_db.Calls);
+        Assert.Equal(Outcome.Cancelled, _events.Finished!.Outcome);
+        Assert.Null(_events.Finished.Failure);
+        Assert.Equal("Cancelled before it started", _events.Finished.Log[0].Message);
+    }
+
+    [Fact]
     public async Task ScriptMismatch_IsRefusedWithoutExecuting()
     {
         await Use().HandleAsync(NewJob(sha: new string('0', 64)), default, default);

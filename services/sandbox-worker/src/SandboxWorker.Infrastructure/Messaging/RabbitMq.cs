@@ -13,6 +13,9 @@ namespace SandboxWorker.Infrastructure.Messaging;
 /// <summary>The broker connection settings (research R6, R8); the password comes from a per-start file.</summary>
 public sealed record RabbitMqSettings(string Host, int Port, string User, string PasswordFile, int Slots)
 {
+    /// <summary>Names this worker's control queue (SF_WORKER_ID: lowercase letters, digits and dashes).</summary>
+    public string WorkerId { get; init; } = "main";
+
     public const string RunsQueue = "sandbox.runs";
     public const string ResultsExchange = "sandbox.results";
 
@@ -147,6 +150,12 @@ public sealed class JobConsumer(RabbitMqSettings settings, IServiceProvider serv
             try
             {
                 await using var connection = await settings.Factory().CreateConnectionAsync(stoppingToken).ConfigureAwait(false);
+                // Cancel requests sent while the worker was down are read first (at most 10 s).
+                if (services.GetService(typeof(CancelledRuns)) is CancelledRuns cancels)
+                {
+                    await Task.WhenAny(cancels.Ready, Task.Delay(TimeSpan.FromSeconds(10), clock, stoppingToken)).ConfigureAwait(false);
+                }
+
                 var channels = new List<IChannel>();
                 for (var slot = 0; slot < settings.Slots; slot++)
                 {
@@ -196,6 +205,7 @@ public sealed class JobConsumer(RabbitMqSettings settings, IServiceProvider serv
                 clock)
             {
                 TeardownFailed = (runId, error) => WorkerLog.TeardownFailed(logger, runId, error),
+                Cancels = (CancelledRuns?)services.GetService(typeof(CancelledRuns)),
             };
             try
             {
@@ -241,6 +251,95 @@ public sealed class JobConsumer(RabbitMqSettings settings, IServiceProvider serv
 
         var requested = message.Deserialize<RunRequested>()!;
         return new Job(requested.RunId, requested.ProjectId, requested.CorrelationId, requested.Script, requested.ScriptSha256, requested.Limits.TimeSeconds, delivery.Redelivered);
+    }
+}
+
+/// <summary>
+/// Listens on the control fanout (research R13): each worker binds its own durable queue
+/// <c>sandbox.control.worker-&lt;SF_WORKER_ID&gt;</c> to <c>sandbox.control</c>, so every worker
+/// hears every cancel request, including those sent while it was down (kept 10 minutes, like the
+/// cancelled set). Jobs are taken only after that backlog is read (<see cref="CancelledRuns.Ready"/>),
+/// so a run cancelled while it waited is never executed. A request counts only if the
+/// broker-verified user-id is <c>orchestrator</c> and it matches its JSON Schema.
+/// </summary>
+public sealed class ControlConsumer(RabbitMqSettings settings, CancelledRuns cancels, TimeProvider clock, ILogger<ControlConsumer> logger) : BackgroundService
+{
+    public const string Exchange = "sandbox.control";
+
+    /// <summary>This worker's control queue; SF_WORKER_ID must differ per replica.</summary>
+    public static string QueueName(string workerId) => $"{Exchange}.worker-{workerId}";
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await using var connection = await settings.Factory().CreateConnectionAsync(stoppingToken).ConfigureAwait(false);
+                await using var channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken).ConfigureAwait(false);
+                var queue = QueueName(settings.WorkerId);
+                var arguments = new Dictionary<string, object?> { ["x-message-ttl"] = (int)CancelledRuns.Keep.TotalMilliseconds };
+                await channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, arguments, cancellationToken: stoppingToken).ConfigureAwait(false);
+                await channel.QueueBindAsync(queue, Exchange, string.Empty, cancellationToken: stoppingToken).ConfigureAwait(false);
+                var consumer = new AsyncEventingBasicConsumer(channel);
+                consumer.ReceivedAsync += (_, delivery) =>
+                {
+                    Handle(delivery);
+                    return Task.CompletedTask;
+                };
+                await channel.BasicConsumeAsync(queue, autoAck: true, consumer, stoppingToken).ConfigureAwait(false);
+                for (var wait = 0; wait < 50 && await channel.MessageCountAsync(queue, stoppingToken).ConfigureAwait(false) > 0; wait++)
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(100), clock, stoppingToken).ConfigureAwait(false);
+                }
+
+                cancels.MarkReady();
+                while (connection.IsOpen && !stoppingToken.IsCancellationRequested)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(1), clock, stoppingToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception) when (exception is BrokerUnreachableException or AlreadyClosedException or OperationInterruptedException or IOException or FileNotFoundException)
+            {
+                WorkerLog.BrokerUnavailable(logger, exception.GetType().Name);
+                await Task.Delay(TimeSpan.FromSeconds(2), clock, stoppingToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>Validates and applies one cancel request; public for the integration tests.</summary>
+    public bool Handle(BasicDeliverEventArgs delivery)
+    {
+        ArgumentNullException.ThrowIfNull(delivery);
+        if (!string.Equals(delivery.BasicProperties.UserId, RabbitMqSettings.OrchestratorUser, StringComparison.Ordinal))
+        {
+            WorkerLog.MessageRefused(logger, "user-id");
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(delivery.Body);
+            if (!MessageSchemas.IsValid("RunCancelRequested", document.RootElement))
+            {
+                WorkerLog.MessageRefused(logger, "schema");
+                return false;
+            }
+
+            var request = document.RootElement.Deserialize<RunCancelRequested>()!;
+            cancels.Cancel(request.RunId);
+            WorkerLog.CancelReceived(logger, request.RunId);
+            return true;
+        }
+        catch (JsonException)
+        {
+            WorkerLog.MessageRefused(logger, "json");
+            return false;
+        }
     }
 }
 
@@ -298,6 +397,9 @@ public static partial class WorkerLog
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "sandbox_sweep_failed")]
     public static partial void SweepFailed(ILogger logger, string error);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "sandbox_cancel_received")]
+    public static partial void CancelReceived(ILogger logger, Guid runId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "sandbox_teardown_failed")]
     public static partial void TeardownFailed(ILogger logger, Guid runId, string error);

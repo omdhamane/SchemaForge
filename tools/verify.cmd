@@ -50,6 +50,7 @@ if /i "%~1"=="full" (
   call :step verify-isolation node infra/compose/verify-isolation.mjs
   call :step verify-sandbox node infra/compose/verify-sandbox.mjs
   call :step e2e-container  pnpm --filter web e2e:container
+  call :step sandbox-scan   node infra/compose/verify-sandbox.mjs --scan-only
   rem Restart identity-service without the test limits and check the defaults are active (T007).
   set SF_SIGN_UP_LIMIT_PER_HOUR=
   set SF_SIGN_IN_CLIENT_FAILURE_LIMIT=
