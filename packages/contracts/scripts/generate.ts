@@ -14,6 +14,9 @@
  * and from the schema engine's OpenAPI document (openapi/schema-engine.v1.yaml):
  *   - apps/web/src/lib/api/generated/schema-engine.ts
  *                                 Editor client types (openapi-typescript; FR-007, III.4)
+ * and from the feature 004 documents (openapi/identity.v1.yaml, openapi/projects.v1.yaml):
+ *   - apps/web/src/lib/api/generated/identity.ts, projects.ts
+ *                                 Editor client types (openapi-typescript; FR-044, III.4)
  *
  * Usage:
  *   tsx scripts/generate.ts           write the files
@@ -36,6 +39,16 @@ const OPENAPI_PATH = join(ROOT, "openapi/schema-engine.v1.yaml");
 const ENGINE_DIR = join(REPO_ROOT, "services/schema-engine");
 const ENGINE_MODELS = join(ENGINE_DIR, "src/schema_engine/model/canonical.py");
 const EDITOR_CLIENT = join(REPO_ROOT, "apps/web/src/lib/api/generated/schema-engine.ts");
+// Feature 004 (T011; FR-044): the identity and projects APIs, each with its own editor client.
+const FEATURE_004_CLIENTS = ["identity", "projects"].map((name) => ({
+  source: join(ROOT, `openapi/${name}.v1.yaml`),
+  output: join(REPO_ROOT, `apps/web/src/lib/api/generated/${name}.ts`),
+  banner: `/* eslint-disable */
+// GENERATED FILE — DO NOT EDIT.
+// Source: packages/contracts/openapi/${name}.v1.yaml
+// Regenerate with: pnpm --filter contracts generate
+`,
+}));
 
 const BANNER = `/* eslint-disable */
 // GENERATED FILE — DO NOT EDIT.
@@ -179,6 +192,10 @@ async function main(): Promise<void> {
     [EDITOR_CLIENT]: await generateEditorClient(),
     [ENGINE_MODELS]: generateEngineModels(),
   };
+  for (const client of FEATURE_004_CLIENTS) {
+    outputs[client.output] = `${client.banner}
+${astToString(await openapiTS(pathToFileURL(client.source)))}`;
+  }
 
   if (check) {
     const stale = Object.entries(outputs)

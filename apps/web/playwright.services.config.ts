@@ -25,7 +25,8 @@ const env = (extra: Record<string, string>): Record<string, string> => ({
 export default defineConfig({
   ...base,
   grep: /@services/,
-  grepInvert: undefined,
+  // Feature 004 journeys need the whole stack (T032a).
+  grepInvert: /@stack/,
   outputDir: "./test-results/services",
   reporter: process.env.CI
     ? [["html", { open: "never", outputFolder: "playwright-report-services" }], ["list"]]

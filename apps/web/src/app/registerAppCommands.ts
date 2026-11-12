@@ -8,6 +8,8 @@ import { registerCoreCommands } from "./registerCoreCommands";
 import { registerFileCommands, type FileActions } from "./registerFileCommands";
 import { registerHelpCommands } from "./registerHelpCommands";
 import { registerModelCommands } from "./registerModelCommands";
+import { createDocumentSourceStore, type DocumentSourceStore } from "./projects/documentSource";
+import { registerProjectCommands } from "./registerProjectCommands";
 import { registerSqlCommands } from "./registerSqlCommands";
 import { registerViewCommands } from "./registerViewCommands";
 import type { SettingsStore } from "./settings";
@@ -22,6 +24,15 @@ export interface AppCommandDeps {
   fileActions: FileActions;
   /** "Generate SQL" (feature 003); omitted in tests that don't need it. */
   sqlExport?: { generate(): Promise<void> };
+  /**
+   * "Save to file…" and "Revision history…" (feature 004). Without them, Save to file is the local
+   * Save as and the history is never enabled (tests of MVP 1 behaviour).
+   */
+  projects?: {
+    source: DocumentSourceStore;
+    saveToFile(): Promise<void>;
+    openHistory(): void;
+  };
 }
 
 export function registerAppCommands({
@@ -31,6 +42,7 @@ export function registerAppCommands({
   settings,
   fileActions,
   sqlExport,
+  projects,
 }: AppCommandDeps): () => void {
   const offs = [
     registerCoreCommands(registry),
@@ -40,6 +52,12 @@ export function registerAppCommands({
     registerFileCommands(registry, fileActions, ui),
     registerHelpCommands(registry, ui, settings),
     ...(sqlExport ? [registerSqlCommands(registry, sqlExport)] : []),
+    registerProjectCommands(
+      registry,
+      projects ?? { saveToFile: () => fileActions.save(true), openHistory: () => undefined },
+      projects?.source ?? createDocumentSourceStore(),
+      ui,
+    ),
   ];
   return () => offs.forEach((off) => off());
 }

@@ -11,13 +11,18 @@ import { createEngineProxy } from "./engineProxy.js";
 import { sendError } from "./errors.js";
 import { registerHealth, SERVICE } from "./health.js";
 import { ServiceIdentity } from "./identity.js";
+import { registerMvp2Routes } from "./routes.js";
 import { createTelemetry, type ServerSpan, type Telemetry } from "./telemetry.js";
+import { createUpstream } from "./upstreamProxy.js";
+import { DEFAULT_JWKS_RELOAD_MS, createUserAuth } from "./userAuth.js";
 
 /** The editor's file limit (MAX_FILE_BYTES); larger bodies are refused before reading on. */
 export const MAX_BODY_BYTES = 10 * 1024 * 1024;
 
 export const DEFAULT_ENGINE_TIMEOUT_MS = 5000;
 export const DEFAULT_RATE_LIMIT_PER_MINUTE = 60;
+export const DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE = 30;
+export const DEFAULT_PROJECT_RATE_LIMIT_PER_MINUTE = 600;
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -42,12 +47,28 @@ export interface GatewayOptions {
   logStream?: Writable;
   /** Traces and metrics; from the environment by default (OTEL_EXPORTER_OTLP_ENDPOINT). */
   telemetry?: Telemetry;
+  // Feature 004 (research R8, R9). A missing URL makes its routes answer 503.
+  identityUrl?: string;
+  projectUrl?: string;
+  /** Per-start credentials written by identity-service and project-service (ADR-0011). */
+  identityTokenFile?: string;
+  projectTokenFile?: string;
+  /** identity-service's public signing key (research R4). */
+  jwksFile?: string;
+  /** Minimum time between JWKS file reloads on an unknown key; 5 s. */
+  jwksReloadMs?: number;
+  authRateLimitPerMinute?: number;
+  projectRateLimitPerMinute?: number;
+  upstreamTimeoutMs?: number;
 }
 
 const API_ROUTES = ["/api/v1/validate", "/api/v1/generate-sql"] as const;
 
 export function buildServer(options: GatewayOptions): FastifyInstance {
   const app = Fastify({
+    // Caddy (the web container) is the one proxy in front: the client address comes from its
+    // X-Forwarded-For (research R7).
+    trustProxy: (_address: string, hop: number) => hop === 0,
     bodyLimit: MAX_BODY_BYTES,
     genReqId: (request) => correlationIdFrom(request.headers["x-request-id"]),
     requestIdLogLabel: "correlationId",
@@ -82,6 +103,7 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
         status: reply.statusCode,
         durationMs: Math.round(reply.elapsedTime * 10) / 10,
         bodyBytes: Number.isFinite(length) ? length : null,
+        upstream: request.upstream ?? (request.url.startsWith("/api/v1/") ? "engine" : null),
       },
       "request",
     );
@@ -90,6 +112,12 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
   app.setErrorHandler((error: { code?: string; statusCode?: number }, request, reply) => {
     if (error.statusCode === 429) {
       return sendError(request, reply, 429, "RATE_LIMITED");
+    }
+    if (
+      (error.code === "FST_ERR_CTP_BODY_TOO_LARGE" || error.statusCode === 413) &&
+      request.url.startsWith("/api/v1/auth/")
+    ) {
+      return sendError(request, reply, 413, "REQUEST_TOO_LARGE");
     }
     if (error.code === "FST_ERR_CTP_BODY_TOO_LARGE" || error.statusCode === 413) {
       return sendError(request, reply, 413, "DOCUMENT_TOO_LARGE");
@@ -147,6 +175,28 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
         return reply.code(result.status).type(result.contentType).send(result.body);
       });
     }
+  });
+
+  void registerMvp2Routes(app, {
+    identity: createUpstream(
+      options.identityUrl,
+      new ServiceIdentity(options.identityTokenFile ?? "/run/sf-identity-service/token"),
+      options.upstreamTimeoutMs ?? DEFAULT_ENGINE_TIMEOUT_MS,
+      true,
+    ),
+    projects: createUpstream(
+      options.projectUrl,
+      new ServiceIdentity(options.projectTokenFile ?? "/run/sf-project-service/token"),
+      options.upstreamTimeoutMs ?? DEFAULT_ENGINE_TIMEOUT_MS,
+      false,
+    ),
+    userAuth: createUserAuth(options.jwksFile, options.jwksReloadMs ?? DEFAULT_JWKS_RELOAD_MS),
+    authRateLimitPerMinute: options.authRateLimitPerMinute ?? DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE,
+    projectRateLimitPerMinute:
+      options.projectRateLimitPerMinute ?? DEFAULT_PROJECT_RATE_LIMIT_PER_MINUTE,
+    identityUrl: options.identityUrl,
+    projectUrl: options.projectUrl,
+    telemetry,
   });
 
   registerHealth(app, options.engineUrl, identity);

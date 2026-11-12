@@ -29,8 +29,8 @@ process.env.SF_E2E_TARGET = "container";
 
 export default defineConfig({
   ...base,
-  // All journeys, including the @services ones (feature 003, T083); not the tests that need a
-  // missing gateway (@preview-only).
+  // All journeys, including the @services ones (feature 003, T083) and the @stack ones (feature
+  // 004); not the tests that need a missing gateway (@preview-only).
   grep: undefined,
   grepInvert: /@preview-only/,
   // US3 stops the shared engine; nothing else may run meanwhile.
@@ -45,7 +45,9 @@ export default defineConfig({
     : "list",
   use: {
     ...base.use,
-    baseURL: process.env.SF_BASE_URL ?? `http://127.0.0.1:${port}`,
+    // localhost, not 127.0.0.1: the HttpOnly session cookie is `Secure`, which browsers accept
+    // over plain HTTP only on localhost (feature 004, research R5, T032a).
+    baseURL: process.env.SF_BASE_URL ?? `http://localhost:${port}`,
   },
   // Chromium only: Firefox keeps running against the preview server in the e2e job (spec
   // Assumptions). Tests that only apply to the container check for this project name.

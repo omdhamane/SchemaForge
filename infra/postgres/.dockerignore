@@ -1,0 +1,4 @@
+*
+!Dockerfile
+!sf-entrypoint.sh
+!initdb/

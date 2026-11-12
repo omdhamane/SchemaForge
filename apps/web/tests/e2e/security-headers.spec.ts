@@ -34,6 +34,22 @@ test("every served resource carries exactly the policy source's headers", async 
   }
 });
 
+test("a project link returns the index page with the same headers; other unknown paths stay 404 in the container", async ({
+  request,
+}) => {
+  // Feature 004 (T032; research R12): Caddy and vite preview both fall back to index.html.
+  const deepLink = await request.get("/projects/0196f0a0-0000-7000-8000-000000000001");
+  expect(deepLink.status()).toBe(200);
+  expect(deepLink.headers()["content-type"]).toMatch(/^text\/html/);
+  expect(await deepLink.text()).toContain('<div id="root">');
+  expectSecurityHeaders(deepLink, "/projects/<id>");
+  // vite preview falls back for every path; the web container only for the app's routes.
+  if (test.info().project.name === "container") {
+    expect((await request.get("/assets/does-not-exist.js")).status()).toBe(404);
+    expect((await request.get("/does-not-exist")).status()).toBe(404);
+  }
+});
+
 test.describe("web container only", () => {
   // Playwright requires an object pattern for the fixtures argument, even when none are used.
   // eslint-disable-next-line no-empty-pattern

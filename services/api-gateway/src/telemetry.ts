@@ -41,7 +41,8 @@ type Headers = Record<string, string | string[] | undefined>;
 
 export interface ServerSpan {
   /** Starts the client span for the engine call; returns headers carrying its trace context. */
-  startEngineCall(path: string, engineUrl: string): EngineCall;
+  /** A client span for one upstream call (the engine, or a feature 004 service). */
+  startEngineCall(path: string, engineUrl: string, method?: string): EngineCall;
   end(status: number): void;
 }
 
@@ -133,13 +134,13 @@ export function createTelemetry(options: TelemetryOptions = {}): Telemetry {
       );
       const serverContext = trace.setSpan(parent, span);
       return {
-        startEngineCall(enginePath, engineUrl) {
+        startEngineCall(enginePath, engineUrl, method = "POST") {
           const client = tracer.startSpan(
-            `POST ${enginePath}`,
+            `${method} ${enginePath}`,
             {
               kind: SpanKind.CLIENT,
               attributes: {
-                "http.request.method": "POST",
+                "http.request.method": method,
                 "server.address": new URL(engineUrl).hostname,
                 "url.path": enginePath,
                 [CORRELATION_ATTRIBUTE]: correlationId,

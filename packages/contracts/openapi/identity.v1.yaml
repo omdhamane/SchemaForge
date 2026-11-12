@@ -1,0 +1,263 @@
+openapi: 3.1.0
+info:
+  title: SchemaForge identity API
+  version: 1.0.0
+  description: >
+    Local accounts and sessions (feature 004, FR-001 – FR-007). Served by the API gateway on the
+    same origin as the editor (/api through the web container). identity-service serves the same
+    paths on the internal network and additionally requires the gateway's service credential
+    (X-SF-Service-Token, research R9). The renewal credential is the HttpOnly cookie sf_session,
+    limited to /api/v1/auth (R5).
+servers:
+  - url: http://localhost:8080
+    description: Local stack, web container (SF_WEB_PORT); /api is proxied to the gateway
+paths:
+  /api/v1/auth/sign-up:
+    post:
+      operationId: signUp
+      summary: Create a local account and start a session.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      requestBody:
+        $ref: "#/components/requestBodies/Credentials"
+      responses:
+        "201":
+          description: Account created; the user is signed in.
+          headers:
+            Set-Cookie: { $ref: "#/components/headers/SessionCookie" }
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409":
+          description: "EMAIL_UNAVAILABLE: the email can't be used to create an account."
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422":
+          description: "EMAIL_INVALID, PASSWORD_LENGTH or PASSWORD_COMMON."
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/sign-in:
+    post:
+      operationId: signIn
+      summary: Sign in with email and password.
+      description: >
+        Wrong password and unknown email get the same 401 INVALID_CREDENTIALS (FR-003). While an
+        email or client is throttled, every attempt gets 429 SIGN_IN_LOCKED before the password is
+        checked (FR-004).
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      requestBody:
+        $ref: "#/components/requestBodies/Credentials"
+      responses:
+        "200":
+          description: Signed in.
+          headers:
+            Set-Cookie: { $ref: "#/components/headers/SessionCookie" }
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/refresh:
+    post:
+      operationId: refreshSession
+      summary: Get a new access token with the session cookie; slides the 7-day expiry.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - $ref: "#/components/parameters/SessionCookie"
+      requestBody:
+        $ref: "#/components/requestBodies/Empty"
+      responses:
+        "200":
+          description: Session renewed.
+          headers:
+            Set-Cookie: { $ref: "#/components/headers/SessionCookie" }
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401":
+          description: "SESSION_EXPIRED: no cookie, unknown, revoked or expired session."
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/sign-out:
+    post:
+      operationId: signOut
+      summary: End the session of this browser. Idempotent.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - $ref: "#/components/parameters/SessionCookie"
+      requestBody:
+        $ref: "#/components/requestBodies/Empty"
+      responses:
+        "204":
+          description: Session revoked (or there was none); the cookie is cleared.
+          headers:
+            Set-Cookie: { $ref: "#/components/headers/SessionCookie" }
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+        "403": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/me:
+    get:
+      operationId: getCurrentUser
+      summary: The signed-in user.
+      security:
+        - accessToken: []
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "200":
+          description: The user of the access token.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT (ES256, 15 minutes)
+  parameters:
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: false
+      description: Correlation ID; kept when it matches ^[A-Za-z0-9._-]{1,64}$, otherwise replaced.
+      schema: { type: string, maxLength: 64 }
+    SessionCookie:
+      name: sf_session
+      in: cookie
+      required: false
+      schema: { type: string }
+  headers:
+    RequestId:
+      description: The correlation ID of this request.
+      schema: { type: string }
+    SessionCookie:
+      description: >
+        sf_session=<token>; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=604800
+        (cleared with Max-Age=0 on sign-out).
+      schema: { type: string }
+    RetryAfter:
+      description: Seconds until the next attempt is accepted.
+      schema: { type: integer, minimum: 1 }
+  requestBodies:
+    Credentials:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Credentials" }
+    Empty:
+      required: false
+      content:
+        application/json:
+          schema: { type: object, maxProperties: 0 }
+  responses:
+    Error:
+      description: Error envelope (Constitution III.6).
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Limited:
+      description: "SIGN_IN_LOCKED, SIGN_UP_LIMITED or RATE_LIMITED."
+      headers:
+        Retry-After: { $ref: "#/components/headers/RetryAfter" }
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Credentials:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, maxLength: 320 }
+        password: { type: string, maxLength: 1024 }
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, email]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+    Session:
+      type: object
+      additionalProperties: false
+      required: [accessToken, expiresAt, user]
+      properties:
+        accessToken: { type: string }
+        expiresAt: { type: string, format: date-time }
+        user: { $ref: "#/components/schemas/User" }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message, correlationId]
+      properties:
+        code:
+          type: string
+          enum:
+            - EMAIL_INVALID
+            - PASSWORD_LENGTH
+            - PASSWORD_COMMON
+            - EMAIL_UNAVAILABLE
+            - INVALID_CREDENTIALS
+            - SIGN_IN_LOCKED
+            - SIGN_UP_LIMITED
+            - SESSION_EXPIRED
+            - NOT_SIGNED_IN
+            - TOKEN_EXPIRED
+            - ORIGIN_REFUSED
+            - UNSUPPORTED_MEDIA_TYPE
+            - VALIDATION_FAILED
+            - RATE_LIMITED
+            - SERVICE_UNAUTHORIZED
+            - SERVICE_UNAVAILABLE
+            - UPSTREAM_TIMEOUT
+            - NOT_FOUND
+            - INTERNAL_ERROR
+        message: { type: string }
+        path: { type: string, description: "Request field the error refers to, e.g. /password" }
+        correlationId: { type: string }

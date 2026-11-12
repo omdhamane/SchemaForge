@@ -37,6 +37,12 @@ export interface EditorState {
   load(model: Model): void;
   /** Records the current revision as saved. */
   markSaved(): void;
+  /**
+   * When set, model-changing commands are refused with this reason (an archived server project,
+   * feature 004 FR-015); view-only commands (pan, zoom) still work. Null: editing allowed.
+   */
+  readOnlyReason: string | null;
+  setReadOnly(reason: string | null): void;
 }
 
 export type EditorStore = StoreApi<EditorState>;
@@ -65,8 +71,11 @@ export function createEditorStore(options: EditorStoreOptions = {}): EditorStore
     loadId: 0,
 
     dispatch(command) {
-      const { model, revision } = get();
+      const { model, revision, readOnlyReason } = get();
       const result = apply({ model, revision }, command, { ids });
+      if (result.ok && !result.viewOnly && result.model !== model && readOnlyReason !== null) {
+        return { ok: false, reason: readOnlyReason, model, revision, viewOnly: false };
+      }
       if (result.ok && result.model !== model) {
         set({
           model: result.model,
@@ -100,6 +109,11 @@ export function createEditorStore(options: EditorStoreOptions = {}): EditorStore
 
     markSaved() {
       set({ savedRevision: get().revision });
+    },
+
+    readOnlyReason: null,
+    setReadOnly(readOnlyReason) {
+      set({ readOnlyReason });
     },
   }));
 }

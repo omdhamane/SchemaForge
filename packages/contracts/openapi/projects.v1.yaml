@@ -1,0 +1,430 @@
+openapi: 3.1.0
+info:
+  title: SchemaForge projects API
+  version: 1.0.0
+  description: >
+    Server-saved projects and revisions (feature 004, FR-010 – FR-031, FR-040). Every operation
+    requires a valid access token; the owner is always the token's subject. A project of another
+    user is answered exactly like an unknown project (404 PROJECT_NOT_FOUND). Served by the API
+    gateway; project-service serves the same paths on the internal network and additionally
+    requires the gateway's service credential (X-SF-Service-Token, research R9). Model documents
+    are sent and returned as raw canonical-schema v1 JSON (at most 10 MB).
+servers:
+  - url: http://localhost:8080
+    description: Local stack, web container (SF_WEB_PORT); /api is proxied to the gateway
+security:
+  - accessToken: []
+paths:
+  /api/v1/projects:
+    get:
+      operationId: listProjects
+      summary: The signed-in user's projects, most recently modified first.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - name: archived
+          in: query
+          required: false
+          description: false (default) lists active projects, true lists archived ones.
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: The list (possibly empty).
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [projects]
+                properties:
+                  projects:
+                    type: array
+                    items: { $ref: "#/components/schemas/Project" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createProject
+      summary: Create a project whose revision 1 is the request body (empty model or imported file).
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - name: name
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 400 }
+        - name: kind
+          in: query
+          required: true
+          schema: { type: string, enum: [create, import] }
+      requestBody:
+        $ref: "#/components/requestBodies/ModelDocument"
+      responses:
+        "201":
+          description: Project created.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "401": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Refused" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{projectId}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: getProject
+      summary: One project's metadata (latest revision number included).
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "200":
+          description: The project.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateProject
+      summary: Rename, archive or restore to the list. Creates no revision.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name: { type: string, maxLength: 400 }
+                archived: { type: boolean }
+      responses:
+        "200":
+          description: The updated project.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{projectId}/duplicate:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    post:
+      operationId: duplicateProject
+      summary: New project "<name> (copy)" whose revision 1 is this project's latest revision.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "201":
+          description: The copy.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{projectId}/revisions:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: listRevisions
+      summary: Revisions, newest first, 50 per page.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - name: before
+          in: query
+          required: false
+          description: Only revisions with a lower number (next page).
+          schema: { type: integer, minimum: 2 }
+      responses:
+        "200":
+          description: One page.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [revisions]
+                properties:
+                  revisions:
+                    type: array
+                    maxItems: 50
+                    items: { $ref: "#/components/schemas/Revision" }
+                  nextBefore:
+                    type: integer
+                    description: Pass as `before` for the next page; absent on the last page.
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: saveRevision
+      summary: Store the body as revision baseRevision + 1 if baseRevision is still the latest.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - name: baseRevision
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: kind
+          in: query
+          required: true
+          schema: { type: string, enum: [manual, autosave] }
+      requestBody:
+        $ref: "#/components/requestBodies/ModelDocument"
+      responses:
+        "200":
+          description: The document equals the latest revision; nothing was stored.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SaveResult" }
+        "201":
+          description: New revision stored.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SaveResult" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Refused" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{projectId}/revisions/{number}/document:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/RevisionNumber"
+    get:
+      operationId: getRevisionDocument
+      summary: The stored model document of one revision, byte for byte.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "200":
+          description: Canonical-schema v1 document.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema:
+                $ref: "../canonical-schema/v1/canonical-schema.v1.json"
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{projectId}/revisions/{number}/restore:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/RevisionNumber"
+    post:
+      operationId: restoreRevision
+      summary: Store revision {number}'s document as a new latest revision (kind restore).
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [baseRevision]
+              properties:
+                baseRevision: { type: integer, minimum: 1 }
+      responses:
+        "201":
+          description: New revision stored.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SaveResult" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "415": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT (ES256, 15 minutes)
+  parameters:
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: false
+      schema: { type: string, maxLength: 64 }
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      description: Not a UUID → 404 PROJECT_NOT_FOUND, like an unknown project.
+      schema: { type: string }
+    RevisionNumber:
+      name: number
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+  headers:
+    RequestId:
+      schema: { type: string }
+    RetryAfter:
+      schema: { type: integer, minimum: 1 }
+  requestBodies:
+    ModelDocument:
+      required: true
+      description: Raw canonical-schema v1 document, at most 10,485,760 bytes (FR-026).
+      content:
+        application/json:
+          schema:
+            $ref: "../canonical-schema/v1/canonical-schema.v1.json"
+  responses:
+    Error:
+      description: Error envelope (Constitution III.6).
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Limited:
+      description: RATE_LIMITED.
+      headers:
+        Retry-After: { $ref: "#/components/headers/RetryAfter" }
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: "REVISION_CONFLICT (latestRevision given) or PROJECT_ARCHIVED; nothing changed."
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Refused:
+      description: "DOCUMENT_REFUSED (reason, path) or NAME_INVALID; nothing stored."
+      headers:
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Project:
+      type: object
+      additionalProperties: false
+      required: [id, name, archived, createdAt, updatedAt, latestRevision]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        archived: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        latestRevision: { type: integer, minimum: 1 }
+    Revision:
+      type: object
+      additionalProperties: false
+      required: [number, kind, createdAt, sizeBytes]
+      properties:
+        number: { type: integer, minimum: 1 }
+        kind: { type: string, enum: [create, import, duplicate, manual, autosave, restore] }
+        restoredFrom: { type: integer, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        sizeBytes: { type: integer, minimum: 0, maximum: 10485760 }
+    SaveResult:
+      type: object
+      additionalProperties: false
+      required: [unchanged, project]
+      properties:
+        unchanged: { type: boolean }
+        revision: { $ref: "#/components/schemas/Revision" }
+        project: { $ref: "#/components/schemas/Project" }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message, correlationId]
+      properties:
+        code:
+          type: string
+          enum:
+            - PROJECT_NOT_FOUND
+            - REVISION_NOT_FOUND
+            - NAME_INVALID
+            - DOCUMENT_REFUSED
+            - DOCUMENT_TOO_LARGE
+            - REVISION_CONFLICT
+            - PROJECT_ARCHIVED
+            - NOT_SIGNED_IN
+            - TOKEN_EXPIRED
+            - ORIGIN_REFUSED
+            - UNSUPPORTED_MEDIA_TYPE
+            - VALIDATION_FAILED
+            - RATE_LIMITED
+            - SERVICE_UNAUTHORIZED
+            - SERVICE_UNAVAILABLE
+            - UPSTREAM_TIMEOUT
+            - NOT_FOUND
+            - INTERNAL_ERROR
+        message: { type: string }
+        path: { type: string, description: JSON Pointer (DOCUMENT_REFUSED) or request field }
+        reason:
+          type: string
+          description: DOCUMENT_REFUSED only; the stage of contracts/document-checks.md.
+          enum:
+            - INVALID_UTF8
+            - INVALID_JSON
+            - INVALID_UNICODE
+            - NOT_A_MODEL
+            - UNSUPPORTED_FORMAT_VERSION
+            - SCHEMA_VIOLATION
+        latestRevision:
+          type: integer
+          description: REVISION_CONFLICT only.
+        correlationId: { type: string }

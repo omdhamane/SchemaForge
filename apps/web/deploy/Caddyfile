@@ -73,6 +73,20 @@ import security-headers.caddy
 	@page not path /assets/*
 	header @page Cache-Control no-cache
 
+	# Hashed assets: served as files, a missing one is a 404.
+	handle /assets/* {
+		file_server
+	}
+
+	# Single-page app routes (feature 004, research R12, contracts/editor-ui.md §1): these paths
+	# get the index page, so a project link (/projects/<id>) opens the app. Every other unknown
+	# path stays a 404 (feature 002, http-surface.md).
+	@app path /editor /sign-in /sign-up /projects/*
+	handle @app {
+		rewrite * /index.html
+		file_server
+	}
+
 	handle {
 		file_server
 	}

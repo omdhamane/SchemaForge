@@ -20,6 +20,8 @@ export interface StubReply {
   body?: string | Buffer;
   contentType?: string;
   delayMs?: number;
+  /** Extra response headers (feature 004: Set-Cookie, Retry-After). */
+  headers?: Record<string, string | string[]>;
 }
 
 export interface StubEngine {
@@ -58,6 +60,7 @@ export async function startStubEngine(): Promise<StubEngine> {
       const send = () => {
         res.writeHead(reply.status, {
           "content-type": reply.contentType ?? "application/json",
+          ...reply.headers,
         });
         res.end(reply.body ?? "");
       };

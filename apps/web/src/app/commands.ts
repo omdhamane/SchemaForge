@@ -9,6 +9,9 @@ export const COMMAND_IDS = [
   "model.open",
   "model.save",
   "model.saveAs",
+  // Feature 004 (T077, T086, T088).
+  "model.saveToFile",
+  "project.history",
   "table.create",
   "table.rename",
   "table.delete",

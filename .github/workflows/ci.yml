@@ -149,6 +149,43 @@ jobs:
           path: services/schema-engine/coverage.xml
           if-no-files-found: ignore
 
+  dotnet:
+    # Feature 004 (T006; Constitution V.2, VI.2). Format, build with analyzers as errors, tests
+    # (integration tests use Testcontainers on the runner's Docker), and an 80 % line-coverage floor
+    # on the Domain and Application layers.
+    name: .NET services (${{ matrix.service.dir }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - { dir: identity-service, name: IdentityService }
+          - { dir: project-service, name: ProjectService }
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service.dir }}
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: services/${{ matrix.service.dir }}/global.json
+      - name: Restore (locked)
+        run: dotnet restore ${{ matrix.service.name }}.slnx --locked-mode
+      - name: Format check
+        run: dotnet format ${{ matrix.service.name }}.slnx --verify-no-changes --no-restore
+      - name: Build and test (analyzers as errors)
+        run: dotnet test --solution ${{ matrix.service.name }}.slnx -c Release --max-parallel-test-modules 1
+      - name: Coverage floor (Domain + Application, 80 % lines)
+        run: >-
+          dotnet test --project tests/${{ matrix.service.name }}.UnitTests -c Release
+          --coverlet --coverlet-output-format cobertura
+          --coverlet-include "[${{ matrix.service.name }}.Domain]*"
+          --coverlet-include "[${{ matrix.service.name }}.Application]*"
+          --coverlet-threshold 80 --coverlet-threshold-type line
+
   sql-golden:
     # FR-060, SC-006, SC-009; ADR-0009. Applies every golden SQL script to a disposable
     # PostgreSQL 17 (pinned image, no volume, no published port) and checks that PostgreSQL
@@ -168,6 +205,18 @@ jobs:
     name: Container (lint, build, scan, reproducibility, e2e against Compose)
     runs-on: ubuntu-latest
     needs: quality
+    # Every e2e test signs up a fresh account from the runner's one client address, so the default
+    # per-client limits (5 sign-ups per hour, 20 failed sign-ins, 30 auth requests per minute)
+    # would refuse all but the first few. Raise only the per-client limits (feature 004 FR-004,
+    # research R7); the per-email lock stays at its fixed 5. They are set for the whole job, as
+    # tools\verify.cmd full holds them for its whole run: verify-stack.mjs runs `docker compose up`
+    # for single services, and Compose recreates any dependency whose settings differ from the
+    # current environment, so a step-only value was lost before the e2e. The defaults are
+    # restored and checked after the e2e.
+    env:
+      SF_SIGN_UP_LIMIT_PER_HOUR: "1000"
+      SF_SIGN_IN_CLIENT_FAILURE_LIMIT: "1000"
+      SF_AUTH_RATE_LIMIT_PER_MINUTE: "1000"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -241,7 +290,7 @@ jobs:
         run: cat trivy-results.txt || true
       - name: Check reproducibility (web, api-gateway, schema-engine)
         run: node infra/compose/check-reproducible.mjs
-      - name: Start the stack
+      - name: Start the stack (test limits from the job environment)
         run: docker compose up -d --wait
       - name: Verify stack (hardening, networks, isolation, service identity, health timing)
         run: node infra/compose/verify-stack.mjs | tee verify-stack.txt
@@ -251,6 +300,16 @@ jobs:
         run: pnpm --filter web e2e:container
       - name: Check access log format
         run: node infra/compose/check-access-log.mjs
+      - name: Restore the default limits and check them (T007)
+        # Empty values count as unset for Compose's ${VAR:-default}, so identity-service and the
+        # gateway are recreated with the defaults.
+        env:
+          SF_SIGN_UP_LIMIT_PER_HOUR: ""
+          SF_SIGN_IN_CLIENT_FAILURE_LIMIT: ""
+          SF_AUTH_RATE_LIMIT_PER_MINUTE: ""
+        run: |
+          docker compose up -d --wait identity-service api-gateway
+          node infra/compose/verify-stack.mjs --limits | tee -a verify-stack.txt
       - name: Collect container logs (all services, including the collector's telemetry)
         if: always()
         run: |
@@ -327,3 +386,6 @@ jobs:
           scan-args: |-
             --lockfile=pnpm-lock.yaml
             --lockfile=services/schema-engine/uv.lock
+            --recursive
+            services/identity-service
+            services/project-service

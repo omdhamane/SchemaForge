@@ -13,6 +13,15 @@ const app = buildServer({
   logLevel: process.env.SF_LOG_LEVEL ?? "info",
   ...positiveInt("SF_ENGINE_TIMEOUT_MS", "engineTimeoutMs"),
   ...positiveInt("SF_RATE_LIMIT_PER_MINUTE", "rateLimitPerMinute"),
+  // Feature 004 (README, research R8).
+  ...(process.env.SF_IDENTITY_URL ? { identityUrl: process.env.SF_IDENTITY_URL } : {}),
+  ...(process.env.SF_PROJECT_URL ? { projectUrl: process.env.SF_PROJECT_URL } : {}),
+  identityTokenFile: process.env.SF_IDENTITY_TOKEN_FILE ?? "/run/sf-identity-service/token",
+  projectTokenFile: process.env.SF_PROJECT_TOKEN_FILE ?? "/run/sf-project-service/token",
+  jwksFile: process.env.SF_JWKS_FILE ?? "/run/sf-keys/jwks.json",
+  ...positiveInt("SF_AUTH_RATE_LIMIT_PER_MINUTE", "authRateLimitPerMinute"),
+  ...positiveInt("SF_PROJECT_RATE_LIMIT_PER_MINUTE", "projectRateLimitPerMinute"),
+  ...positiveInt("SF_UPSTREAM_TIMEOUT_MS", "upstreamTimeoutMs"),
 });
 
 const port = Number(process.env.PORT ?? 8081);

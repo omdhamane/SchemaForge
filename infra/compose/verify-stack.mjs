@@ -15,12 +15,18 @@
  * gateway, schema engine and telemetry collector: their hardening and ports, the telemetry
  * network, the engine's isolation, the per-start service credential, the /api route through the
  * web container, the collector's health and the gateway's readiness following the engine.
+ *
+ * Feature 004 (T024; specs/004-identity-projects/contracts/compose-stack.md §3): the identity and
+ * project services, their databases and migrators (verify-mvp2.mjs).
+ *   node infra/compose/verify-stack.mjs --limits   only check that identity-service runs with the
+ *                                                  default sign-in and sign-up limits (T007)
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { lookup } from "node:dns/promises";
 import http from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { checkDefaultLimits, checkMvp2 } from "./verify-mvp2.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -573,6 +579,11 @@ async function checkHealthTiming() {
   );
 }
 
+if (process.argv.includes("--limits")) {
+  checkDefaultLimits(REPO_ROOT, report);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
 const port = webPort();
 if (!(await checkPortIdentity(port))) {
   // The remaining checks would only measure the other program.
@@ -587,6 +598,7 @@ checkRuntime("schema-engine", null);
 checkRuntime("otel-collector", null);
 await checkNetworks();
 await checkServices();
+await checkMvp2(REPO_ROOT, report);
 await checkHealthTiming();
 
 process.exit(failures === 0 ? 0 : 1);
