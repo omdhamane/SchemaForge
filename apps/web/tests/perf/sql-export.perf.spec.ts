@@ -14,6 +14,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { installFsAccessFake, stageFile } from "../e2e/support/fsAccessFake";
+import { checkTargets, recordSuite } from "./support/report";
 
 const BASE = process.env.SF_SQL_PERF_BASE_URL;
 const FIXTURES = join(
@@ -107,6 +108,14 @@ test("SQL export: preview times against the stack (SC-001)", async ({ page }) =>
   mkdirSync(join(OUTPUT, ".."), { recursive: true });
   writeFileSync(OUTPUT, `${JSON.stringify(result, null, 2)}\n`);
   console.log(JSON.stringify(result));
-  expect(result.large100Tables.p95Ms).toBeLessThanOrEqual(1000);
-  expect(result.fixtures.p95Ms).toBeLessThanOrEqual(300);
+  const missed = [
+    ...(result.large100Tables.p95Ms <= 1000
+      ? []
+      : [`SQL export, 100 tables: p95 ${result.large100Tables.p95Ms} ms > 1000 ms`]),
+    ...(result.fixtures.p95Ms <= 300
+      ? []
+      : [`SQL export, fixtures: p95 ${result.fixtures.p95Ms} ms > 300 ms`]),
+  ];
+  recordSuite("sqlExport", result, missed);
+  checkTargets("SQL export", missed);
 });

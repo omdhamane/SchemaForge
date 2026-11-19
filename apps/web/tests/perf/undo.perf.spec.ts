@@ -9,6 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { installFsAccessFake, stageFile } from "../e2e/support/fsAccessFake";
+import { checkTargets, recordSuite } from "./support/report";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE_NAME = "large-100t-1000c.json";
@@ -108,6 +109,14 @@ test("undo and redo respond within 100 ms on the large fixture (SC-002)", async 
   };
   mkdirSync(dirname(OUTPUT), { recursive: true });
   writeFileSync(OUTPUT, JSON.stringify(report, null, 2));
-  expect(report.undo.p95Ms).toBeLessThanOrEqual(BUDGET_MS);
-  expect(report.redo.p95Ms).toBeLessThanOrEqual(BUDGET_MS);
+  const missed = [
+    ...(report.undo.p95Ms <= BUDGET_MS
+      ? []
+      : [`undo p95 ${report.undo.p95Ms} ms > ${BUDGET_MS} ms`]),
+    ...(report.redo.p95Ms <= BUDGET_MS
+      ? []
+      : [`redo p95 ${report.redo.p95Ms} ms > ${BUDGET_MS} ms`]),
+  ];
+  recordSuite("undo", report, missed);
+  checkTargets("undo", missed);
 });

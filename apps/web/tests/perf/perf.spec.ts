@@ -18,6 +18,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { installFsAccessFake, savedFiles, stageFile } from "../e2e/support/fsAccessFake";
+import { checkTargets } from "./support/report";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE_NAME = "large-100t-1000c.json";
@@ -217,9 +218,18 @@ const visibleTableNames = async (page: Page, n: number) => {
 
 test.describe.configure({ mode: "serial" });
 
+let missedTargets: string[] = [];
+
 test.afterAll(() => {
   mkdirSync(dirname(OUTPUT), { recursive: true });
   const budgeted = metrics.filter((m) => m.pass !== null);
+  // Keep other suites' entries (support/report.ts merges them into this file).
+  let suites: unknown;
+  try {
+    suites = (JSON.parse(readFileSync(OUTPUT, "utf8")) as { suites?: unknown }).suites;
+  } catch {
+    suites = undefined;
+  }
   writeFileSync(
     OUTPUT,
     `${JSON.stringify(
@@ -238,6 +248,9 @@ test.afterAll(() => {
           "In-page: input event timeStamp → first animation frame after the result is visible. Worst sample must meet the budget.",
         metrics,
         counts,
+        // Missed targets (reported as CI warnings in the report-only job; failures locally).
+        missed: missedTargets,
+        ...(suites ? { suites } : {}),
         pass:
           budgeted.every((m) => m.pass) &&
           counts.overlapsAfterAutoLayout === 0 &&
@@ -448,5 +461,6 @@ test("targets are met (SC-003 – SC-005)", () => {
     missed.push(
       `Fit view after auto-layout shows ${counts.tablesRenderedAfterFit} of 100 tables (FR-060)`,
     );
-  expect(missed, "missed performance targets").toEqual([]);
+  missedTargets = missed;
+  checkTargets("editor", missed);
 });
