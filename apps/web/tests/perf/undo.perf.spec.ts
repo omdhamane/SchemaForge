@@ -21,21 +21,28 @@ const mod = process.platform === "darwin" ? "Meta" : "Control";
 const CHANGES = 20;
 const BUDGET_MS = 100;
 
-/** Arms a timer: from the next keydown to the frame after the focused table's node has moved. */
+/**
+ * Arms a timer: from the next keydown to the frame after the given table's node has moved. The
+ * node is looked up by table ID on every frame: the canvas renders only visible nodes, so DOM order
+ * (and even the element) can change while the view pans.
+ */
 async function installHarness(page: Page) {
   await page.addInitScript(() => {
     let pending: Promise<number> | null = null;
     (window as unknown as Record<string, unknown>).__undoPerf = {
-      arm() {
-        const wrapper = document.activeElement?.closest<HTMLElement>(".react-flow__node");
-        const baseline = wrapper?.style.transform ?? "";
+      arm(tableId: string) {
+        const transform = () =>
+          document
+            .querySelector(`[data-table-id="${tableId}"]`)
+            ?.closest<HTMLElement>(".react-flow__node")?.style.transform ?? "";
+        const baseline = transform();
         pending = new Promise<number>((resolve, reject) => {
           const timeout = setTimeout(() => reject(new Error("timed out")), 10_000);
           const onKey = (event: Event) => {
             window.removeEventListener("keydown", onKey, true);
             const start = event.timeStamp;
             const frame = () => {
-              if ((wrapper?.style.transform ?? "") !== baseline) {
+              if (transform() !== baseline) {
                 requestAnimationFrame(() => {
                   clearTimeout(timeout);
                   resolve(performance.now() - start);
@@ -52,9 +59,9 @@ async function installHarness(page: Page) {
   });
 }
 
-type Harness = { arm(): void; result(): Promise<number> };
-const arm = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __undoPerf: Harness }).__undoPerf.arm());
+type Harness = { arm(tableId: string): void; result(): Promise<number> };
+const arm = (page: Page, tableId: string) =>
+  page.evaluate((id) => (window as unknown as { __undoPerf: Harness }).__undoPerf.arm(id), tableId);
 const result = (page: Page) =>
   page.evaluate(() => (window as unknown as { __undoPerf: Harness }).__undoPerf.result());
 
@@ -72,21 +79,23 @@ test("undo and redo respond within 100 ms on the large fixture (SC-002)", async 
   const canvas = page.getByRole("main", { name: "Schema canvas" });
   await expect(canvas.locator("[data-table-id]").first()).toBeVisible({ timeout: 30_000 });
 
-  const table = canvas.locator("[data-table-id]").first();
+  // One table, by ID: `.first()` can name another table once the moves have panned the view.
+  const tableId = (await canvas.locator("[data-table-id]").first().getAttribute("data-table-id"))!;
+  const table = canvas.locator(`[data-table-id="${tableId}"]`);
   await table.focus();
   for (let i = 0; i < CHANGES; i++) await page.keyboard.press("Shift+ArrowRight");
 
   const undo: number[] = [];
   for (let i = 0; i < CHANGES; i++) {
     await table.focus();
-    await arm(page);
+    await arm(page, tableId);
     await page.keyboard.press(`${mod}+Z`);
     undo.push(await result(page));
   }
   const redo: number[] = [];
   for (let i = 0; i < CHANGES; i++) {
     await table.focus();
-    await arm(page);
+    await arm(page, tableId);
     await page.keyboard.press(`${mod}+Shift+Z`);
     redo.push(await result(page));
   }

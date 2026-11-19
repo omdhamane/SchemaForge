@@ -46,10 +46,20 @@ from branch `006-ui-ux-polish` with Phases 1 – 9, web image rebuilt).
 
 ## Performance (SC-002)
 
-| Measurement | Result | Budget |
-| --- | --- | --- |
-| Undo, 100-table / 1,000-column fixture, p95 | Not measured: `tests/perf/undo.perf.spec.ts` is written but wasn't run (the perf suite isn't part of this change's verification; CI's perf job is report-only) | 100 ms |
-| Redo, same fixture, p95 | Not measured (as above) | 100 ms |
+Measured on 2026-11-19 on this laptop (Intel Core i5-1135G7, 4 cores / 8 threads, 16 GB, Windows
+11), Chromium via `pnpm --filter web perf -g "undo"` against the production build. The 100-table /
+1,000-column fixture; 20 keyboard moves of one table, then each undone and redone. Each time runs
+from the key event to the frame after the table has visibly moved. Three runs, all passing:
+
+| Measurement | Run 1 | Run 2 | Run 3 | Budget |
+| --- | --- | --- | --- | --- |
+| Undo, p95 | 39 ms | 35 ms | 35 ms | 100 ms |
+| Undo, median / max | 31 / 40 ms | 30 / 38 ms | 31 / 36 ms | |
+| Redo, p95 | 36 ms | 36 ms | 39 ms | 100 ms |
+| Redo, median / max | 27 / 37 ms | 29 / 39 ms | 31 / 42 ms | |
+
+All samples are under 43 ms, well within the budget. Raw samples of the last run are in
+`apps/web/test-results/undo-perf.json` (not committed).
 
 ## Keyboard entry (SC-003)
 

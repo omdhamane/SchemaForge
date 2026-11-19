@@ -212,8 +212,12 @@ same header, colours, cards and help location; back to Projects in one click (sp
   because the header's first status is the save status. Ctrl+Y is registered as `Mod+Y` on
   Windows and Linux only. When the shortcut has nothing to do, the announcement says so (the
   buttons are disabled then).
-- **T020**: written, not run locally (the perf job is report-only in CI). No numbers are recorded
-  in `checklists/visual-review.md` yet.
+- **T020**:
+  - First run on 2026-11-19 (it timed out in CI). The in-page wait watched the node of the first
+    rendered table, but the canvas renders only visible tables, so after the moves pan the view the
+    first node can be another table.
+  - The test now follows the moved table by ID.
+  - Undo p95 35 – 39 ms, redo p95 36 – 39 ms on this laptop (`checklists/visual-review.md`).
 - **T023**: tagged `@stack`, so it runs only in the container suite. US4's "Continue" card doesn't
   exist yet, so the two-activation path starts from the project's link on the dashboard.
 - **T024 / T025**:
