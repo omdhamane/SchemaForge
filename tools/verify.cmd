@@ -13,6 +13,7 @@ call :step format     pnpm format:check
 call :step lint       pnpm lint
 call :step typecheck  pnpm typecheck
 call :step contracts  pnpm contracts:check
+call :step release-compose node infra/compose/make-release-compose.mjs --check
 call :step unit       pnpm test
 call :step engine-lint  uv run --directory services/schema-engine ruff check .
 call :step engine-format uv run --directory services/schema-engine ruff format --check .

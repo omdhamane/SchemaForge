@@ -54,6 +54,8 @@ jobs:
           global-json-file: services/sandbox-orchestrator/global.json
       - name: Contracts drift check (generated code matches canonical-schema.v1, OpenAPI and AsyncAPI)
         run: pnpm contracts:check
+      - name: compose.release.yaml matches compose.yaml and the release workflow
+        run: node infra/compose/make-release-compose.mjs --check
       - name: Unit and contract tests with coverage
         run: pnpm -r --if-present test --coverage
       - name: Build
@@ -301,6 +303,8 @@ jobs:
         run: cat trivy-results.txt || true
       - name: Check reproducibility (web, api-gateway, schema-engine)
         run: node infra/compose/check-reproducible.mjs
+      - name: compose.release.yaml is a valid Compose file
+        run: SF_VERSION=0.0.0 docker compose -f compose.release.yaml config --quiet
       - name: Start the stack (test limits from the job environment)
         run: docker compose up -d --wait
       - name: Verify stack (hardening, networks, isolation, service identity, health timing)

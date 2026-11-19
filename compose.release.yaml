@@ -1,0 +1,624 @@
+# GENERATED from compose.yaml by infra/compose/make-release-compose.mjs; do not edit by hand.
+# The SchemaForge stack from published images (no build): see README.md, "Run without building".
+#   Pull:   SF_VERSION=<version> docker compose -f compose.release.yaml pull
+#   Start:  SF_VERSION=<version> docker compose -f compose.release.yaml up -d --wait
+#   Stop:   docker compose -f compose.release.yaml down
+# <version> is a release tag without its "v" (tag v1.2.0 → SF_VERSION=1.2.0). The project name is
+# the same as compose.yaml's, so the two share volumes: run one of them at a time.
+name: schemaforge
+
+# Least privilege for every container (feature 002 FR-011 – FR-013, feature 003 FR-052): non-root,
+# read-only root filesystem, no capabilities, no privilege escalation, only /tmp writable (discarded
+# when the container stops), no host directories or Docker socket.
+x-hardening: &hardening
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=16m,mode=1777"]
+  restart: unless-stopped
+
+# A hung service must show as unhealthy within 30 s: 3 failed probes take about 3 × (5 s + 2 s)
+# (feature 002 T043a: 10 s / 3 s took 44 s, too slow).
+x-health-timing: &health-timing
+  interval: 5s
+  timeout: 2s
+  retries: 3
+  start_period: 10s
+
+services:
+  web:
+    <<: *hardening
+    image: ghcr.io/omdhamane/schemaforge-web:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    ports:
+      # Loopback only (FR-004): never reachable from other machines.
+      - "127.0.0.1:${SF_WEB_PORT:-8080}:8080"
+    environment:
+      # Caddy's tracing exports OTLP over HTTP to the collector (feature 003, VII item 5; measured:
+      # it posts to /v1/traces, so the collector's HTTP receiver on 4318).
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_SERVICE_NAME: schemaforge-web
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/health/ready"]
+      <<: *health-timing
+      start_period: 5s
+    depends_on:
+      # The editor works without the gateway (US3); it only needs it to be created for /api.
+      api-gateway:
+        condition: service_started
+    networks:
+      - edge
+      - telemetry
+
+  api-gateway:
+    <<: *hardening
+    image: ghcr.io/omdhamane/schemaforge-api-gateway:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    ports:
+      - "127.0.0.1:${SF_GATEWAY_PORT:-8081}:8081"
+    environment:
+      SF_ENGINE_URL: http://schema-engine:8000
+      SF_IDENTITY_FILE: /run/sf-identity/token
+      SF_RATE_LIMIT_PER_MINUTE: ${SF_RATE_LIMIT_PER_MINUTE:-60}
+      SF_ENGINE_TIMEOUT_MS: ${SF_ENGINE_TIMEOUT_MS:-5000}
+      # Feature 004 (research R8, R9): identity and projects upstreams, their per-start credentials,
+      # and identity-service's public key for checking access tokens.
+      SF_IDENTITY_URL: http://identity-service:8080
+      SF_PROJECT_URL: http://project-service:8080
+      SF_IDENTITY_TOKEN_FILE: /run/sf-identity-service/gateway/token
+      SF_PROJECT_TOKEN_FILE: /run/sf-project-service/token
+      SF_JWKS_FILE: /run/sf-keys/jwks.json
+      SF_AUTH_RATE_LIMIT_PER_MINUTE: ${SF_AUTH_RATE_LIMIT_PER_MINUTE:-30}
+      SF_PROJECT_RATE_LIMIT_PER_MINUTE: ${SF_PROJECT_RATE_LIMIT_PER_MINUTE:-600}
+      SF_UPSTREAM_TIMEOUT_MS: ${SF_UPSTREAM_TIMEOUT_MS:-5000}
+      # Feature 005 (research R15): the sandbox orchestrator and its per-client run-request limit.
+      SF_SANDBOX_URL: http://sandbox-orchestrator:8080
+      SF_SANDBOX_TOKEN_FILE: /run/sf-sandbox-orchestrator/gateway/token
+      SF_SANDBOX_RATE_LIMIT_PER_MINUTE: ${SF_SANDBOX_RATE_LIMIT_PER_MINUTE:-30}
+      SF_LOG_LEVEL: ${SF_LOG_LEVEL:-info}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_SERVICE_NAME: schemaforge-api-gateway
+    volumes:
+      # Each callee writes one token per caller (ADR-0014). Where a callee has two callers, the
+      # gateway mounts only its own subpath, at the path it has always read; where the gateway is the
+      # only caller, it mounts the volume and reads gateway/token.
+      - type: volume
+        source: service-identity
+        target: /run/sf-identity
+        read_only: true
+        volume:
+          subpath: gateway
+      - identity-service-credential:/run/sf-identity-service:ro
+      - type: volume
+        source: project-service-credential
+        target: /run/sf-project-service
+        read_only: true
+        volume:
+          subpath: gateway
+      - sandbox-orchestrator-credential:/run/sf-sandbox-orchestrator:ro
+      - identity-public-keys:/run/sf-keys:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8081/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      <<: *health-timing
+    depends_on:
+      schema-engine:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+      project-service:
+        condition: service_healthy
+      # Optional: while the orchestrator is down, the sandbox routes answer 503 and everything
+      # else keeps working (feature 005 contracts/compose-stack.md §1).
+      sandbox-orchestrator:
+        condition: service_healthy
+        required: false
+    networks:
+      # The only service on both edge and internal (feature 002 network rule 2).
+      - edge
+      - internal
+
+  schema-engine:
+    <<: *hardening
+    image: ghcr.io/omdhamane/schemaforge-schema-engine:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    # No ports: reachable only from the internal network, and only with the credential (FR-051).
+    environment:
+      SF_IDENTITY_FILE: /run/sf-identity/token
+      # One token per caller, at /run/sf-identity/<caller>/token (ADR-0014).
+      SF_SERVICE_CALLERS: gateway,orchestrator
+      SF_LOG_LEVEL: ${SF_LOG_LEVEL:-info}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_SERVICE_NAME: schemaforge-schema-engine
+    volumes:
+      # Writes new credentials here at every start (ADR-0007, ADR-0014).
+      - service-identity:/run/sf-identity
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2).status == 200 else 1)"
+      <<: *health-timing
+    networks:
+      - internal
+
+  otel-collector:
+    <<: *hardening
+    image: ghcr.io/omdhamane/schemaforge-otel-collector:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    # No ports, no outside access (both networks are internal). The image has no shell, so there is
+    # no Compose health check; its health_check extension (:13133) is probed by verify-stack.mjs.
+    # Nothing depends on it: a stopped collector must not stop requests (SC-010; ADR-0008).
+    networks:
+      - internal
+      - telemetry
+
+  # ---- Feature 004: accounts and server-saved projects (ADR-0010, ADR-0011) -------------------
+  # Each domain service owns one PostgreSQL 17 container on its own internal network, shared only
+  # with its one-shot migrator (contracts/compose-stack.md §1). Start order: db healthy → migrate
+  # completed → service healthy → gateway.
+
+  identity-db:
+    <<: *hardening
+    user: "70:70"
+    image: ghcr.io/omdhamane/schemaforge-postgres:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    environment:
+      POSTGRES_DB: identity
+      SF_DB_PREFIX: identity
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+      - /var/run/postgresql:size=1m,mode=1777
+    volumes:
+      - identity-db-data:/var/lib/postgresql/data
+      # Passwords generated on the first start of this volume (research R3).
+      - identity-db-credentials:/run/sf-db
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1"]
+      <<: *health-timing
+      start_period: 30s
+    networks:
+      - identity-data
+
+  identity-migrate:
+    <<: *hardening
+    image: ghcr.io/omdhamane/schemaforge-identity-service:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    pull_policy: never
+    command: ["--migrate"]
+    # One-shot: applies the migrations as identity_owner, then exits.
+    restart: "no"
+    # Reads its password file (mode 0440, group 70) from the owner subpath only.
+    group_add: ["70"]
+    environment:
+      SF_DB_HOST: identity-db
+      SF_DB_NAME: identity
+      SF_DB_USER: identity_owner
+      SF_DB_PASSWORD_FILE: /run/sf-db/password
+      SF_LOG_LEVEL: ${SF_LOG_LEVEL:-info}
+    volumes:
+      - type: volume
+        source: identity-db-credentials
+        target: /run/sf-db
+        read_only: true
+        volume:
+          subpath: owner
+    depends_on:
+      identity-db:
+        condition: service_healthy
+    networks:
+      - identity-data
+
+  identity-service:
+    <<: *hardening
+    image: ghcr.io/omdhamane/schemaforge-identity-service:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    group_add: ["70"]
+    # No ports: reachable only from internal, and only with its per-start credential.
+    environment:
+      SF_DB_HOST: identity-db
+      SF_DB_NAME: identity
+      SF_DB_USER: identity_app
+      SF_DB_PASSWORD_FILE: /run/sf-db/password
+      SF_SERVICE_TOKEN_FILE: /run/sf-service/token
+      SF_JWKS_FILE: /run/sf-keys/jwks.json
+      SF_SIGN_UP_LIMIT_PER_HOUR: ${SF_SIGN_UP_LIMIT_PER_HOUR:-5}
+      SF_SIGN_IN_CLIENT_FAILURE_LIMIT: ${SF_SIGN_IN_CLIENT_FAILURE_LIMIT:-20}
+      SF_LOG_LEVEL: ${SF_LOG_LEVEL:-info}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_SERVICE_NAME: schemaforge-identity-service
+    volumes:
+      - type: volume
+        source: identity-db-credentials
+        target: /run/sf-db
+        read_only: true
+        volume:
+          subpath: app
+      # Writes a new service credential and signing key at every start (ADR-0011).
+      - identity-service-credential:/run/sf-service
+      - identity-public-keys:/run/sf-keys
+    healthcheck:
+      test: ["CMD", "dotnet", "IdentityService.Api.dll", "--probe", "ready"]
+      <<: *health-timing
+    depends_on:
+      identity-migrate:
+        condition: service_completed_successfully
+    networks:
+      - identity-data
+      - internal
+
+  project-db:
+    <<: *hardening
+    user: "70:70"
+    # Built once by identity-db (same image).
+    image: ghcr.io/omdhamane/schemaforge-postgres:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    pull_policy: never
+    environment:
+      POSTGRES_DB: projects
+      SF_DB_PREFIX: projects
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+      - /var/run/postgresql:size=1m,mode=1777
+    volumes:
+      - project-db-data:/var/lib/postgresql/data
+      - project-db-credentials:/run/sf-db
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1"]
+      <<: *health-timing
+      start_period: 30s
+    depends_on:
+      # Only so the shared image is built before this service is created.
+      identity-db:
+        condition: service_started
+    networks:
+      - project-data
+
+  project-migrate:
+    <<: *hardening
+    image: ghcr.io/omdhamane/schemaforge-project-service:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    pull_policy: never
+    command: ["--migrate"]
+    restart: "no"
+    group_add: ["70"]
+    environment:
+      SF_DB_HOST: project-db
+      SF_DB_NAME: projects
+      SF_DB_USER: projects_owner
+      SF_DB_PASSWORD_FILE: /run/sf-db/password
+      SF_LOG_LEVEL: ${SF_LOG_LEVEL:-info}
+    volumes:
+      - type: volume
+        source: project-db-credentials
+        target: /run/sf-db
+        read_only: true
+        volume:
+          subpath: owner
+    depends_on:
+      project-db:
+        condition: service_healthy
+    networks:
+      - project-data
+
+  project-service:
+    <<: *hardening
+    image: ghcr.io/omdhamane/schemaforge-project-service:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    group_add: ["70"]
+    environment:
+      SF_DB_HOST: project-db
+      SF_DB_NAME: projects
+      SF_DB_USER: projects_app
+      SF_DB_PASSWORD_FILE: /run/sf-db/password
+      SF_SERVICE_TOKEN_FILE: /run/sf-service/token
+      # One token per caller, at /run/sf-service/<caller>/token; the orchestrator may only read a
+      # project and a revision's document (ADR-0014).
+      SF_SERVICE_CALLERS: gateway,orchestrator
+      SF_JWKS_FILE: /run/sf-keys/jwks.json
+      SF_LOG_LEVEL: ${SF_LOG_LEVEL:-info}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_SERVICE_NAME: schemaforge-project-service
+    volumes:
+      - type: volume
+        source: project-db-credentials
+        target: /run/sf-db
+        read_only: true
+        volume:
+          subpath: app
+      - project-service-credential:/run/sf-service
+      # identity-service's public key, read-only (research R4).
+      - identity-public-keys:/run/sf-keys:ro
+    healthcheck:
+      test: ["CMD", "dotnet", "ProjectService.Api.dll", "--probe", "ready"]
+      <<: *health-timing
+    depends_on:
+      project-migrate:
+        condition: service_completed_successfully
+      # The public key exists before any token is checked (research R4, analysis M3).
+      identity-service:
+        condition: service_healthy
+    networks:
+      - project-data
+      - internal
+
+  # ---- Feature 005: the safe SQL sandbox (ADR-0012, ADR-0013, ADR-0014) ------------------------
+  # Local, trusted use only (ADR-0012). The worker and sandbox-db never join internal; the only path
+  # from the application to them is a message on sandbox-queue (contracts/compose-stack.md §2).
+  # Start order: sandbox-secrets completed → rabbitmq, redis, sandbox-db healthy → worker,
+  # orchestrator healthy → gateway.
+
+  # One-shot: fresh broker and Redis passwords and their rendered configs, at every start (T022).
+  sandbox-secrets:
+    <<: *hardening
+    image: ghcr.io/omdhamane/schemaforge-sandbox-orchestrator:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    pull_policy: never
+    command: ["--render-secrets"]
+    restart: "no"
+    network_mode: none
+    volumes:
+      - sandbox-queue-credentials:/run/sf-queue-credentials
+      - sandbox-state-credentials:/run/sf-state-credentials
+      - sandbox-queue-config:/run/sf-queue-config
+      - sandbox-state-config:/run/sf-state-config
+
+  rabbitmq:
+    <<: *hardening
+    image: rabbitmq:4-alpine@sha256:3dbd31cb9e4d45dac44de7b73cc45b848028494e98bcab71477386cbd4dc7f56
+    user: "100:101"
+    environment:
+      RABBITMQ_CONFIG_FILE: /etc/sf-rabbitmq/rabbitmq.conf
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+      - /var/lib/rabbitmq:size=256m,uid=100,gid=101,mode=0700
+      - /var/log/rabbitmq:size=16m,uid=100,gid=101,mode=0700
+    volumes:
+      - sandbox-queue-config:/etc/sf-rabbitmq:ro
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_listener", "5672"]
+      # rabbitmq-diagnostics starts an Erlang VM, which alone takes several seconds, so the 2 s
+      # timeout of x-health-timing is too short; the broker boots in 30 – 50 s (measured).
+      interval: 10s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      sandbox-secrets:
+        condition: service_completed_successfully
+    networks:
+      - sandbox-queue
+
+  redis:
+    <<: *hardening
+    image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    user: "999:1000"
+    command: ["redis-server", "/etc/sf-redis/redis.conf"]
+    volumes:
+      - sandbox-state-config:/etc/sf-redis:ro
+    mem_limit: 384m
+    cpus: 1
+    pids_limit: 64
+    healthcheck:
+      # Unauthenticated PING is refused (NOAUTH): the server answers, and nothing else is allowed.
+      test: ["CMD-SHELL", "redis-cli ping 2>&1 | grep -qE 'PONG|NOAUTH'"]
+      <<: *health-timing
+    depends_on:
+      sandbox-secrets:
+        condition: service_completed_successfully
+    networks:
+      - sandbox-state
+
+  sandbox-db:
+    <<: *hardening
+    user: "70:70"
+    image: ghcr.io/omdhamane/schemaforge-sandbox-db:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    # Nothing persistent: the data directory is a tmpfs, initialized at every start (FR-017).
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+      - /var/run/postgresql:size=1m,uid=70,gid=70,mode=0775
+      - /var/lib/postgresql/data:size=1g,uid=70,gid=70,mode=0700
+    volumes:
+      # sandbox_admin's per-start password (0440, group 70); the worker mounts it read-only.
+      - sandbox-db-credential:/run/sf-sandbox-db
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 2
+    pids_limit: 64
+    ulimits:
+      nofile: { soft: 1024, hard: 1024 }
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q"]
+      <<: *health-timing
+      start_period: 20s
+    networks:
+      - sandbox
+
+  sandbox-worker:
+    <<: *hardening
+    image: ghcr.io/omdhamane/schemaforge-sandbox-worker:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    group_add: ["70"]
+    environment:
+      SF_SANDBOX_DB_HOST: sandbox-db
+      SF_SANDBOX_DB_PASSWORD_FILE: /run/sf-sandbox-db/admin
+      SF_RABBITMQ_HOST: rabbitmq
+      SF_RABBITMQ_PASSWORD_FILE: /run/sf-queue/password
+      SF_SANDBOX_CONCURRENT: ${SF_SANDBOX_CONCURRENT:-2}
+      SF_LOG_LEVEL: ${SF_LOG_LEVEL:-info}
+      # Its own collector, never the application's (FR-041).
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://sandbox-otel-collector:4318
+      OTEL_SERVICE_NAME: schemaforge-sandbox-worker
+    volumes:
+      - sandbox-db-credential:/run/sf-sandbox-db:ro
+      - type: volume
+        source: sandbox-queue-credentials
+        target: /run/sf-queue
+        read_only: true
+        volume:
+          subpath: worker
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    ulimits:
+      nofile: { soft: 1024, hard: 1024 }
+    healthcheck:
+      test: ["CMD", "dotnet", "SandboxWorker.Host.dll", "--probe", "ready"]
+      <<: *health-timing
+    depends_on:
+      sandbox-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - sandbox
+      - sandbox-queue
+      - sandbox-telemetry
+
+  sandbox-orchestrator:
+    <<: *hardening
+    image: ghcr.io/omdhamane/schemaforge-sandbox-orchestrator:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    environment:
+      # Local, trusted use only (FR-043, ADR-0012): the orchestrator refuses to start otherwise.
+      SF_SANDBOX_MODE: local
+      SF_SERVICE_TOKEN_FILE: /run/sf-service/token
+      SF_SERVICE_CALLERS: gateway
+      SF_JWKS_FILE: /run/sf-keys/jwks.json
+      SF_PROJECT_URL: http://project-service:8080
+      SF_PROJECT_TOKEN_FILE: /run/sf-project-service/token
+      SF_ENGINE_URL: http://schema-engine:8000
+      SF_ENGINE_TOKEN_FILE: /run/sf-schema-engine/token
+      SF_RABBITMQ_HOST: rabbitmq
+      SF_RABBITMQ_PASSWORD_FILE: /run/sf-queue/password
+      SF_REDIS_HOST: redis
+      SF_REDIS_PASSWORD_FILE: /run/sf-state/password
+      # The listener refuses these subnets, so the worker can't reach the API (FR-041).
+      SF_SANDBOX_QUEUE_SUBNET: 10.89.250.0/24
+      SF_SANDBOX_STATE_SUBNET: 10.89.251.0/24
+      SF_SANDBOX_HOURLY_RUNS: ${SF_SANDBOX_HOURLY_RUNS:-20}
+      SF_LOG_LEVEL: ${SF_LOG_LEVEL:-info}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_SERVICE_NAME: schemaforge-sandbox-orchestrator
+    volumes:
+      # Writes the gateway's token here at every start (ADR-0014).
+      - sandbox-orchestrator-credential:/run/sf-service
+      - identity-public-keys:/run/sf-keys:ro
+      # Its own subpaths of the callees' credential volumes and of the sandbox credentials.
+      - type: volume
+        source: project-service-credential
+        target: /run/sf-project-service
+        read_only: true
+        volume:
+          subpath: orchestrator
+      - type: volume
+        source: service-identity
+        target: /run/sf-schema-engine
+        read_only: true
+        volume:
+          subpath: orchestrator
+      - type: volume
+        source: sandbox-queue-credentials
+        target: /run/sf-queue
+        read_only: true
+        volume:
+          subpath: orchestrator
+      - type: volume
+        source: sandbox-state-credentials
+        target: /run/sf-state
+        read_only: true
+        volume:
+          subpath: orchestrator
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "dotnet", "SandboxOrchestrator.Api.dll", "--probe", "ready"]
+      <<: *health-timing
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      project-service:
+        condition: service_healthy
+      schema-engine:
+        condition: service_healthy
+    networks:
+      - internal
+      - sandbox-queue
+      - sandbox-state
+
+  # The worker's own collector: the same image, OTLP in, debug out, on sandbox-telemetry only, so
+  # the worker's telemetry reaches nothing on internal (research R5, ADR-0012 T3b).
+  sandbox-otel-collector:
+    <<: *hardening
+    image: ghcr.io/omdhamane/schemaforge-otel-collector:${SF_VERSION:?set SF_VERSION to a release, e.g. 1.0.0}
+    pull_policy: never
+    command: ["--config=/etc/otelcol-contrib/sandbox.yaml"]
+    mem_limit: 128m
+    cpus: 0.5
+    networks:
+      - sandbox-telemetry
+
+volumes:
+  # The engine's per-start service credential (ADR-0007).
+  service-identity: {}
+  # Feature 004. Data and generated passwords of the two databases (ADR-0010); `docker compose
+  # down -v` removes both together (deleting only a credentials volume locks its database).
+  identity-db-data: {}
+  identity-db-credentials: {}
+  project-db-data: {}
+  project-db-credentials: {}
+  # Per-start service credentials and the public signing key (ADR-0011).
+  identity-service-credential: {}
+  project-service-credential: {}
+  identity-public-keys: {}
+  # Feature 005: per-start credentials and rendered configs (research R8). Nothing here persists
+  # anything a restart doesn't regenerate.
+  sandbox-orchestrator-credential: {}
+  sandbox-db-credential: {}
+  sandbox-queue-credentials: {}
+  sandbox-state-credentials: {}
+  sandbox-queue-config: {}
+  sandbox-state-config: {}
+
+# Network layout (feature 002 FR-018; feature 003 contracts/compose-stack.md#networks).
+# Rules: (1) join the fewest networks needed; (2) only a designated gateway joins both edge and
+# internal; (3) nothing joins both sandbox and internal without an ADR; (4) publish ports on
+# 127.0.0.1 only; (5) a database network holds only its database, its migrator and its owning
+# service (feature 004).
+networks:
+  # Browser-facing traffic (published ports on 127.0.0.1): web and the API gateway.
+  edge: {}
+  # Service-to-service traffic, no outside access: the API gateway (also on edge), the schema
+  # engine, the identity and project services, the telemetry collector and the sandbox
+  # orchestrator.
+  internal:
+    internal: true
+  # Feature 004: one network per database (rule 5).
+  identity-data:
+    internal: true
+  project-data:
+    internal: true
+  # Telemetry from the web container to the collector, so web never joins internal (ADR-0008).
+  telemetry:
+    internal: true
+  # Feature 005 (contracts/compose-stack.md §2). sandbox: only sandbox-db and the worker that owns
+  # it (rule 5); no outside access and no route to internal (Constitution IV.5).
+  sandbox:
+    internal: true
+  # The job queue: the orchestrator, the worker and rabbitmq. Fixed subnet, because the
+  # orchestrator's listener refuses it (FR-041).
+  sandbox-queue:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.89.250.0/24
+  # The orchestrator's store: only redis and the orchestrator (rule 5).
+  sandbox-state:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.89.251.0/24
+  # The worker's telemetry to its own collector only.
+  sandbox-telemetry:
+    internal: true
