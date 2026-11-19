@@ -36,7 +36,8 @@ function group(
   lengths: boolean,
 ): string[] {
   return Object.entries(entries ?? {}).map(([name, value]) => {
-    if (lengths && !PX.test(value)) throw new Error(`${path}.${name}: expected a px length, got ${value}`);
+    if (lengths && !PX.test(value))
+      throw new Error(`${path}.${name}: expected a px length, got ${value}`);
     return `  --${prefix}-${name}: ${value};`;
   });
 }
