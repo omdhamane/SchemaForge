@@ -5,7 +5,7 @@
  * cancels and returns focus. `nodrag nopan` keeps pointer events in the field from moving the
  * canvas. Enter in a column name also adds the next column (`onEnter`).
  */
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
 export function InlineName({
   id,
@@ -37,7 +37,8 @@ export function InlineName({
   // Enter and Escape end the edit themselves; the blur that follows must not commit again.
   const ended = useRef(false);
 
-  useEffect(() => {
+  // Before paint, so a key pressed right after the edit starts goes into the field.
+  useLayoutEffect(() => {
     input.current?.focus();
     input.current?.select();
   }, []);

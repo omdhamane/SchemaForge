@@ -9,6 +9,7 @@
  * Add column, Add relationship…, Move…, Delete table; Shift+F10 opens it).
  */
 import { memo, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { KeyRound, MoreHorizontal } from "lucide-react";
 import type { TableFlowNode } from "@/app/canvasSelectors";
@@ -29,9 +30,9 @@ import { renameTable } from "@/domain/commands/tableCommands";
 import { formatDataType } from "@/domain/dataTypes";
 import { InlineName } from "./InlineName";
 
-/** Focuses a table node, or one of its column rows, after React has rendered. */
+/** Focuses a table node, or one of its column rows (already rendered: see `endEdit`). */
 function focusOnCanvas(selector: string) {
-  requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus());
+  document.querySelector<HTMLElement>(selector)?.focus();
 }
 
 /** PK and FK badges: amber text on an amber tint (contracts/layout.md §3). */
@@ -66,8 +67,10 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
     editor.getState().setFocusedTable(table.id);
     commandRegistry.run(command);
   };
+  // Render the end of the edit before moving focus, within the same event, so the next key press
+  // can't arrive first (feature 006).
   const endEdit = (refocus: boolean, selector = tableSelector) => {
-    ui.getState().setInlineEdit(null);
+    flushSync(() => ui.getState().setInlineEdit(null));
     if (refocus) focusOnCanvas(selector);
   };
   // Highlight while the selection is a validation issue's target in this table (T083).
@@ -214,9 +217,12 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
                     onEnter={() => {
                       const before = revisionBefore.current ?? editor.getState().revision;
                       revisionBefore.current = null;
-                      const added = addColumnAfter(editor, column.id, before);
-                      if (added) ui.getState().setInlineEdit({ kind: "column", id: added });
-                      else endEdit(true, columnSelector(column.id));
+                      const added = flushSync(() => {
+                        const id = addColumnAfter(editor, column.id, before);
+                        if (id) ui.getState().setInlineEdit({ kind: "column", id });
+                        return id;
+                      });
+                      if (!added) endEdit(true, columnSelector(column.id));
                     }}
                     onEscape={() => {
                       const previous = discardPendingColumn(editor, column.id);

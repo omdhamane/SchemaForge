@@ -11,9 +11,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useId, useRef } from "react";
+import { flushSync } from "react-dom";
 import { addColumnAfter, discardPendingColumn, discardPendingColumnSoon } from "@/app/columnEntry";
 import { useEditor, useEditorStoreApi } from "@/app/store";
-import { domIds, focusLater, uiStore } from "@/app/ui";
+import { domIds, focusNow, uiStore } from "@/app/ui";
 import { useModelActions } from "@/app/useModelActions";
 import { highlightClass, useIssueHighlightLookup } from "@/app/useIssueHighlight";
 import { IssueBadge } from "@/components/validation/IssueBadge";
@@ -94,12 +95,14 @@ export function ColumnEditor({
             onEnter={() => {
               const before = revisionBefore.current ?? editor.getState().revision;
               revisionBefore.current = null;
-              const added = addColumnAfter(editor, column.id, before);
-              if (added) void focusLater(domIds.columnName(added));
+              // Render the new column and focus it within this key press, so the next key or
+              // action can't land before focus has moved.
+              const added = flushSync(() => addColumnAfter(editor, column.id, before));
+              if (added) focusNow(domIds.columnName(added));
             }}
             onEscape={() => {
-              const previous = discardPendingColumn(editor, column.id);
-              if (previous) void focusLater(domIds.columnName(previous));
+              const previous = flushSync(() => discardPendingColumn(editor, column.id));
+              if (previous) focusNow(domIds.columnName(previous));
             }}
             onLeave={(event) => {
               revisionBefore.current = null;

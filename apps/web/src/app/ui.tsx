@@ -218,6 +218,17 @@ export function focusLater(id: string): Promise<void> {
   });
 }
 
+/**
+ * Focuses the element with `id` now, in the same event (feature 006). For focus moves that follow
+ * a key press (Enter adds a column, Escape removes it): render first with `flushSync`, then call
+ * this, so the next key press can't arrive before focus has moved (as with `focusLater`).
+ */
+export function focusNow(id: string): void {
+  const element = document.getElementById(id);
+  if (element instanceof HTMLInputElement) element.select();
+  element?.focus();
+}
+
 /** Focuses the canvas's single tab stop (the focused table, or the empty canvas). */
 export function focusCanvas(): void {
   document.querySelector<HTMLElement>('[data-region="canvas"] [data-region-focus]')?.focus();
