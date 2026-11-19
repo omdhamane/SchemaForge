@@ -193,10 +193,27 @@ public sealed class ExecuteRunTests
         var young = RunDatabase.NameFor(Guid.CreateVersion7(now.AddSeconds(-90)));
         var unknownAge = RunDatabase.NameFor(Guid.Parse("00000000-0000-4000-8000-000000000001"));
         _db.Existing = [old, young, unknownAge];
+        _db.Connected.Add(young); // another process's live run
         Assert.Equal(2, await new Sweep(_db, _inFlight, new FixedClock(now)).RunAsync(default));
         Assert.Equal([old, unknownAge], _db.TornDown);
         Assert.Equal(now.AddSeconds(-90).ToUnixTimeMilliseconds(), Sweep.CreatedAt(young)!.Value.ToUnixTimeMilliseconds());
         Assert.Null(Sweep.CreatedAt(unknownAge));
+    }
+
+    [Fact]
+    public async Task Sweep_DropsAYoungOrphan_WithNoSessionLeft_ButKeepsAConnectedOrJustProvisionedRun()
+    {
+        var now = new DateTimeOffset(2026, 11, 19, 10, 0, 0, TimeSpan.Zero);
+        // A worker killed mid-run 30 s ago: no session left.
+        var orphan = RunDatabase.NameFor(Guid.CreateVersion7(now.AddSeconds(-30)));
+        // Another process's live run (the containment probe): connected.
+        var live = RunDatabase.NameFor(Guid.CreateVersion7(now.AddSeconds(-30)));
+        // Provisioned a moment ago, not connected yet.
+        var fresh = RunDatabase.NameFor(Guid.CreateVersion7(now.AddSeconds(-2)));
+        _db.Existing = [orphan, live, fresh];
+        _db.Connected.Add(live);
+        Assert.Equal(1, await new Sweep(_db, _inFlight, new FixedClock(now)).RunAsync(default));
+        Assert.Equal([orphan], _db.TornDown);
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
@@ -264,6 +281,11 @@ public sealed class ExecuteRunTests
         }
 
         public Task<IReadOnlyList<string>> ListRunNamesAsync(CancellationToken cancellationToken) => Task.FromResult(Existing);
+
+        /// <summary>Run databases with a session connected.</summary>
+        public HashSet<string> Connected { get; } = [];
+
+        public Task<IReadOnlySet<string>> ConnectedRunNamesAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlySet<string>>(Connected);
     }
 
     private sealed record FinishedEvent(Outcome Outcome, FailureKind? Failure, string? LimitReached, IReadOnlyList<LogEntryData> Log, IReadOnlyList<IntrospectedTable>? Result);

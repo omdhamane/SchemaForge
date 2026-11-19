@@ -118,15 +118,19 @@ public sealed class ExecuteRunTests(SandboxDbFixture db)
         var held = RunDatabase.For(Guid.CreateVersion7(DateTimeOffset.UtcNow.AddMinutes(-10)));
         var recent = RunDatabase.For(Guid.CreateVersion7());
         await _database.ProvisionAsync(recent, default);
+        // A worker killed mid-run 30 s ago leaves a run nobody is connected to: an orphan.
+        var abandoned = RunDatabase.For(Guid.CreateVersion7(DateTimeOffset.UtcNow.AddSeconds(-30)));
+        await _database.ProvisionAsync(abandoned, default);
         await _database.ProvisionAsync(left, default);
         await _database.ProvisionAsync(held, default);
         var inFlight = new RunsInFlight();
         inFlight.TryAdd(held.Name);
         try
         {
-            Assert.Equal(1, await new Sweep(_database, inFlight).RunAsync(default));
+            Assert.Equal(2, await new Sweep(_database, inFlight).RunAsync(default));
             var names = await _database.ListRunNamesAsync(default);
             Assert.DoesNotContain(left.Name, names);
+            Assert.DoesNotContain(abandoned.Name, names);
             Assert.Contains(held.Name, names);
             Assert.Contains(recent.Name, names);
         }

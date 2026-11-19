@@ -1,6 +1,6 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import base from "./playwright.config";
 
@@ -14,8 +14,10 @@ const ENGINE_PORT = 8288;
 const ENGINE_CONTROL_PORT = 8289; // engineLauncher.mjs: lets US3 stop and restart the engine
 const GATEWAY_PORT = 8281;
 const PREVIEW_PORT = 4174;
-// The engine writes a fresh service credential here at its start; the gateway reads it.
+// The engine writes a fresh service credential per caller at its start (ADR-0014):
+// <dir>/gateway/token, <dir>/orchestrator/token. The gateway reads its own.
 const IDENTITY_FILE = join(mkdtempSync(join(tmpdir(), "sf-e2e-identity-")), "token");
+const GATEWAY_TOKEN_FILE = join(dirname(IDENTITY_FILE), "gateway", "token");
 
 const env = (extra: Record<string, string>): Record<string, string> => ({
   ...(process.env as Record<string, string>),
@@ -54,7 +56,7 @@ export default defineConfig({
       env: env({
         PORT: String(GATEWAY_PORT),
         SF_ENGINE_URL: `http://127.0.0.1:${ENGINE_PORT}`,
-        SF_IDENTITY_FILE: IDENTITY_FILE,
+        SF_IDENTITY_FILE: GATEWAY_TOKEN_FILE,
         SF_RATE_LIMIT_PER_MINUTE: "600",
       }),
       reuseExistingServer: false,

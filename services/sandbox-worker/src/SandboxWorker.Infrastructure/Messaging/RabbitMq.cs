@@ -150,6 +150,12 @@ public sealed class JobConsumer(RabbitMqSettings settings, IServiceProvider serv
             try
             {
                 await using var connection = await settings.Factory().CreateConnectionAsync(stoppingToken).ConfigureAwait(false);
+                // A dead worker's leftovers are swept first (at most 60 s; FR-016).
+                if (services.GetService(typeof(StartupSweep)) is StartupSweep sweep)
+                {
+                    await Task.WhenAny(sweep.Done, Task.Delay(TimeSpan.FromSeconds(60), clock, stoppingToken)).ConfigureAwait(false);
+                }
+
                 // Cancel requests sent while the worker was down are read first (at most 10 s).
                 if (services.GetService(typeof(CancelledRuns)) is CancelledRuns cancels)
                 {
@@ -349,6 +355,7 @@ public sealed class SweepService(IServiceProvider services, TimeProvider clock, 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var sweep = new Sweep((ISandboxDatabase)services.GetService(typeof(ISandboxDatabase))!, (RunsInFlight)services.GetService(typeof(RunsInFlight))!, clock);
+        var startup = services.GetService(typeof(StartupSweep)) as StartupSweep;
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -362,6 +369,11 @@ public sealed class SweepService(IServiceProvider services, TimeProvider clock, 
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 WorkerLog.SweepFailed(logger, exception.GetType().Name);
+            }
+            finally
+            {
+                // Jobs wait for the first sweep only; a failed one doesn't block them forever.
+                startup?.MarkDone();
             }
 
             try

@@ -570,11 +570,19 @@ try {
     `cancel ${cancelled.status} ${cancelled.json?.status ?? ""}; afterwards ${after.json?.status ?? after.status}; worker heard the cancel: ${heard}`,
   );
   // The failed (SQL_ERROR, DISK_LIMIT, SIZE_LIMIT) and timed-out outcomes come from P7 – P11 above.
-  const left = leftovers();
+  // A run whose worker was killed (T1b) is dropped by the restarted worker's sweep: the one at
+  // startup, or at the latest the next one 60 s later if its session was still closing. Wait for
+  // it, bounded, instead of reading the count once.
+  const deadline = Date.now() + 90_000;
+  let left = leftovers();
+  while ((left?.runs ?? 1) + (left?.tmpEntries ?? 1) > 0 && Date.now() < deadline) {
+    await sleep(3000);
+    left = leftovers();
+  }
   check(
     "T1",
     left?.runs === 0 && left?.tmpEntries === 0,
-    "afterwards: 0 run databases and roles, and the worker's /tmp is empty",
+    "afterwards: 0 run databases and roles (within 90 s of the restart), and the worker's /tmp is empty",
     left ? `runs ${left.runs}, /tmp entries ${left.tmpEntries}` : "no report",
   );
 } catch (error) {
