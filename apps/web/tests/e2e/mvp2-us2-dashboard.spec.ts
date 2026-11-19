@@ -1,7 +1,7 @@
 /**
  * T060 — US2 acceptance scenarios 1 – 7 against the whole stack (FR-010 – FR-017; @stack).
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./support/a11y";
 import { addTable, newProject, saveStatus, signUp, toDashboard } from "./support/accounts";
 import { installFsAccessFake, stageFile } from "./support/fsAccessFake";
@@ -17,6 +17,10 @@ const MINIMAL = readFileSync(
   ),
   "utf8",
 );
+
+/** A project's open actions menu, by the project's exact name (another may still be closing). */
+const actions = (page: Page, name: string) =>
+  page.getByRole("menu", { name: `Actions for ${name}`, exact: true });
 
 test.describe("US2 dashboard @stack", () => {
   test("empty dashboard: quick actions and the empty state, nothing of anyone else (AS1)", async ({
@@ -44,7 +48,7 @@ test.describe("US2 dashboard @stack", () => {
 
     // Rename (AS3).
     await page.getByRole("button", { name: "Actions for Shop" }).click();
-    await page.getByRole("menuitem", { name: "Rename" }).click();
+    await actions(page, "Shop").getByRole("menuitem", { name: "Rename" }).click();
     const rename = page.getByRole("dialog", { name: "Rename project" });
     await expect(rename).toBeVisible();
     // The actions menu fades out; axe would otherwise see its half-transparent items.
@@ -56,19 +60,21 @@ test.describe("US2 dashboard @stack", () => {
 
     // Duplicate (AS4): "<name> (copy)" with the same model.
     await page.getByRole("button", { name: "Actions for Store" }).click();
-    await page.getByRole("menuitem", { name: "Duplicate" }).click();
+    await actions(page, "Store").getByRole("menuitem", { name: "Duplicate" }).click();
     await expect(page.getByRole("link", { name: "Store (copy)" })).toBeVisible();
+    // Let that menu finish closing, so only the next one is open.
+    await expect(page.locator(`[role="menu"]`)).toHaveCount(0);
 
     // Archive the copy (AS5); it moves to Archived and can be restored.
     await page.getByRole("button", { name: "Actions for Store (copy)" }).click();
-    await page.getByRole("menuitem", { name: "Archive" }).click();
+    await actions(page, "Store (copy)").getByRole("menuitem", { name: "Archive" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Archive" }).click();
     await expect(page.getByRole("link", { name: "Store (copy)" })).toHaveCount(0);
     await page.getByRole("tab", { name: "Archived" }).click();
     await expect(page.getByRole("link", { name: "Store (copy)" })).toBeVisible();
     await expectNoA11yViolations(page);
     await page.getByRole("button", { name: "Actions for Store (copy)" }).click();
-    await page.getByRole("menuitem", { name: "Restore to list" }).click();
+    await actions(page, "Store (copy)").getByRole("menuitem", { name: "Restore to list" }).click();
     await expect(page.getByRole("link", { name: "Store (copy)" })).toHaveCount(0);
     await page.getByRole("tab", { name: "Projects" }).click();
     await expect(page.getByRole("link", { name: "Store (copy)" })).toBeVisible();
