@@ -4,17 +4,30 @@
  * primary key id") holding the canvas's roving tab stop when focused. Markers have text
  * equivalents for screen readers; color is never the only cue. T065 adds connection handles.
  */
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { KeyRound } from "lucide-react";
 import type { TableFlowNode } from "@/app/canvasSelectors";
+import { useEditor } from "@/app/store";
 import { useTableIssueHighlight } from "@/app/useIssueHighlight";
 import { IssueBadge } from "@/components/validation/IssueBadge";
 import { formatDataType } from "@/domain/dataTypes";
 
+/** PK and FK badges: amber text on an amber tint (contracts/layout.md §3). */
+const keyBadge = "rounded bg-sf-amber/15 px-1 font-semibold text-sf-amber-text";
+
 function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
   const { table, label, tabStop, selected } = data;
   const pk = new Set(table.primaryKey?.columnIds ?? []);
+  // Columns of this table that reference another table (the FK badge, contracts/layout.md §3).
+  const foreignKeys = useEditor((s) => s.model.schema.foreignKeys);
+  const fk = useMemo(
+    () =>
+      new Set(
+        foreignKeys.filter((f) => f.childTableId === table.id).flatMap((f) => f.childColumnIds),
+      ),
+    [foreignKeys, table.id],
+  );
   const name = table.name || "(unnamed)";
   // Highlight while the selection is a validation issue's target in this table (T083).
   const severity = useTableIssueHighlight(table.id);
@@ -37,9 +50,9 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
       data-table-id={table.id}
       data-issue-highlight={severity ?? undefined}
       className={[
-        "w-64 rounded-md border bg-surface text-ink shadow-sm",
+        "w-64 rounded-card border bg-surface text-ink shadow-card",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
-        selected ? "border-2 border-focus-ring" : "border-sf-input-border",
+        selected ? "border-2 border-focus-ring" : "border-card-border",
         ring,
       ].join(" ")}
     >
@@ -57,7 +70,7 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
         aria-hidden="true"
         className="size-3! border-2! border-sf-white! bg-sf-navy!"
       />
-      <div className="truncate rounded-t-md bg-header px-3 py-2 text-sm font-semibold text-header-foreground">
+      <div className="truncate rounded-t-card bg-header px-3 py-2 text-sm font-semibold text-header-foreground">
         {name}
       </div>
       {severity ? (
@@ -83,7 +96,22 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
                   {formatDataType(column)}
                 </span>
                 <span className="flex shrink-0 gap-1">
-                  {inPk ? <span className="sr-only">primary key</span> : null}
+                  {inPk ? (
+                    <>
+                      <span aria-hidden="true" className={keyBadge}>
+                        PK
+                      </span>
+                      <span className="sr-only">primary key</span>
+                    </>
+                  ) : null}
+                  {fk.has(column.id) ? (
+                    <>
+                      <span aria-hidden="true" className={keyBadge}>
+                        FK
+                      </span>
+                      <span className="sr-only">foreign key</span>
+                    </>
+                  ) : null}
                   {!column.nullable ? (
                     <abbr
                       title="NOT NULL"

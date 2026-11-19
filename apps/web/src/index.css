@@ -96,7 +96,7 @@
 
 /* React Flow canvas colors from tokens (its stylesheet's defaults are not token-based). */
 .react-flow {
-  --xy-background-color: var(--color-canvas);
+  --xy-background-color: var(--color-diagram);
   --xy-background-pattern-dots-color-default: var(--color-sf-input-border);
   --xy-minimap-background-color-default: var(--color-surface);
   --xy-minimap-mask-background-color-default: color-mix(

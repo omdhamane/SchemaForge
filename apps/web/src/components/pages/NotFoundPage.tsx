@@ -3,6 +3,11 @@
  * only (Constitution VIII.3).
  */
 import { useEffect, useRef } from "react";
+import { appNavigation } from "@/app/navigation";
+import { appSession } from "@/app/session/sessionStore";
+import { AppHeader } from "@/components/shell/AppHeader";
+
+const navigateTo = (path: string) => appNavigation.getState().navigate(path);
 
 export function NotFoundPage({
   title = "Page not found",
@@ -19,9 +24,7 @@ export function NotFoundPage({
   useEffect(() => heading.current?.focus(), []);
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
-      <header className="flex h-12 shrink-0 items-center bg-header px-4 text-header-foreground">
-        <span className="text-base font-semibold">SchemaForge</span>
-      </header>
+      <AppHeader variant="notFound" session={appSession} navigate={navigateTo} />
       <main className="flex flex-1 items-center justify-center p-6">
         <div className="max-w-md rounded-lg border border-border bg-surface p-8 text-center">
           <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold focus:outline-none">

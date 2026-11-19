@@ -35,14 +35,14 @@ export function ValidationStatus() {
         onClick={() => setOpen(!open)}
         className={[
           "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium",
-          "text-header-foreground hover:bg-header-hover",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring-on-dark",
+          "text-ink hover:bg-muted",
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
         ].join(" ")}
       >
         {summary.valid ? (
           <CircleCheck aria-hidden="true" className="size-4" />
         ) : (
-          <CircleAlert aria-hidden="true" className="size-4 text-header-accent" />
+          <CircleAlert aria-hidden="true" className="size-4 text-sf-amber-text" />
         )}
         {summary.label}
       </button>

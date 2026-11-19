@@ -7,7 +7,9 @@ import type { CommandRegistry } from "./commands";
 import { registerCoreCommands } from "./registerCoreCommands";
 import { registerFileCommands, type FileActions } from "./registerFileCommands";
 import { registerHelpCommands } from "./registerHelpCommands";
+import { registerHistoryCommands } from "./registerHistoryCommands";
 import { registerModelCommands } from "./registerModelCommands";
+import { registerNavigationCommands, type NavigationActions } from "./registerNavigationCommands";
 import { createDocumentSourceStore, type DocumentSourceStore } from "./projects/documentSource";
 import { registerProjectCommands } from "./registerProjectCommands";
 import { registerSandboxCommands } from "./sandbox/registerSandboxCommands";
@@ -36,6 +38,8 @@ export interface AppCommandDeps {
   };
   /** "Run in sandbox" (feature 005); without it the command is never enabled. */
   sandbox?: { request(): void; openHistory(): void };
+  /** "Projects" from the editor (feature 006); without it the command does nothing. */
+  navigation?: NavigationActions;
 }
 
 export function registerAppCommands({
@@ -47,11 +51,14 @@ export function registerAppCommands({
   sqlExport,
   projects,
   sandbox,
+  navigation,
 }: AppCommandDeps): () => void {
   const source = projects?.source ?? createDocumentSourceStore();
   const offs = [
     registerCoreCommands(registry),
     registerModelCommands(registry, editor, ui),
+    registerHistoryCommands(registry, editor),
+    registerNavigationCommands(registry, navigation ?? { goToProjects: () => undefined }),
     registerCanvasKeyboardCommands(registry, editor),
     registerViewCommands(registry, editor, ui),
     registerFileCommands(registry, fileActions, ui),

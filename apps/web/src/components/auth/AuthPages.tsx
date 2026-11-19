@@ -9,6 +9,11 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { AuthOutcome } from "@/app/session/sessionStore";
+import { appNavigation } from "@/app/navigation";
+import { appSession } from "@/app/session/sessionStore";
+import { AppHeader } from "@/components/shell/AppHeader";
+
+const navigateTo = (path: string) => appNavigation.getState().navigate(path);
 
 interface AuthPageProps {
   onSubmit: (email: string, password: string) => Promise<AuthOutcome>;
@@ -108,14 +113,7 @@ function AuthPage({
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
-      <header className="flex h-12 shrink-0 items-center bg-header px-4 text-header-foreground">
-        <a
-          href="/"
-          className="text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring-on-dark"
-        >
-          SchemaForge
-        </a>
-      </header>
+      <AppHeader variant="auth" session={appSession} navigate={navigateTo} />
       <main className="flex flex-1 items-start justify-center p-6 sm:items-center">
         <div className="w-full max-w-sm rounded-lg border border-border bg-surface p-8">
           <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold focus:outline-none">

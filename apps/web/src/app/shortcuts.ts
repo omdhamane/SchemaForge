@@ -136,6 +136,8 @@ function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return (
     target.isContentEditable ||
+    // Also inside an editable region (and where isContentEditable isn't implemented, e.g. jsdom).
+    target.closest('[contenteditable]:not([contenteditable="false"])') !== null ||
     target instanceof HTMLInputElement ||
     target instanceof HTMLTextAreaElement ||
     target instanceof HTMLSelectElement
@@ -172,6 +174,8 @@ export function createShortcutDispatcher({
           const fKey = /^f\d+$/.test(parsed.key);
           const altNonCharacter = parsed.alt && !isPrintable(parsed.key);
           if (editable && !parsed.mod && !fKey && !altNonCharacter) continue;
+          // Undo/redo in a field: the field's own text undo (feature 006, FR-014).
+          if (editable && command.yieldToTextEntry) continue;
           if (
             isCharacterShortcut(parsed) &&
             (!inCanvas || !settings.getState().singleKeyShortcuts)

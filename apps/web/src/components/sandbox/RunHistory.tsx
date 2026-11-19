@@ -5,6 +5,9 @@
  */
 import type { RunState } from "@/app/sandbox/runStore";
 import { statusText } from "@/app/sandbox/runStore";
+import { FlaskConical } from "lucide-react";
+import { EmptyState } from "@/components/common/EmptyState";
+import { LoadingStatus, Skeleton } from "@/components/common/Skeleton";
 import { StatusBadge } from "./StatusBadge";
 
 const focusRing =
@@ -19,16 +22,24 @@ export function RunHistory({
 }) {
   if (history === null || history.kind === "loading") {
     return (
-      <p role="status" className="text-sm text-muted-foreground">
-        Loading runs…
-      </p>
+      <div>
+        <LoadingStatus label="Loading runs…" />
+        <div aria-hidden="true" className="space-y-2">
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-5/6" />
+        </div>
+      </div>
     );
   }
   if (history.kind === "error") {
     return <p className="text-sm">The runs couldn&apos;t be loaded. Try again shortly.</p>;
   }
   if (history.runs.length === 0) {
-    return <p className="text-sm">No runs in the last 24 hours.</p>;
+    return (
+      <EmptyState icon={<FlaskConical className="size-6" />} heading="No sandbox runs">
+        No runs in the last 24 hours.
+      </EmptyState>
+    );
   }
   return (
     <ol aria-label="Sandbox runs" className="divide-y divide-border">

@@ -108,7 +108,8 @@ test("keyboard focus is always visible", async ({ page }) => {
   while (!(await header(page).evaluate((el) => el.contains(document.activeElement))))
     await page.keyboard.press("F6");
   await page.keyboard.press("Tab");
-  await expectVisibleFocus(header(page).getByRole("button", { name: "File menu" }));
+  // The first control in the header is Help in the top bar (feature 006: help first, WCAG 3.2.6).
+  await expectVisibleFocus(header(page).getByRole("button", { name: "Keyboard shortcuts" }));
 
   // Canvas table (roving tab stop).
   while (!(await canvas(page).evaluate((el) => el.contains(document.activeElement))))

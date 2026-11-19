@@ -42,6 +42,7 @@ import { UnsavedChangesDialog } from "@/components/dialogs/UnsavedChangesDialog"
 import { SignInPage, SignUpPage } from "@/components/auth/AuthPages";
 import { SignInDialog } from "@/components/auth/SignInDialog";
 import { Dashboard, type DashboardActions } from "@/components/dashboard/Dashboard";
+import { PageLoading } from "@/components/common/Skeleton";
 import { NotFoundPage } from "@/components/pages/NotFoundPage";
 import { RevisionPanel } from "@/components/revisions/RevisionPanel";
 import { SandboxPanel } from "@/components/sandbox/SandboxPanel";
@@ -100,6 +101,14 @@ registerAppCommands({
   sandbox: {
     request: () => sandbox.getState().request(),
     openHistory: () => sandbox.getState().openHistory(),
+  },
+  navigation: {
+    async goToProjects() {
+      // A server project is saved by autosave; a local model asks before its changes are lost.
+      const local = appDocumentSource.getState().source.kind !== "server";
+      if (local && !(await unsavedGuard.confirmDiscard())) return;
+      navigate("/");
+    },
   },
 });
 
@@ -197,15 +206,7 @@ function ProjectRoute({ projectId }: { projectId: string }) {
 
   if (current) return <EditorApp />;
   if (result === null) {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted-foreground"
-      >
-        Opening the project…
-      </div>
-    );
+    return <PageLoading label="Opening the project…" />;
   }
   const message =
     result.kind === "unreadable"
@@ -308,15 +309,7 @@ export function App() {
   }
 
   if (effective === "unknown") {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted-foreground"
-      >
-        Loading SchemaForge…
-      </div>
-    );
+    return <PageLoading label="Loading SchemaForge…" />;
   }
 
   switch (route.name) {

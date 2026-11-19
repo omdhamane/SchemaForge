@@ -15,6 +15,8 @@
  * frame. The canvas registers a controller so commands can zoom, pan, fit, and auto-layout.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Table2 } from "lucide-react";
+import { EmptyState } from "@/components/common/EmptyState";
 import {
   Background,
   BackgroundVariant,
@@ -38,6 +40,7 @@ import {
   type TableFlowNode,
 } from "@/app/canvasSelectors";
 import { setCanvasController } from "@/app/canvasController";
+import { commandRegistry } from "@/app/commands";
 import { applyAutoLayout, createWorkerLayoutClient } from "@/app/layoutClient";
 import { useEditor, useEditorStoreApi } from "@/app/store";
 import { uiStore, useUi } from "@/app/ui";
@@ -188,7 +191,13 @@ function SchemaCanvasInner() {
 
   const onNodeDragStop: OnNodeDrag<TableFlowNode> = useCallback(
     (_event, _node, dragged) => {
-      for (const n of dragged) store.getState().dispatch(moveTable(n.id, n.position));
+      // Several tables dragged together are one undo step (FR-012).
+      const { dispatch, transaction } = store.getState();
+      const move = () => {
+        for (const n of dragged) dispatch(moveTable(n.id, n.position));
+      };
+      if (dragged.length > 1) transaction(`move ${dragged.length} tables`, move);
+      else move();
       setDragPositions({});
     },
     [store],
@@ -292,7 +301,7 @@ function SchemaCanvasInner() {
     <div
       ref={container}
       data-testid="schema-canvas"
-      className="h-full w-full"
+      className="relative h-full w-full"
       // With no tables the canvas itself is the single tab stop; otherwise the focused table is.
       tabIndex={hasTables ? -1 : 0}
       data-region-focus={hasTables ? undefined : ""}
@@ -331,6 +340,20 @@ function SchemaCanvasInner() {
         <Background variant={BackgroundVariant.Dots} gap={GRID_SIZE} size={1.5} />
         <CanvasControls />
       </ReactFlow>
+      {hasTables ? null : (
+        // Visible empty state (feature 006, FR-007); the canvas keeps its own accessible name.
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+          <EmptyState
+            className="pointer-events-auto max-w-sm shadow-card"
+            icon={<Table2 className="size-6" />}
+            heading="Start your schema"
+            headingLevel={2}
+            actions={[{ label: "Add table", onClick: () => commandRegistry.run("table.create") }]}
+          >
+            Add a table from Modeling Tools, press T on the canvas, or open a file.
+          </EmptyState>
+        </div>
+      )}
     </div>
   );
 }

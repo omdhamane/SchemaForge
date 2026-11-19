@@ -10,7 +10,7 @@ import type { ProjectsStore, ProjectsView } from "@/app/projects/projectsStore";
 import { visibleProjects } from "@/app/projects/projectsStore";
 import type { Project } from "@/app/projects/projectsApi";
 import type { SessionStore } from "@/app/session/sessionStore";
-import { UserMenu } from "@/components/shell/UserMenu";
+import { AppHeader } from "@/components/shell/AppHeader";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -234,15 +234,7 @@ export function Dashboard({
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
-      <header className="flex h-12 shrink-0 items-center gap-4 bg-header px-4 text-header-foreground">
-        <span className="flex items-center gap-2 text-base font-semibold tracking-tight">
-          <span aria-hidden="true" className="inline-block size-2.5 rounded-sm bg-header-accent" />
-          SchemaForge
-        </span>
-        <div className="ml-auto">
-          <UserMenu session={session} navigate={navigate} />
-        </div>
-      </header>
+      <AppHeader variant="dashboard" session={session} navigate={navigate} />
 
       <main className="mx-auto w-full max-w-5xl flex-1 p-6">
         <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold focus:outline-none">
