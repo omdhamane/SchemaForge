@@ -1,0 +1,130 @@
+# Publishes the service images on a version tag (v*): each image is built from the tagged commit
+# and pushed to ghcr.io/omdhamane/schemaforge-<image>:<version>, where <version> is the tag without
+# its "v" (v1.2.0 → 1.2.0). compose.release.yaml runs the stack from these images; see README.md,
+# "Run without building". Only the publish job may write packages; nothing else gets a token scope
+# beyond reading the repository. Images are built with the runner's own Docker (no third-party
+# actions), and the digest of every pushed image is listed in the run summary and in the
+# release-images artifact.
+name: Release images
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io/omdhamane
+
+jobs:
+  publish:
+    name: Publish ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        # One entry per image built by compose.yaml (infra/compose/make-release-compose.mjs --check
+        # fails if an image of compose.release.yaml is missing here).
+        include:
+          - { image: web, context: ., dockerfile: apps/web/Dockerfile }
+          - { image: api-gateway, context: ., dockerfile: services/api-gateway/Dockerfile }
+          - { image: schema-engine, context: ., dockerfile: services/schema-engine/Dockerfile }
+          - { image: otel-collector, context: ., dockerfile: infra/otel/Dockerfile }
+          - { image: postgres, context: infra/postgres, dockerfile: infra/postgres/Dockerfile }
+          - {
+              image: identity-service,
+              context: .,
+              dockerfile: services/identity-service/Dockerfile,
+            }
+          - { image: project-service, context: ., dockerfile: services/project-service/Dockerfile }
+          - {
+              image: sandbox-db,
+              context: infra/sandbox-db,
+              dockerfile: infra/sandbox-db/Dockerfile,
+            }
+          - { image: sandbox-worker, context: ., dockerfile: services/sandbox-worker/Dockerfile }
+          - {
+              image: sandbox-orchestrator,
+              context: .,
+              dockerfile: services/sandbox-orchestrator/Dockerfile,
+            }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Version from the tag
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME is not vMAJOR.MINOR.PATCH[-PRERELEASE]"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Log in to ghcr.io
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+      - name: Build and push
+        run: |
+          ref="$REGISTRY/schemaforge-${{ matrix.image }}:$VERSION"
+          docker buildx build \
+            --file "${{ matrix.dockerfile }}" \
+            --platform linux/amd64 \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            --tag "$ref" \
+            --metadata-file metadata.json \
+            --push \
+            "${{ matrix.context }}"
+          digest="$(jq -r '."containerimage.digest" // empty' metadata.json)"
+          if [ -z "$digest" ]; then
+            digest="$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest.Digest}}' | tr -d '"')"
+          fi
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::No digest for $ref"; exit 1; }
+          echo "$ref@$digest" > "image-${{ matrix.image }}.txt"
+          echo "- \`$ref@$digest\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Log out
+        if: always()
+        run: docker logout ghcr.io
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-${{ matrix.image }}
+          path: image-${{ matrix.image }}.txt
+          if-no-files-found: error
+
+  summary:
+    name: Image list
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: image-*
+          merge-multiple: true
+      - name: List every pushed image with its digest
+        run: |
+          sort image-*.txt > release-images.txt
+          {
+            echo "## Images for $GITHUB_REF_NAME"
+            echo
+            echo "Pin a deployment by digest with these references:"
+            echo
+            sed 's/.*/- `&`/' release-images.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat release-images.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-images
+          path: release-images.txt
+          if-no-files-found: error

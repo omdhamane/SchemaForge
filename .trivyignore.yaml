@@ -11,9 +11,10 @@
 #     statement: Not reachable: the affected function is unused by Caddy's file server.
 #     expired_at: 2026-12-31
 vulnerabilities:
-  # No fixed Caddy image exists (checked 2026-11-08): v2.11.9 is the latest release and its published
-  # tags (2.11.9-alpine, 2.11-alpine, 2-alpine) all bundle golang.org/x/net v0.60.0; the fix is in
-  # 0.62.0. Remove this entry when a Caddy image built with x/net >= 0.62.0 is pinned in
+  # No fixed Caddy image exists (checked 2026-11-08 and again 2026-11-19): v2.11.9 is the latest
+  # release, and its tags (2.11.9-alpine, 2.11-alpine, 2-alpine, latest; the 2.11.9-alpine digest
+  # was rebuilt on the same Caddy binary) all bundle golang.org/x/net v0.60.0 (`caddy build-info`);
+  # the fix is in 0.62.0. Remove this entry when a Caddy image built with x/net >= 0.62.0 is pinned in
   # apps/web/Dockerfile.
   - id: CVE-2026-78661
     paths:

@@ -64,6 +64,33 @@ Sandbox runs…** lists the project's runs of the last 24 hours.
 Stop it with `docker compose down`. Details, port changes and troubleshooting:
 [`infra/compose/README.md`](infra/compose/README.md); settings: [`.env.example`](.env.example).
 
+## Run without building
+
+Every release tag (`v1.2.0`) publishes the service images to the GitHub Container Registry as
+`ghcr.io/omdhamane/schemaforge-<service>:1.2.0` (the tag without its `v`; workflow
+[`.github/workflows/release.yml`](.github/workflows/release.yml)). The run summary lists each image
+with its digest. [`compose.release.yaml`](compose.release.yaml) is the same stack as `compose.yaml`,
+run from those images instead of building them. It needs only Docker, this one file, and the
+release you want:
+
+```bash
+SF_VERSION=1.2.0 docker compose -f compose.release.yaml pull
+```
+
+```bash
+SF_VERSION=1.2.0 docker compose -f compose.release.yaml up -d --wait
+```
+
+On Windows (PowerShell), set the version first with `$env:SF_VERSION = "1.2.0"`, or put
+`SF_VERSION=1.2.0` in `.env` next to the file. Then open <http://127.0.0.1:8080> as above, and stop
+it with `docker compose -f compose.release.yaml down`. The settings of [`.env.example`](.env.example)
+apply unchanged. Both Compose files use the project name `schemaforge` and share its volumes, so run
+one of them at a time.
+
+If the packages are private, sign in first with a token that can read packages
+(`docker login ghcr.io`). `compose.release.yaml` is generated from `compose.yaml`
+(`node infra/compose/make-release-compose.mjs`); CI fails if it is out of date.
+
 ## Development workflow
 
 1. Read `.specify/memory/constitution.md`.

@@ -205,6 +205,23 @@ public sealed partial class NpgsqlSandboxDatabase(SandboxDbSettings settings, Ti
         }
     }
 
+    public async Task<IReadOnlySet<string>> ConnectedRunNamesAsync(CancellationToken cancellationToken)
+    {
+        await using var admin = new NpgsqlConnection(settings.AdminConnectionString());
+        await admin.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = new NpgsqlCommand(
+            "SELECT DISTINCT datname FROM pg_stat_activity WHERE datname ~ '^run_[0-9a-f]{32}$'",
+            admin);
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            names.Add(reader.GetString(0));
+        }
+
+        return names;
+    }
+
     public async Task<IReadOnlyList<string>> ListRunNamesAsync(CancellationToken cancellationToken)
     {
         await using var admin = new NpgsqlConnection(settings.AdminConnectionString());

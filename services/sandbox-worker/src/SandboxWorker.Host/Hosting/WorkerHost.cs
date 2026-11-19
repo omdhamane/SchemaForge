@@ -46,6 +46,7 @@ public static class WorkerHost
         services.AddSingleton<ISandboxDatabase, NpgsqlSandboxDatabase>();
         services.AddSingleton<RunsInFlight>();
         services.AddSingleton<CancelledRuns>();
+        services.AddSingleton<StartupSweep>();
         if (!string.Equals(configuration["SF_WORKER_CONSUME"], "false", StringComparison.Ordinal))
         {
             services.AddHostedService<ControlConsumer>();

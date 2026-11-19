@@ -43,6 +43,9 @@ public interface ISandboxDatabase
 
     /// <summary>The names of every run database and role that exist.</summary>
     Task<IReadOnlyList<string>> ListRunNamesAsync(CancellationToken cancellationToken);
+
+    /// <summary>The run databases that have at least one session connected (a live run's).</summary>
+    Task<IReadOnlySet<string>> ConnectedRunNamesAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>The worker's outgoing events (packages/contracts/asyncapi/schemas).</summary>
@@ -261,6 +264,12 @@ public sealed class Sweep(ISandboxDatabase database, RunsInFlight inFlight, Time
     /// <summary>Longer than a run can last: 30 s, 2 s to terminate, provisioning and introspection.</summary>
     public static readonly TimeSpan MinimumAge = TimeSpan.FromMinutes(2);
 
+    /// <summary>
+    /// A younger run with no session connected is an orphan (its worker died) once it is this old:
+    /// longer than the gap between provisioning a run and connecting to it.
+    /// </summary>
+    public static readonly TimeSpan OrphanAge = TimeSpan.FromSeconds(10);
+
     /// <summary>When the run named <paramref name="name"/> was created, from its UUIDv7; null if the name has none.</summary>
     public static DateTimeOffset? CreatedAt(string name)
     {
@@ -279,9 +288,11 @@ public sealed class Sweep(ISandboxDatabase database, RunsInFlight inFlight, Time
     {
         var now = (clock ?? TimeProvider.System).GetUtcNow();
         var dropped = 0;
-        foreach (var name in await database.ListRunNamesAsync(cancellationToken).ConfigureAwait(false))
+        var names = await database.ListRunNamesAsync(cancellationToken).ConfigureAwait(false);
+        var connected = names.Count == 0 ? new HashSet<string>() : await database.ConnectedRunNamesAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var name in names)
         {
-            if (inFlight.Contains(name) || (CreatedAt(name) is { } created && now - created < MinimumAge))
+            if (inFlight.Contains(name) || IsYoungAndLive(name, now, connected))
             {
                 continue;
             }
@@ -292,4 +303,28 @@ public sealed class Sweep(ISandboxDatabase database, RunsInFlight inFlight, Time
 
         return dropped;
     }
+
+    /// <summary>
+    /// Kept: younger than <see cref="MinimumAge"/>, and either still connected (another process's
+    /// live run, such as the containment probe) or younger than <see cref="OrphanAge"/> (just
+    /// provisioned). A run whose worker was killed has no session left, so it is dropped at the next
+    /// sweep, the one at startup included. A name without a creation time counts as old.
+    /// </summary>
+    private static bool IsYoungAndLive(string name, DateTimeOffset now, IReadOnlySet<string> connected) =>
+        CreatedAt(name) is { } created
+            && now - created < MinimumAge
+            && (connected.Contains(name) || now - created < OrphanAge);
+}
+
+/// <summary>
+/// Completes when the worker's first sweep has finished, so jobs are taken only after a dead
+/// worker's leftovers are gone (FR-016).
+/// </summary>
+public sealed class StartupSweep
+{
+    private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task Done => _done.Task;
+
+    public void MarkDone() => _done.TrySetResult();
 }

@@ -10,7 +10,8 @@ onlyBuiltDependencies:
 
 # Security overrides (Constitution IV.8). Each entry names the advisory and when to remove it.
 overrides:
-  # GHSA-g3hv-75wg-m249 (minimatch < 11.0.1, ReDoS). ESLint 10.14.0, the latest release, still
-  # depends on minimatch ^10.2.6. minimatch 11 keeps the same API. Remove this override once
-  # ESLint depends on minimatch >= 11.0.1.
-  "minimatch@^10.0.0": "^11.0.5"
+  # GHSA-g3hv-75wg-m249 (minimatch < 11.0.1, ReDoS). Re-checked 2026-11-19: ESLint 10.15.0 and
+  # typescript-eslint 8.73.0 now depend on minimatch ^11, but shadcn 4.23.0 (the latest) still uses
+  # ts-morph 26, whose @ts-morph/common 0.27 depends on minimatch ^10. minimatch 11 keeps the same
+  # API. Remove this override once shadcn moves to ts-morph >= 28 (@ts-morph/common >= 0.29).
+  "@ts-morph/common>minimatch": "^11.0.5"
