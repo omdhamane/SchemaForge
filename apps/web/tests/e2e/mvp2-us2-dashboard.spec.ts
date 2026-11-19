@@ -124,6 +124,10 @@ test.describe("US2 dashboard @stack", () => {
     await stageFile(page, "broken.json", "{ not json");
     await page.getByRole("button", { name: /Import file/ }).click();
     await expect(page.getByText(/Cannot import broken\.json/)).toBeVisible();
-    await expect(page.getByRole("link")).toHaveText(["orders"]);
+    // Exactly one project, "orders": counted in the project grid (feature 006 adds the header
+    // links and the "Continue …" card to the page).
+    await expect(
+      page.getByRole("list", { name: "Projects", exact: true }).getByRole("link"),
+    ).toHaveText(["orders"]);
   });
 });
