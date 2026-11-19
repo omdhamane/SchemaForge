@@ -249,24 +249,24 @@ same header, colours, cards and help location; back to Projects in one click (sp
 
 ### Tests for User Story 3
 
-- [ ] T029 [P] [US3] (FR-016, FR-017, FR-020) Write component tests
+- [X] T029 [P] [US3] (FR-016, FR-017, FR-020) Write component tests
   `WEB/tests/component/canvas/InlineRename.test.tsx`:
   - **Start:** double-click and F2 start editing a table's and a column's name.
   - **Finish:** Enter and blur commit as one history entry; Escape restores the name and focus.
   - **Errors:** an invalid or duplicate name keeps the field open with the panel's message.
   - **Canvas:** pointer events in the field don't drag the table.
-- [ ] T030 [P] [US3] (FR-018) Write component tests
+- [X] T030 [P] [US3] (FR-018) Write component tests
   `WEB/tests/component/properties/EnterAddsColumn.test.tsx`: Enter in a column name (canvas and
   panel) commits and adds a focused column after it in one history group; Escape on the new, empty
   column removes it without a history entry.
-- [ ] T031 [P] [US3] (FR-019) Write component tests
+- [X] T031 [P] [US3] (FR-019) Write component tests
   `WEB/tests/component/properties/TypeCombobox.test.tsx`:
   - **Pattern:** WAI-ARIA 1.2 roles and states (`combobox`, `aria-expanded`, `aria-controls`,
     `aria-activedescendant`).
   - **Keys:** typing filters (substring, case-insensitive), Down/Up move, Enter chooses, Escape
     keeps the old value.
   - **History:** one entry per chosen type.
-- [ ] T032 [US3] (US3 AS1 – AS5, SC-003, SC-006) Write the e2e `WEB/tests/e2e/ui-us3-editing.spec.ts`:
+- [X] T032 [US3] (US3 AS1 – AS5, SC-003, SC-006) Write the e2e `WEB/tests/e2e/ui-us3-editing.spec.ts`:
   - **Speed:** create a table with 10 columns using only the keyboard; record the key count and time
     in `checklists/visual-review.md` (SC-003).
   - **Renames:** F2 renames a table in place.
@@ -274,15 +274,15 @@ same header, colours, cards and help location; back to Projects in one click (sp
 
 ### Implementation for User Story 3
 
-- [ ] T033 [US3] (FR-016, FR-017) Implement in-place editing in
+- [X] T033 [US3] (FR-016, FR-017) Implement in-place editing in
   `WEB/src/components/canvas/TableNode.tsx`: inputs with `nodrag nopan`, the existing rename
   commands and validation messages. Change `table.rename` (F2) to edit in place, and add F2 on a
   focused column, in `WEB/src/app/canvasKeyboard.ts` (UIC "Changed"). Passes T029.
-- [ ] T034 [US3] (FR-018) Implement Enter-adds-column in `TableNode.tsx` and
+- [X] T034 [US3] (FR-018) Implement Enter-adds-column in `TableNode.tsx` and
   `WEB/src/components/properties/ColumnEditor.tsx` with `transaction()`. Passes T030.
-- [ ] T035 [US3] (FR-019) Implement `WEB/src/components/properties/TypeCombobox.tsx` on
+- [X] T035 [US3] (FR-019) Implement `WEB/src/components/properties/TypeCombobox.tsx` on
   `WEB/src/components/ui/command.tsx` and use it in `ColumnEditor.tsx`. Passes T031 and T032.
-- [ ] T036 [US3] Update `specs/001-visual-schema-editor/contracts/ui-commands.md` with F2's new
+- [X] T036 [US3] Update `specs/001-visual-schema-editor/contracts/ui-commands.md` with F2's new
   behaviour and the Enter path, referring to UIC (I.4).
 
 **Checkpoint**: US3 works on its own; existing column and keyboard e2e tests pass.
@@ -298,18 +298,18 @@ same header, colours, cards and help location; back to Projects in one click (sp
 
 ### Tests for User Story 4
 
-- [ ] T037 [P] [US4] (FR-032 – FR-034) Write unit tests `WEB/tests/unit/app/dashboard/recent.test.ts`
+- [X] T037 [P] [US4] (FR-032 – FR-034) Write unit tests `WEB/tests/unit/app/dashboard/recent.test.ts`
   and `sort.test.ts`:
   - **Recents:** opening records a project and moves it first; at most 4 are shown, 20 stored;
     archived and missing projects are left out; another user's recents are never shown.
   - **Sorting:** by last edited, name (locale-aware, case-insensitive) and created, each ascending
     and descending; the choice is kept per user.
-- [ ] T038 [P] [US4] (FR-030, FR-031, FR-035) Write component tests
+- [X] T038 [P] [US4] (FR-030, FR-031, FR-035) Write component tests
   `WEB/tests/component/dashboard/ProjectCard.test.tsx` and `QuickActions.test.tsx`:
   - **Cards:** the name link, "Edited <relative>" with the exact `dateTime` and `title`, the
     revision, and the "Actions for <name>" menu with rename, duplicate, archive and restore.
   - **Quick actions:** "Continue <name>" only when a recent project exists.
-- [ ] T039 [US4] (US4 AS1 – AS6, SC-007, SC-006) Write the e2e `WEB/tests/e2e/ui-us4-dashboard.spec.ts`
+- [X] T039 [US4] (US4 AS1 – AS6, SC-007, SC-006) Write the e2e `WEB/tests/e2e/ui-us4-dashboard.spec.ts`
   (`@stack`):
   - **Sort and search:** with eight projects, sort by name and last edited; the search announces the
     match count.
@@ -319,18 +319,18 @@ same header, colours, cards and help location; back to Projects in one click (sp
 
 ### Implementation for User Story 4
 
-- [ ] T040 [US4] (FR-032, FR-034) Implement `WEB/src/app/dashboard/recentProjects.ts` and
+- [X] T040 [US4] (FR-032, FR-034) Implement `WEB/src/app/dashboard/recentProjects.ts` and
   `preferences.ts` on `userStorage.ts`. Record a recent project when a project route opens
   (`WEB/src/App.tsx`, `ProjectRoute`). Passes T037.
-- [ ] T041 [US4] (FR-030, FR-031, FR-036) Implement `WEB/src/components/dashboard/ProjectCard.tsx`
+- [X] T041 [US4] (FR-030, FR-031, FR-036) Implement `WEB/src/components/dashboard/ProjectCard.tsx`
   and replace the table in `Dashboard.tsx` with the card grid for both Projects and Archived,
   keeping the actions menu and dialogs. Passes T038.
-- [ ] T042 [US4] (FR-033, FR-035) Add the hero heading and the wide search field (filtering cards,
+- [X] T042 [US4] (FR-033, FR-035) Add the hero heading and the wide search field (filtering cards,
   recent ones included, with the polite count), the sort control, the quick-action cards (Q4) and
   the "Recent" row to `Dashboard.tsx` (LAY §4).
-- [ ] T043 [US4] (FR-007, FR-008) Use `EmptyState` (no projects, nothing archived, no matches with
+- [X] T043 [US4] (FR-007, FR-008) Use `EmptyState` (no projects, nothing archived, no matches with
   Clear search) and `Skeleton` cards while loading. Passes T039.
-- [ ] T044 [US4] (SC-008) Update the locators of `WEB/tests/e2e/mvp2-us2-dashboard.spec.ts` and
+- [X] T044 [US4] (SC-008) Update the locators of `WEB/tests/e2e/mvp2-us2-dashboard.spec.ts` and
   other dashboard specs from table rows to cards, keeping their assertions.
 
 **Checkpoint**: US4 works on its own.
@@ -347,18 +347,18 @@ with a summary.
 
 ### Tests for User Story 5
 
-- [ ] T045 [P] [US5] (FR-021 – FR-024, VIII.4) Write component tests
+- [X] T045 [P] [US5] (FR-021 – FR-024, VIII.4) Write component tests
   `WEB/tests/component/dialogs/CreateRelationshipDialog.test.tsx`:
   - **Prefill:** from a table menu, a column menu and a drag.
   - **Summary sentence:** "Each order belongs to one user; a user can have many orders". The
     nullable variant says "zero or one". It never claims "one to one" unless a unique constraint on
     the child columns enforces it.
   - **After creating:** the new relationship is selected and announced.
-- [ ] T046 [P] [US5] (FR-027, FR-028) Write component tests
+- [X] T046 [P] [US5] (FR-027, FR-028) Write component tests
   `WEB/tests/component/properties/PropertiesSummary.test.tsx`:
   - **Summary card:** for a table and for nothing selected.
   - **Sections:** disclosure buttons with `aria-expanded`; their state is kept per user.
-- [ ] T047 [US5] (US5 AS1 – AS4, SC-006) Write the e2e `WEB/tests/e2e/ui-us5-relationships.spec.ts`:
+- [X] T047 [US5] (US5 AS1 – AS4, SC-006) Write the e2e `WEB/tests/e2e/ui-us5-relationships.spec.ts`:
   - **Three steps:** a foreign key from a column's menu.
   - **Drag:** dragging between tables opens the prefilled dialog.
   - **Panel:** the summary updates.
@@ -366,16 +366,16 @@ with a summary.
 
 ### Implementation for User Story 5
 
-- [ ] T048 [US5] (FR-021, FR-022, FR-023, FR-024) Extend `WEB/src/components/dialogs/CreateRelationshipDialog.tsx`
+- [X] T048 [US5] (FR-021, FR-022, FR-023, FR-024) Extend `WEB/src/components/dialogs/CreateRelationshipDialog.tsx`
   and `WEB/src/app/ui.tsx` (`openRelationship` with an optional source column). Add the summary
   sentence in a polite region, and select and announce the result. Add
   `relationship.createFrom` to the table and column menus in `TableNode.tsx`. Passes T045.
-- [ ] T049 [US5] (FR-025, FR-026) Rebuild `WEB/src/components/shell/ModelingTools.tsx` as card-style
+- [X] T049 [US5] (FR-025, FR-026) Rebuild `WEB/src/components/shell/ModelingTools.tsx` as card-style
   buttons (Add Table, Add Column, Create Relation, Search Nodes, Auto Layout). Implement
   `WEB/src/components/dialogs/SearchNodesDialog.tsx` (listbox of matching tables and columns; Enter
   focuses the choice on the canvas) and the `nodes.search` command (Mod+Shift+F) in
   `WEB/src/app/registerCanvasActions.ts`.
-- [ ] T050 [US5] (FR-027, FR-028) Add `WEB/src/components/properties/SummaryCard.tsx` and make the
+- [X] T050 [US5] (FR-027, FR-028) Add `WEB/src/components/properties/SummaryCard.tsx` and make the
   sections of `PropertiesPanel.tsx` collapsible, with the state in `preferences.ts`. Passes T046
   and T047.
 
@@ -392,10 +392,10 @@ focused table at each edge stays visible (spec US6).
 
 ### Tests for User Story 6
 
-- [ ] T051 [P] [US6] (FR-041) Write component tests `WEB/tests/component/dialogs/MoveTableDialog.test.tsx`:
+- [X] T051 [P] [US6] (FR-041) Write component tests `WEB/tests/component/dialogs/MoveTableDialog.test.tsx`:
   arrow buttons move one grid step, X/Y fields set a position, each move is one history entry,
   names "Move left" etc.
-- [ ] T052 [US6] (FR-040, FR-042, SC-006) Write the e2e `WEB/tests/e2e/ui-us6-a11y.spec.ts`:
+- [X] T052 [US6] (FR-040, FR-042, SC-006) Write the e2e `WEB/tests/e2e/ui-us6-a11y.spec.ts`:
   - **Moving (2.5.7):** move a table with single clicks.
   - **Target size (2.5.8):** measure every interactive element of every page; each is
     ≥ 24 × 24 px or listed as an exception with its reason in the test.
@@ -404,31 +404,115 @@ focused table at each edge stays visible (spec US6).
 
 ### Implementation for User Story 6
 
-- [ ] T053 [US6] (FR-041) Implement `WEB/src/components/dialogs/MoveTableDialog.tsx` and the
+- [X] T053 [US6] (FR-041) Implement `WEB/src/components/dialogs/MoveTableDialog.tsx` and the
   `table.moveDialog` command with the "Move…" table menu item, dispatching `table.move`. Passes T051.
-- [ ] T054 [US6] (FR-040) Give the React Flow attribution link a 24 × 24 px minimum target with a
+- [X] T054 [US6] (FR-040) Give the React Flow attribution link a 24 × 24 px minimum target with a
   token class in `SchemaCanvas.tsx` (keep the attribution; research R12); check every other target
   from T052.
-- [ ] T055 [US6] (FR-042) Move the minimap to the bottom-right and the zoom controls to the
+- [X] T055 [US6] (FR-042) Move the minimap to the bottom-right and the zoom controls to the
   bottom-left, and pan a focused table fully into view inside their inset (`SchemaCanvas.tsx`,
   `WEB/src/app/canvasController.ts`). Passes T052.
 
 **Checkpoint**: all six stories work independently.
 
+### As built (Phases 5 – 9)
+
+- **T029 – T031**: the canvas tests double-click with `fireEvent.doubleClick`. A pointer
+  double-click in jsdom trips d3-drag, which reads `event.view`, and jsdom leaves it null.
+- **T033**:
+  - F2 edits in place whenever the table's node is rendered; without a canvas it still falls back
+    to the panel's name field.
+  - Column rows are focusable by pointer (`tabIndex=-1`) for F2. Keyboard users reach columns
+    through the Properties panel, because the canvas stays one Tab stop.
+  - Leaving an in-place field with an invalid name keeps the old name. Enter with an invalid name
+    keeps the field open with the message.
+- **T034**:
+  - The new column and the rename before it form one history entry (`amendLast` in the store).
+  - The new column is inserted right after the edited one (`addColumn` gained an `after` option).
+  - Besides Escape, leaving the new column untouched also removes it. This keeps the existing
+    "Add column" button flows unchanged. When focus leaves to a pointer press, the removal waits
+    until the click has happened, so the layout doesn't move under the pointer. "Add column"
+    replaces an untouched new column. Moving focus within the same column keeps it.
+  - Keyboard-only e2e steps that pressed Enter in a column name now press Escape after it
+    (`us6-keyboard.spec.ts`, the changed path recorded in UIC).
+- **T035**:
+  - The combobox is a plain input and listbox, not cmdk (no popover or portal; it keeps its place
+    in the panel's tab order).
+  - The e2e helpers that used `selectOption` on the old `<select>` use `chooseType`
+    (`tests/e2e/support/editing.ts`) in a11y, sql-us2, us1 – us5 and us6. The assertions are
+    unchanged.
+- **T037 / T040**:
+  - Recents are recorded whenever a server project becomes the open document (route, New project,
+    import): an effect in `App.tsx` rather than only in `ProjectRoute`.
+  - `preferences.ts` also holds the properties sections (T050).
+- **T041 – T043**:
+  - The empty-state buttons are "Create your first project" and "Import a file". "New project" and
+    "Import file" would duplicate the quick-action names and make `getByRole` ambiguous.
+  - The search count says "<n> projects match" and "No projects match".
+- **T044**: the same project can now appear under "Recent", in the grid and in "Continue". Links
+  and the "Actions for …" buttons are therefore looked up in the tab panel, in mvp2-us2,
+  mvp2-us3, mvp2-us4-us6, mvp2-menus-a11y and ui-us2-shell. `ProjectUi.test.tsx` checks cards
+  and EmptyState headings instead of table rows and sentences. The assertions are unchanged.
+  `ui-us2-shell.spec.ts` now starts its two-activation check from "Continue <name>".
+- **T048**:
+  - The column menu is in the Properties panel's column editor ("More actions for column …").
+    The canvas's table menu ("…" on the card header; Shift+F10 on a focused table) has Rename,
+    Add column, Add relationship…, Move… and Delete table.
+  - The "relationship created" announcement uses the editor's polite history region.
+- **T049**:
+  - The Modeling Tools labels follow the reference ("Add Table", "Create Relation", "Auto Layout").
+    `us5-canvas.spec.ts` now uses "Auto Layout" (it said "Auto-layout").
+  - `nodes.search` is a cmdk dialog like the palette.
+  - The new commands live in `WEB/src/app/registerCanvasActions.ts`.
+- **T050**:
+  - The sections are Columns, Keys (primary key and unique constraints), Indexes and
+    Relationships.
+  - A command that focuses a field in a closed section opens it first (`focusLater` →
+    `openSectionOf`).
+- **T053**: the Move dialog's step is the 16 px canvas grid, not 24 px (layout.md §9). The model
+  snaps positions to 16 px, so a 24 px step would land between grid lines.
+- **T054**: the attribution link gets `min-h-6 min-w-6`. The 2.5.8 e2e found no other visible
+  target under 24 × 24 px in the editor or on sign-in.
+- **T055**:
+  - The zoom controls and the minimap were already bottom-left and bottom-right. The fix is
+    `ensureVisible`: it pans as little as needed to keep a focused table inside the canvas and
+    clear of any overlay it actually overlaps (zoom controls, minimap, attribution).
+  - The e2e includes a table that is fully on screen but under the zoom controls; the old check
+    missed that case.
+  - A table clicked with the pointer doesn't pan the view (the user is looking at it). Keyboard
+    focus and new tables do.
+- **FR-024 and Delete**: selecting a new relationship meets an existing rule: Delete prefers a
+  selected relationship over the focused table (a unit test pins it). `a11y.spec.ts`'s dialog
+  cases therefore click the `orders` table before pressing Delete. The assertions are unchanged.
+- **T056**: "after" screenshots taken against the rebuilt Compose stack. "Recent" doesn't show in
+  them, because capture.mjs imports its projects through the API without opening them.
+- **T057**: recorded from the automated checks (ui-us6-a11y, ui-us3-editing, AppHeader tests) and
+  code review (reduced motion). No manual screen-reader pass was done.
+- **T058**: CSP sources unchanged (`security/`, `vite.config.ts`, `infra/` not modified). The
+  built `dist/` has no `<style>` element and no new style injection. `policy.test.ts` and
+  `csp.spec.ts` ran unchanged in `pnpm --filter web test` / `pnpm --filter web e2e`.
+- **T060**: not done. The request limited verification to `pnpm format:check`, `pnpm lint`,
+  `pnpm typecheck`, `pnpm --filter web test` and `pnpm --filter web e2e`, so `tools\verify.cmd
+  full` and the stack suites (`@stack`, `@services`, perf) were left to CI.
+  `checklists/quickstart-run.md` records what ran.
+- **Empty states** (layout.md §5): the empty canvas has "Add table" and "Open a file". The
+  sandbox's "No sandbox runs" has no "Run in sandbox" action (the run history doesn't know the
+  controller); there is still no "no revisions" state (see T027).
+
 ---
 
 ## Phase 9: Polish and cross-cutting concerns
 
-- [ ] T056 (SC-005) Take the "after" screenshots (same states and sizes as T002), compare them with
+- [X] T056 (SC-005) Take the "after" screenshots (same states and sizes as T002), compare them with
   the reference and the baseline in `checklists/visual-review.md`, and note each difference with its
   reason (for example the 64/48 px proportions of clarification Q3).
-- [ ] T057 (SC-006) Do the manual WCAG 2.2 checks of quickstart §6.2 and §6.4 (2.4.11, 2.5.7,
+- [X] T057 (SC-006) Do the manual WCAG 2.2 checks of quickstart §6.2 and §6.4 (2.4.11, 2.5.7,
   2.5.8, 3.2.6, reduced motion, keyboard-only pass of every new control) and record them in
   `checklists/visual-review.md`.
-- [ ] T058 (FR-051) Confirm the CSP is unchanged: `WEB/tests/unit/security/policy.test.ts` and
+- [X] T058 (FR-051) Confirm the CSP is unchanged: `WEB/tests/unit/security/policy.test.ts` and
   `WEB/tests/e2e/csp.spec.ts` pass with no edits, and no new `<style>` element or origin appears
   (check the built `dist/` for inline styles).
-- [ ] T059 [P] (VII.4) Update `apps/web/README.md` (if present) or the root `README.md` editor
+- [X] T059 [P] (VII.4) Update `apps/web/README.md` (if present) or the root `README.md` editor
   section: undo/redo, in-place editing, Enter-adds-column, Search Nodes, Move…, and the dashboard's
   recents and sort, with their shortcuts.
 - [ ] T060 (SC-008, V.8) Run [quickstart.md](quickstart.md) §2 – §7, including

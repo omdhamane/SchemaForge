@@ -4,6 +4,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./support/a11y";
+import { chooseType } from "./support/editing";
 
 const tools = (page: Page) => page.getByRole("complementary", { name: "Modeling Tools" });
 const properties = (page: Page) => page.getByRole("complementary", { name: "Properties" });
@@ -33,10 +34,12 @@ async function createTable(
       .getByRole("textbox", { name: "Name" });
     await field.fill(column);
     await field.press("Enter");
-    await properties(page)
-      .getByRole("group", { name: `Column ${column}` })
-      .getByRole("combobox", { name: "Type" })
-      .selectOption(type);
+    await chooseType(
+      properties(page)
+        .getByRole("group", { name: `Column ${column}` })
+        .getByRole("combobox", { name: "Type" }),
+      type,
+    );
   }
   if (pk)
     await properties(page)

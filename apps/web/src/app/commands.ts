@@ -13,6 +13,10 @@ export const COMMAND_IDS = [
   "model.undo",
   "model.redo",
   "nav.projects",
+  // Feature 006 (US5, US6): Search Nodes, a relationship from a table or column, the Move dialog.
+  "nodes.search",
+  "relationship.createFrom",
+  "table.moveDialog",
   // Feature 004 (T077, T086, T088).
   "model.saveToFile",
   "project.history",

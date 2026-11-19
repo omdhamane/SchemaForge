@@ -51,6 +51,12 @@ interface DraftFieldProps<T> {
   min?: number;
   max?: number;
   description?: string;
+  /** After Enter, once the value is committed (or unchanged). */
+  onEnter?(): void;
+  /** After Escape reverts the draft. */
+  onEscape?(): void;
+  /** After leaving the field (its commit has run). */
+  onLeave?(event: React.FocusEvent<HTMLInputElement>): void;
 }
 
 function DraftField<T>({
@@ -66,6 +72,9 @@ function DraftField<T>({
   min,
   max,
   description,
+  onEnter,
+  onEscape,
+  onLeave,
 }: DraftFieldProps<T>) {
   const generated = useId();
   const inputId = id ?? generated;
@@ -84,24 +93,27 @@ function DraftField<T>({
     setError(null);
   }
 
-  const commit = () => {
+  /** Returns true if the value is now committed (or was unchanged). */
+  const commit = (): boolean => {
     // Rule 11: a saved file must contain only well-formed Unicode (e.g. no unpaired surrogates
     // from a bad paste), so such text is never committed to the model.
     if (!draft.isWellFormed()) {
       setError("Contains invalid Unicode text. Retype or paste it again.");
-      return;
+      return false;
     }
     const parsed = parse(draft);
     if (parsed === undefined) {
       setDraft(formatted);
       setError(null);
-      return;
+      return true;
     }
     if (format(parsed) === formatted) {
       setError(null);
-      return;
+      return true;
     }
-    setError(onCommit(parsed));
+    const problem = onCommit(parsed);
+    setError(problem);
+    return problem === null;
   };
 
   const describedBy = [error ? errorId : null, description ? descriptionId : null]
@@ -123,14 +135,18 @@ function DraftField<T>({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
+        onBlur={(event) => {
+          commit();
+          onLeave?.(event);
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
-            commit();
+            if (commit()) onEnter?.();
           } else if (e.key === "Escape") {
             setDraft(formatted);
             setError(null);
+            onEscape?.();
           }
         }}
       />

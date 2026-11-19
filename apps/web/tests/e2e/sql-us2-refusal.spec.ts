@@ -4,6 +4,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { header, openFixture, sqlDialog, sqlText } from "./support/sqlExport";
+import { chooseType } from "./support/editing";
 
 const properties = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 const canvas = (page: Page) => page.getByRole("main", { name: "Schema canvas" });
@@ -38,10 +39,12 @@ test("@services refusal lists the error, activates it, and the fixed model gener
 
   // Fix the type mismatch: the child column becomes bigint like its parent.
   await node(page, "orders").click();
-  await properties(page)
-    .getByRole("group", { name: "Column customer_id" })
-    .getByRole("combobox", { name: "Type" })
-    .selectOption("bigint");
+  await chooseType(
+    properties(page)
+      .getByRole("group", { name: "Column customer_id" })
+      .getByRole("combobox", { name: "Type" }),
+    "bigint",
+  );
   await expect(badge(page)).toHaveAccessibleName("Validation: 0 errors, 1 warning");
 
   await generate.click();

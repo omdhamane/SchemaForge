@@ -58,11 +58,20 @@ async function addColumn(page: Page, name: string, type: string) {
       .getByRole("textbox", { name: "Name" }),
   ).toBeFocused();
   await typeAndCommit(page, name);
+  // Feature 006 (FR-018): Enter added the next column; Escape removes it, untouched, and focus
+  // returns to this column's name.
+  const nameField = properties(page)
+    .getByRole("group", { name: `Column ${name}` })
+    .getByRole("textbox", { name: "Name" });
+  await page.keyboard.press("Escape");
+  await expect(nameField).toBeFocused();
+  // Feature 006 (FR-019): the type is a searchable combobox: type it, then Enter.
   const typeList = properties(page)
     .getByRole("group", { name: `Column ${name}` })
     .getByRole("combobox", { name: "Type" });
   await moveFocusTo(page, typeList);
   await page.keyboard.type(type);
+  await page.keyboard.press("Enter");
   await expect(typeList).toHaveValue(type);
 }
 

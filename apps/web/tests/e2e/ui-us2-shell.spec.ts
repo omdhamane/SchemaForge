@@ -1,7 +1,7 @@
 /**
  * T023 (feature 006; US2 AS1 – AS5, SC-004, SC-006; @stack): one header everywhere, help at the
  * same place, one click back to Projects, and the project tools within two activations of the
- * dashboard. The "Continue" card arrives with US4; until then the project's link is the entry.
+ * dashboard's "Continue" card (US4).
  */
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./support/a11y";
@@ -66,7 +66,7 @@ test.describe("US2 consistent shell @stack", () => {
     await newProject(page, "Shop");
     await page.goto("/");
     for (const tool of ["Run in sandbox", "Generate SQL", "History"]) {
-      await page.getByRole("link", { name: "Shop", exact: true }).click(); // 1
+      await page.getByRole("link", { name: /^Continue Shop/ }).click(); // 1
       await banner(page).getByRole("button", { name: tool, exact: true }).click(); // 2
       await expect(page.getByRole("dialog")).toBeVisible();
       await page.keyboard.press("Escape");

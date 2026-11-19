@@ -7,7 +7,6 @@ import { useEditor } from "@/app/store";
 import { uiStore } from "@/app/ui";
 import type { Table } from "@/domain/model";
 import { ForeignKeyProperties } from "./ForeignKeyProperties";
-import { SectionHeading } from "./fields";
 
 export function RelationshipsSection({ table }: { table: Table }) {
   const foreignKeys = useEditor((s) => s.model.schema.foreignKeys);
@@ -17,7 +16,6 @@ export function RelationshipsSection({ table }: { table: Table }) {
 
   return (
     <section aria-labelledby="rel-heading" className="flex flex-col gap-2">
-      <SectionHeading id="rel-heading">Relationships</SectionHeading>
       {related.length === 0 ? (
         <p className="text-xs text-muted-foreground">No relationships.</p>
       ) : null}

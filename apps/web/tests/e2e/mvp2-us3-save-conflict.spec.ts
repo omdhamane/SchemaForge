@@ -67,7 +67,9 @@ test.describe("US3 save, autosave, conflicts @stack", () => {
     await expect(tableOnCanvas(first, "from_first")).toBeVisible();
     await expect(tableOnCanvas(first, "from_second")).toHaveCount(0);
     await toDashboard(first, email);
-    await expect(first.getByRole("link", { name: "Shared (copy)" })).toBeVisible();
+    await expect(
+      first.getByRole("tabpanel").getByRole("link", { name: "Shared (copy)" }),
+    ).toBeVisible();
   });
 
   test("Reload latest discards the local change after a confirmation (AS4)", async ({
@@ -137,7 +139,7 @@ test.describe("US3 save, autosave, conflicts @stack", () => {
     const email = await signUp(page);
     const url = await newProject(page, "Old");
     await toDashboard(page, email);
-    await page.getByRole("button", { name: "Actions for Old" }).click();
+    await page.getByRole("tabpanel").getByRole("button", { name: "Actions for Old" }).click();
     await page.getByRole("menuitem", { name: "Archive" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Archive" }).click();
     await page.goto(url);

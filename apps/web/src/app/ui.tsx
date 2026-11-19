@@ -6,6 +6,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { openSectionOf } from "./propertiesSections";
 import type { Severity, TargetKind } from "@/domain/validation/engine";
 
 export interface ConfirmRequest {
@@ -22,6 +23,8 @@ export interface ConfirmRequest {
 export interface RelationshipRequest {
   childTableId: string | null;
   parentTableId: string | null;
+  /** The child column it starts from (a column's menu; feature 006, FR-021). */
+  childColumnId: string | null;
   /** Element to focus when the form closes (falls back to the canvas tab stop). */
   returnFocus: HTMLElement | null;
 }
@@ -62,7 +65,11 @@ export interface UiState {
   setFileName(name: string | null): void;
   /** Open Create Relationship form, if any (T064). */
   relationship: RelationshipRequest | null;
-  openRelationship(init: { childTableId?: string | null; parentTableId?: string | null }): void;
+  openRelationship(init: {
+    childTableId?: string | null;
+    parentTableId?: string | null;
+    childColumnId?: string | null;
+  }): void;
   closeRelationship(): void;
   openConfirm(request: Omit<ConfirmRequest, "returnFocus">): void;
   closeConfirm(): void;
@@ -77,6 +84,20 @@ export interface UiState {
    * returns there on close.
    */
   dialogReturnFocus: HTMLElement | null;
+  /** The table or column name being edited in place on the canvas (feature 006, FR-016, FR-017). */
+  inlineEdit: InlineEdit | null;
+  setInlineEdit(edit: InlineEdit | null): void;
+  /** Search Nodes dialog (feature 006, FR-026). */
+  searchOpen: boolean;
+  setSearchOpen(open: boolean): void;
+  /** The table whose Move dialog is open (feature 006, FR-041). */
+  moveTableId: string | null;
+  setMoveTable(tableId: string | null): void;
+}
+
+export interface InlineEdit {
+  kind: "table" | "column";
+  id: string;
 }
 
 export type UiStore = StoreApi<UiState>;
@@ -116,6 +137,7 @@ export function createUiStore(): UiStore {
         relationship: {
           childTableId: init.childTableId ?? null,
           parentTableId: init.parentTableId ?? null,
+          childColumnId: init.childColumnId ?? null,
           returnFocus:
             document.activeElement instanceof HTMLElement ? document.activeElement : null,
         },
@@ -139,6 +161,14 @@ export function createUiStore(): UiStore {
     setPaletteOpen: (paletteOpen) =>
       set(paletteOpen ? { paletteOpen, dialogReturnFocus: activeElement() } : { paletteOpen }),
     dialogReturnFocus: null,
+    inlineEdit: null,
+    setInlineEdit: (inlineEdit) => set({ inlineEdit }),
+    searchOpen: false,
+    setSearchOpen: (searchOpen) =>
+      set(searchOpen ? { searchOpen, dialogReturnFocus: activeElement() } : { searchOpen }),
+    moveTableId: null,
+    setMoveTable: (moveTableId) =>
+      set(moveTableId ? { moveTableId, dialogReturnFocus: activeElement() } : { moveTableId }),
   }));
 }
 
@@ -165,12 +195,23 @@ export function useUi<T>(selector: (state: UiState) => T): T {
  * commit, one for layout). Returns a promise for tests.
  */
 export function focusLater(id: string): Promise<void> {
+  const focus = (element: HTMLElement | null) => {
+    if (element instanceof HTMLInputElement) element.select();
+    element?.focus();
+  };
   return new Promise((resolve) => {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const element = document.getElementById(id);
-        if (element instanceof HTMLInputElement) element.select();
-        element?.focus();
+        // Inside a closed properties section (feature 006, FR-028): open it, then focus.
+        if (openSectionOf(element)) {
+          requestAnimationFrame(() => {
+            focus(document.getElementById(id));
+            resolve();
+          });
+          return;
+        }
+        focus(element);
         resolve();
       }),
     );
@@ -186,4 +227,5 @@ export function focusCanvas(): void {
 export const domIds = {
   tableName: "properties-table-name",
   columnName: (columnId: string) => `column-name-${columnId}`,
+  inlineName: (kind: "table" | "column", id: string) => `inline-${kind}-name-${id}`,
 };

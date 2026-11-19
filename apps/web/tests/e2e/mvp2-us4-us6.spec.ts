@@ -85,7 +85,9 @@ test.describe("US5 isolation @stack", () => {
     await expect(benPage.getByText("secret")).toHaveCount(0);
 
     await anaPage.goto("/");
-    await expect(anaPage.getByRole("link", { name: "Private" })).toBeVisible();
+    await expect(
+      anaPage.getByRole("tabpanel").getByRole("link", { name: "Private" }),
+    ).toBeVisible();
     await ana.close();
     await ben.close();
   });

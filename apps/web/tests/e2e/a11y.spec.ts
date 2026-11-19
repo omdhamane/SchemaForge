@@ -8,6 +8,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./support/a11y";
 import { installFsAccessFake, stageFile } from "./support/fsAccessFake";
 import { openFixture, sqlDialog, sqlText } from "./support/sqlExport";
+import { chooseType } from "./support/editing";
 
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const tools = (page: Page) => page.getByRole("complementary", { name: "Modeling Tools" });
@@ -32,10 +33,12 @@ async function createTable(page: Page, name: string, columns: string[], pk?: str
       .getByRole("textbox", { name: "Name" });
     await field.fill(column);
     await field.press("Enter");
-    await properties(page)
-      .getByRole("group", { name: `Column ${column}` })
-      .getByRole("combobox", { name: "Type" })
-      .selectOption("bigint");
+    await chooseType(
+      properties(page)
+        .getByRole("group", { name: `Column ${column}` })
+        .getByRole("combobox", { name: "Type" }),
+      "bigint",
+    );
   }
   if (pk)
     await properties(page)
@@ -130,6 +133,9 @@ test("keyboard focus is always visible", async ({ page }) => {
 test.describe("dialogs: no violations, and focus returns to where it was", () => {
   test.beforeEach(async ({ page }) => {
     await populate(page);
+    // Feature 006 (FR-024) selects the new relationship, and Delete prefers a selected
+    // relationship: select the table, as a user would before deleting it.
+    await node(page, "orders").click();
     await node(page, "orders").focus();
   });
 

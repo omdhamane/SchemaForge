@@ -23,10 +23,10 @@ Properties, issues list).
 | `model.saveAs` | Save as new file | `Ctrl/Cmd+Shift+S` | Header menu | FR-080 |
 | `sql.generate` | Generate PostgreSQL SQL (preview, copy, download), *added by feature 003* | `Ctrl/Cmd+Alt+G` | Header button, palette | 003 FR-001 |
 | `table.create` | Create table, select + focus its name field | `T` | Modeling Tools button | FR-010/012 |
-| `table.rename` | Rename selected table | `F2` | Properties name field | FR-010/011 |
+| `table.rename` | Rename selected table: in place on the canvas, or the focused column's name if a column row has focus (changed by feature 006, see `specs/006-ui-ux-polish/contracts/ui-commands.md`) | `F2` | Properties name field; double-click the name on the canvas | FR-010/011; 006 FR-016, FR-017 |
 | `table.delete` | Delete selected table (confirm) | `Delete` | Properties / context menu | FR-013 |
 | `table.move` | Move selected table one grid step | `Shift+Arrow` (`Ctrl/Cmd+Shift+Arrow` = 4 steps) | Properties X/Y fields | FR-061 |
-| `column.add` | Add column to selected table, focus its name | `C` | Properties "Add column" | FR-020 |
+| `column.add` | Add column to selected table, focus its name | `C` | Properties "Add column"; Enter in a column name adds the next column after it, and Escape on that new, untouched column removes it (feature 006, FR-018) | FR-020; 006 FR-018 |
 | `column.edit` | Edit name/type/length/precision/scale/nullable/default/identity | — | Properties column row | FR-021–024 |
 | `column.reorder` | Move column up/down | `Alt+↑ / Alt+↓` | Properties up/down buttons | FR-020 |
 | `column.delete` | Delete column (confirm if referenced) | `Delete` in column row | Properties | Edge Cases |

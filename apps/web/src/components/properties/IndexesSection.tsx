@@ -8,13 +8,7 @@ import { deriveNames, displayName } from "@/domain/naming";
 import { ColumnListPicker } from "./ColumnListPicker";
 import { highlightClass, useIssueHighlightLookup } from "@/app/useIssueHighlight";
 import { IssueBadge } from "@/components/validation/IssueBadge";
-import {
-  CheckboxField,
-  IconButton,
-  OptionalTextField,
-  SectionHeading,
-  selectClass,
-} from "./fields";
+import { CheckboxField, IconButton, OptionalTextField, selectClass } from "./fields";
 
 export function IndexesSection({ table }: { table: Table }) {
   const model = useEditor((s) => s.model);
@@ -24,7 +18,6 @@ export function IndexesSection({ table }: { table: Table }) {
 
   return (
     <section aria-labelledby="idx-heading" className="flex flex-col gap-2">
-      <SectionHeading id="idx-heading">Indexes</SectionHeading>
       {table.indexes.map((index) => {
         const label = displayName(names, index);
         return (

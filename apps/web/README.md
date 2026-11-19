@@ -65,6 +65,25 @@ docker compose up --build -d --wait
 Run the end-to-end and accessibility suites against it with `pnpm e2e:container`. Details, port
 changes, health, logs and troubleshooting: [`infra/compose/README.md`](../../infra/compose/README.md).
 
+## Editing and navigation (feature 006)
+
+`Ctrl` is `⌘` on macOS. Every action is also in the command palette (`Ctrl+K`).
+
+| What | How |
+| --- | --- |
+| Undo / Redo | `Ctrl+Z` / `Ctrl+Shift+Z` (also `Ctrl+Y` on Windows and Linux), or the editor bar buttons. Every model change can be undone, up to 100 steps; opening a file or project starts a new history. In a text field, `Ctrl+Z` undoes the typing. |
+| Rename in place | Double-click a table's or column's name on the canvas, or press `F2` on a focused table (or a focused column row). `Enter` or leaving the field applies it, `Esc` cancels. |
+| Enter adds the next column | `Enter` in a column name (canvas or Properties) adds a new column after it, ready to name; `Esc` on that new, untouched column removes it. |
+| Column type | Type to filter the list, `↓`/`↑` to move, `Enter` to choose, `Esc` to keep the old type. |
+| Search Nodes | `Ctrl+Shift+F`, or Modeling Tools → Search Nodes: find a table or column and go to it. |
+| Move without dragging | The table menu (`…` on the table, or `Shift+F10` on a focused table) → Move…: arrow buttons and X/Y fields. `Shift+Arrow` still moves a focused table one grid step. |
+| Relationships | The table menu or a column's menu (`…` in Properties) → Add relationship…, Modeling Tools → Create Relation, `R`, or drag between tables. The dialog says what the relationship means. |
+| Dashboard | Project cards with search, sort (last edited, name, created; kept per user), the last four projects opened under "Recent", and "Continue <project>". |
+| Back to projects | "Projects" in the header or the breadcrumb (asks first if a local file has unsaved changes). |
+
+Recent projects and preferences (dashboard sort, open sections of Properties) are kept in the
+browser's storage for the signed-in user, keyed by user ID (never the email).
+
 ## Supported browsers
 
 | Browser                         | Support                                                                                      |
@@ -78,8 +97,8 @@ With the fallback, every save is a download, so the browser decides the file nam
 
 ## Known limitations (MVP 1)
 
-- **No undo/redo.** Deletions that affect other objects ask for confirmation first; save often.
-- No browser storage: unsaved work is lost when the tab closes (the editor warns before closing).
+- Unsaved work on a local file is lost when the tab closes (the editor warns before closing); the
+  undo history isn't kept across reloads.
 - Single user, PostgreSQL only, no SQL/DDL export (planned for later features).
 
 ## Project layout

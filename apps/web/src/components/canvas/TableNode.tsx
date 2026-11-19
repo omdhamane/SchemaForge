@@ -3,15 +3,36 @@
  * PK / NOT NULL / identity markers. The node is a labelled group ("Table customer, 4 columns,
  * primary key id") holding the canvas's roving tab stop when focused. Markers have text
  * equivalents for screen readers; color is never the only cue. T065 adds connection handles.
+ *
+ * Feature 006: names edit in place (double-click or F2; FR-016, FR-017), Enter in a column name
+ * adds the next column (FR-018), PK/FK badges (contracts/layout.md §3), and a table menu (Rename,
+ * Add column, Add relationship…, Move…, Delete table; Shift+F10 opens it).
  */
-import { memo, useMemo } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { KeyRound } from "lucide-react";
+import { KeyRound, MoreHorizontal } from "lucide-react";
 import type { TableFlowNode } from "@/app/canvasSelectors";
-import { useEditor } from "@/app/store";
+import { addColumnAfter, discardPendingColumn, discardPendingColumnSoon } from "@/app/columnEntry";
+import { commandRegistry, type CommandId } from "@/app/commands";
+import { useEditor, useEditorStoreApi } from "@/app/store";
+import { domIds, useUi, useUiStoreApi } from "@/app/ui";
 import { useTableIssueHighlight } from "@/app/useIssueHighlight";
 import { IssueBadge } from "@/components/validation/IssueBadge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { renameColumn } from "@/domain/commands/columnCommands";
+import { renameTable } from "@/domain/commands/tableCommands";
 import { formatDataType } from "@/domain/dataTypes";
+import { InlineName } from "./InlineName";
+
+/** Focuses a table node, or one of its column rows, after React has rendered. */
+function focusOnCanvas(selector: string) {
+  requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus());
+}
 
 /** PK and FK badges: amber text on an amber tint (contracts/layout.md §3). */
 const keyBadge = "rounded bg-sf-amber/15 px-1 font-semibold text-sf-amber-text";
@@ -29,6 +50,26 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
     [foreignKeys, table.id],
   );
   const name = table.name || "(unnamed)";
+  const editor = useEditorStoreApi();
+  const ui = useUiStoreApi();
+  const editing = useUi((s) => s.inlineEdit);
+  const editingTable = editing?.kind === "table" && editing.id === table.id;
+  const editingColumn = editing?.kind === "column" ? editing.id : null;
+  // The revision before a column rename was committed (Enter then joins the new column to it).
+  const revisionBefore = useRef<number | null>(null);
+  const tableSelector = `[data-table-id="${table.id}"]`;
+  const columnSelector = (id: string) => `[data-canvas-column-id="${id}"]`;
+  const [menuOpen, setMenuOpen] = useState(false);
+  /** Runs a table command for this table (the menu's items; feature 006, FR-021, FR-041). */
+  const runForTable = (command: CommandId) => {
+    editor.getState().select({ kind: "table", id: table.id });
+    editor.getState().setFocusedTable(table.id);
+    commandRegistry.run(command);
+  };
+  const endEdit = (refocus: boolean, selector = tableSelector) => {
+    ui.getState().setInlineEdit(null);
+    if (refocus) focusOnCanvas(selector);
+  };
   // Highlight while the selection is a validation issue's target in this table (T083).
   const severity = useTableIssueHighlight(table.id);
   const ring =
@@ -41,6 +82,8 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
   return (
     // Roving tabindex on a labelled group is required by contracts/ui-commands.md: the canvas is a
     // composite widget whose focusable items are tables (one Tab stop, arrow keys move focus).
+    // The focused table also takes Shift+F10 / the context-menu key to open its menu (feature 006).
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       role="group"
       aria-label={label}
@@ -49,6 +92,14 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
       data-region-focus={tabStop ? "" : undefined}
       data-table-id={table.id}
       data-issue-highlight={severity ?? undefined}
+      onKeyDown={(event) => {
+        // Shift+F10 or the context-menu key opens the table's menu (feature 006).
+        if (event.target !== event.currentTarget) return;
+        if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+          event.preventDefault();
+          setMenuOpen(true);
+        }
+      }}
       className={[
         "w-64 rounded-card border bg-surface text-ink shadow-card",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
@@ -70,9 +121,62 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
         aria-hidden="true"
         className="size-3! border-2! border-sf-white! bg-sf-navy!"
       />
-      <div className="truncate rounded-t-card bg-header px-3 py-2 text-sm font-semibold text-header-foreground">
-        {name}
-      </div>
+      {editingTable ? (
+        <div className="rounded-t-card bg-header px-2 py-1.5">
+          <InlineName
+            id={domIds.inlineName("table", table.id)}
+            label="Table name"
+            value={table.name}
+            onCommit={(next) => {
+              const result = editor.getState().dispatch(renameTable(table.id, next));
+              return result.ok ? null : result.reason;
+            }}
+            onDone={(refocus) => endEdit(refocus)}
+          />
+        </div>
+      ) : (
+        <div className="flex items-center rounded-t-card bg-header text-header-foreground">
+          <div
+            className="min-w-0 flex-1 truncate px-3 py-2 text-sm font-semibold"
+            onDoubleClick={(event) => {
+              event.stopPropagation();
+              ui.getState().setInlineEdit({ kind: "table", id: table.id });
+            }}
+          >
+            {name}
+          </div>
+          <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
+            <DropdownMenuTrigger
+              // One Tab stop per canvas: the menu is reached with Shift+F10 on the table, or the
+              // pointer; every item is also a command in the palette.
+              tabIndex={-1}
+              aria-label={`Actions for table ${name}`}
+              className="nodrag nopan mr-1 inline-flex size-6 shrink-0 items-center justify-center rounded hover:bg-header-hover focus-visible:outline-2 focus-visible:outline-focus-ring-on-dark"
+            >
+              <MoreHorizontal aria-hidden="true" className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-44">
+              <DropdownMenuItem
+                onSelect={() => ui.getState().setInlineEdit({ kind: "table", id: table.id })}
+              >
+                Rename
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => runForTable("column.add")}>
+                Add column
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => runForTable("relationship.createFrom")}>
+                Add relationship…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => runForTable("table.moveDialog")}>
+                Move…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => runForTable("table.delete")}>
+                Delete table
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
       {severity ? (
         <div className="px-3 pt-1.5">
           <IssueBadge severity={severity} />
@@ -85,13 +189,58 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
           {table.columns.map((column) => {
             const inPk = pk.has(column.id);
             return (
-              <li key={column.id} className="flex items-center gap-2 px-3 py-1 text-xs">
+              <li
+                key={column.id}
+                data-canvas-column-id={column.id}
+                // Focusable by pointer, so F2 can rename the column in place (FR-017).
+                tabIndex={-1}
+                className="flex items-center gap-2 px-3 py-1 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
+              >
                 <span className="flex w-4 justify-center" aria-hidden="true">
                   {inPk ? <KeyRound className="size-3.5 text-sf-amber-text" /> : null}
                 </span>
-                <span className={`min-w-0 flex-1 truncate ${inPk ? "font-semibold" : ""}`}>
-                  {column.name || "(unnamed)"}
-                </span>
+                {editingColumn === column.id ? (
+                  <InlineName
+                    key={column.id}
+                    className="min-w-0 flex-1"
+                    id={domIds.inlineName("column", column.id)}
+                    label={`Column name of ${name}`}
+                    value={column.name}
+                    onCommit={(next) => {
+                      revisionBefore.current = editor.getState().revision;
+                      const result = editor.getState().dispatch(renameColumn(column.id, next));
+                      return result.ok ? null : result.reason;
+                    }}
+                    onEnter={() => {
+                      const before = revisionBefore.current ?? editor.getState().revision;
+                      revisionBefore.current = null;
+                      const added = addColumnAfter(editor, column.id, before);
+                      if (added) ui.getState().setInlineEdit({ kind: "column", id: added });
+                      else endEdit(true, columnSelector(column.id));
+                    }}
+                    onEscape={() => {
+                      const previous = discardPendingColumn(editor, column.id);
+                      endEdit(
+                        true,
+                        previous ? columnSelector(previous) : columnSelector(column.id),
+                      );
+                    }}
+                    onDone={(refocus) => {
+                      if (!refocus) discardPendingColumnSoon(editor, column.id);
+                      endEdit(refocus, columnSelector(column.id));
+                    }}
+                  />
+                ) : (
+                  <span
+                    className={`min-w-0 flex-1 truncate ${inPk ? "font-semibold" : ""}`}
+                    onDoubleClick={(event) => {
+                      event.stopPropagation();
+                      ui.getState().setInlineEdit({ kind: "column", id: column.id });
+                    }}
+                  >
+                    {column.name || "(unnamed)"}
+                  </span>
+                )}
                 <span className="shrink-0 font-mono text-muted-foreground">
                   {formatDataType(column)}
                 </span>

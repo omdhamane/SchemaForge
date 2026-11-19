@@ -27,6 +27,8 @@ import {
   parentKeyCandidates,
 } from "@/domain/commands/fkCommands";
 import { findTable, type ForeignKey } from "@/domain/model";
+import { historyAnnouncer } from "@/app/history/announcer";
+import { relationshipSummary } from "@/app/relationshipSummary";
 
 export const REFERENTIAL_ACTIONS: ReadonlyArray<ForeignKey["onDelete"]> = [
   "NO ACTION",
@@ -49,6 +51,8 @@ function RelationshipForm({ request }: { request: RelationshipRequest }) {
   const [parentTableId, setParentTableId] = useState(request.parentTableId ?? "");
   const [keyId, setKeyId] = useState("");
   const [pairs, setPairs] = useState<Record<string, string>>({});
+  // From a column's menu (feature 006, FR-021): that column pairs with the first key column.
+  const [sourceColumnId, setSourceColumnId] = useState(request.childColumnId ?? "");
   const [onDelete, setOnDelete] = useState<ForeignKey["onDelete"]>("NO ACTION");
   const [onUpdate, setOnUpdate] = useState<ForeignKey["onDelete"]>("NO ACTION");
 
@@ -64,6 +68,7 @@ function RelationshipForm({ request }: { request: RelationshipRequest }) {
   // Default each pairing to a child column named <parent>_<column>, when the user has not chosen.
   const childColumnFor = (parentColumnId: string): string => {
     if (pairs[parentColumnId] !== undefined) return pairs[parentColumnId];
+    if (sourceColumnId && key?.columnIds[0] === parentColumnId) return sourceColumnId;
     const parentColumn = parent?.columns.find((c) => c.id === parentColumnId);
     const guess = child?.columns.find((c) => c.name === `${parent?.name}_${parentColumn?.name}`);
     return guess?.id ?? "";
@@ -90,10 +95,23 @@ function RelationshipForm({ request }: { request: RelationshipRequest }) {
   }
   const canCreate = complete && reason === null;
 
+  const summary = complete && input && reason === null ? relationshipSummary(model, input) : null;
+
   const create = () => {
     if (!input || !canCreate) return;
+    const before = new Set(store.getState().model.schema.foreignKeys.map((fk) => fk.id));
     const result = store.getState().dispatch(createForeignKey(input));
-    if (result.ok) close();
+    if (!result.ok) return;
+    close();
+    // Select and announce the new relationship (feature 006, FR-024).
+    const created = result.model.schema.foreignKeys.find((fk) => !before.has(fk.id));
+    if (created) store.getState().select({ kind: "foreignKey", id: created.id });
+    uiStore.getState().revealTable(childTableId);
+    historyAnnouncer
+      .getState()
+      .announce(
+        `Relationship ${child?.name || "(unnamed)"} → ${parent?.name || "(unnamed)"} created`,
+      );
   };
 
   return (
@@ -112,6 +130,7 @@ function RelationshipForm({ request }: { request: RelationshipRequest }) {
           onChange={(e) => {
             setChildTableId(e.target.value);
             setPairs({});
+            setSourceColumnId("");
           }}
         >
           <option value="" disabled>
@@ -235,6 +254,16 @@ function RelationshipForm({ request }: { request: RelationshipRequest }) {
           {reason}
         </p>
       ) : null}
+
+      {/* Feature 006 (FR-023): what the relationship means, updated as the choices change. */}
+      <p
+        role="status"
+        aria-live="polite"
+        data-testid="relationship-summary"
+        className={summary ? "rounded-input bg-sf-surface-muted p-2 text-sm text-ink" : "sr-only"}
+      >
+        {summary ?? ""}
+      </p>
 
       <p className="text-xs text-muted-foreground">
         Cardinality (one-to-one or one-to-many) follows from your keys. For a many-to-many

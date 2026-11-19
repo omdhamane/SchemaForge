@@ -71,6 +71,12 @@ export interface EditorState {
   undo(): string | null;
   /** Re-applies the last undone change; its label, or null if nothing was redone. */
   redo(): string | null;
+  /**
+   * Runs `fn` as part of the last history entry (feature 006, FR-018: "Enter adds the next column"
+   * joins the rename before it; removing an untouched new column leaves no entry). The entry is
+   * relabelled; if the model ends up as it was before the entry, the entry is dropped.
+   */
+  amendLast<T>(label: string, fn: () => T): T;
 }
 
 export type EditorStore = StoreApi<EditorState>;
@@ -180,6 +186,36 @@ export function createEditorStore(options: EditorStoreOptions = {}): EditorStore
             const start = groupStart;
             groupStart = null;
             if (get().revision !== start.revision) record(start);
+          }
+        }
+      },
+
+      amendLast(label, fn) {
+        const last = get().past.at(-1);
+        if (!last) return fn();
+        groupDepth++;
+        try {
+          return fn();
+        } finally {
+          groupDepth--;
+          const state = get();
+          const same =
+            JSON.stringify(state.model.schema) === JSON.stringify(last.model.schema) &&
+            JSON.stringify(state.model.layout.tables) === JSON.stringify(last.model.layout.tables);
+          const past = state.past.slice(0, -1);
+          if (same) {
+            // Back where the entry started: no entry, and the revision (clean/dirty) as before it.
+            set({
+              past,
+              future: [],
+              revision: last.revision,
+              model:
+                last.model.layout.viewport === state.model.layout.viewport
+                  ? last.model
+                  : state.model,
+            });
+          } else {
+            set({ past: [...past, { ...last, label }], future: [] });
           }
         }
       },

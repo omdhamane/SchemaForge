@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "zustand";
 import { commandRegistry } from "@/app/commands";
 import { createFileService } from "@/app/fileService/fileService";
+import { recordRecent } from "@/app/dashboard/recentProjects";
 import { appNavigation, routeTitle } from "@/app/navigation";
 import {
   appAutosave,
@@ -36,6 +37,8 @@ import { ConfirmDeleteDialog } from "@/components/dialogs/ConfirmDeleteDialog";
 import { ConflictDialog } from "@/components/dialogs/ConflictDialog";
 import { CreateRelationshipDialog } from "@/components/dialogs/CreateRelationshipDialog";
 import { MessageDialog } from "@/components/dialogs/MessageDialog";
+import { MoveTableDialog } from "@/components/dialogs/MoveTableDialog";
+import { SearchNodesDialog } from "@/components/dialogs/SearchNodesDialog";
 import { SqlExportDialog } from "@/components/dialogs/SqlExportDialog";
 import { ShortcutsDialog } from "@/components/dialogs/ShortcutsDialog";
 import { UnsavedChangesDialog } from "@/components/dialogs/UnsavedChangesDialog";
@@ -160,6 +163,8 @@ function EditorApp() {
         }}
       />
       <CommandPalette />
+      <SearchNodesDialog />
+      <MoveTableDialog />
       <ConflictDialog
         autosave={appAutosave}
         onSaveAsCopy={async () => {
@@ -288,6 +293,14 @@ export function App() {
   const effective = status === "unknown" && checkTimedOut ? "signedOut" : status;
 
   useEffect(() => unsavedGuard.installBeforeUnload(window), []);
+  // Recent projects (feature 006, FR-034): a server project opened here, for the signed-in user.
+  const openProjectId = useStore(appDocumentSource, (s) =>
+    s.source.kind === "server" ? s.source.projectId : null,
+  );
+  const userId = useStore(appSession, (s) => s.user?.id ?? null);
+  useEffect(() => {
+    if (openProjectId && userId) recordRecent(userId, openProjectId);
+  }, [openProjectId, userId]);
   useEffect(() => {
     void appSession.getState().start();
     const timeout = setTimeout(() => setCheckTimedOut(true), SESSION_CHECK_MS);
