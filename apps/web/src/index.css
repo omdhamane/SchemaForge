@@ -96,7 +96,7 @@
 
 /* React Flow canvas colors from tokens (its stylesheet's defaults are not token-based). */
 .react-flow {
-  --xy-background-color: var(--color-canvas);
+  --xy-background-color: var(--color-diagram);
   --xy-background-pattern-dots-color-default: var(--color-sf-input-border);
   --xy-minimap-background-color-default: var(--color-surface);
   --xy-minimap-mask-background-color-default: color-mix(
@@ -128,5 +128,21 @@
   body {
     height: 100%;
     overflow: hidden;
+  }
+}
+
+/*
+ * Feature 006 (FR-008, WCAG 2.3.3): honour prefers-reduced-motion everywhere, including the
+ * open/close animations of dialogs, menus and popovers. Durations are near zero rather than
+ * `none`, so animationend/transitionend still fire and the components finish their state changes.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

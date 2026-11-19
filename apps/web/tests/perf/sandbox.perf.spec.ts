@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { installFsAccessFake } from "../e2e/support/fsAccessFake";
 import { importProject, panel, runButton } from "../e2e/support/sandbox";
+import { checkTargets, recordSuite } from "./support/report";
 
 const BASE = process.env.SF_SANDBOX_PERF_BASE_URL;
 const OUTPUT = join(import.meta.dirname, "../../test-results/sandbox-perf.json");
@@ -51,5 +52,8 @@ test("sandbox: the perf model's result is shown within 15 s (median of 5)", asyn
   mkdirSync(join(OUTPUT, ".."), { recursive: true });
   writeFileSync(OUTPUT, `${JSON.stringify({ samples, median, budgetMs: BUDGET_MS }, null, 2)}\n`);
   console.log(`sandbox perf: samples ${samples.join(", ")} ms; median ${median} ms`);
-  expect(median).toBeLessThan(BUDGET_MS);
+  const missed =
+    median < BUDGET_MS ? [] : [`sandbox result: median ${median} ms ≥ ${BUDGET_MS} ms`];
+  recordSuite("sandbox", { samples, median, budgetMs: BUDGET_MS }, missed);
+  checkTargets("sandbox", missed);
 });

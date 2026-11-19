@@ -4,6 +4,7 @@
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./support/a11y";
+import { chooseType } from "./support/editing";
 
 const tools = (page: Page) => page.getByRole("complementary", { name: "Modeling Tools" });
 const properties = (page: Page) => page.getByRole("complementary", { name: "Properties" });
@@ -34,10 +35,12 @@ async function createTable(
       .getByRole("textbox", { name: "Name" });
     await field.fill(column);
     await field.press("Enter");
-    await properties(page)
-      .getByRole("group", { name: `Column ${column}` })
-      .getByRole("combobox", { name: "Type" })
-      .selectOption(type);
+    await chooseType(
+      properties(page)
+        .getByRole("group", { name: `Column ${column}` })
+        .getByRole("combobox", { name: "Type" }),
+      type,
+    );
   }
   if (pk)
     await properties(page)
@@ -198,7 +201,7 @@ test("3 — auto-layout rearranges a cluttered diagram without overlaps", async 
   for (const name of ["a", "b", "c", "d", "e"]) await setPosition(page, name, 96, 64); // all stacked
   expect(overlapping(await boxes(page))).toBe(true);
 
-  await tools(page).getByRole("button", { name: "Auto-layout" }).click();
+  await tools(page).getByRole("button", { name: "Auto Layout" }).click();
   await expect.poll(async () => overlapping(await boxes(page))).toBe(false);
   await expect(nodes(page)).toHaveCount(5);
   await expectNoA11yViolations(page);

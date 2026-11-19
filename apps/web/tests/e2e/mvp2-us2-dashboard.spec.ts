@@ -18,6 +18,12 @@ const MINIMAL = readFileSync(
   "utf8",
 );
 
+/**
+ * The project cards of the current view (feature 006: the same project can also appear under
+ * "Recent" and in the "Continue" card, so links are looked up in the tab panel).
+ */
+const grid = (page: Page) => page.getByRole("tabpanel");
+
 /** A project's open actions menu, by the project's exact name (another may still be closing). */
 const actions = (page: Page, name: string) =>
   page.getByRole("menu", { name: `Actions for ${name}`, exact: true });
@@ -27,7 +33,9 @@ test.describe("US2 dashboard @stack", () => {
     page,
   }) => {
     await signUp(page);
-    await expect(page.getByText("No projects yet. Create one or import a file.")).toBeVisible();
+    // Feature 006: the empty state is a heading and a sentence.
+    await expect(page.getByRole("heading", { name: "No projects yet" })).toBeVisible();
+    await expect(page.getByText("Create one or import a file.")).toBeVisible();
     for (const name of [/New project/, /Open local file/, /Import file/]) {
       await expect(page.getByRole("button", { name })).toBeVisible();
     }
@@ -43,11 +51,11 @@ test.describe("US2 dashboard @stack", () => {
     await expect(saveStatus(page)).toHaveText(/Saved \d/, { timeout: 10_000 });
     await toDashboard(page, email);
 
-    await expect(page.getByRole("link", { name: "Shop" })).toBeVisible();
+    await expect(grid(page).getByRole("link", { name: "Shop" })).toBeVisible();
     await expectNoA11yViolations(page);
 
     // Rename (AS3).
-    await page.getByRole("button", { name: "Actions for Shop" }).click();
+    await grid(page).getByRole("button", { name: "Actions for Shop" }).click();
     await actions(page, "Shop").getByRole("menuitem", { name: "Rename" }).click();
     const rename = page.getByRole("dialog", { name: "Rename project" });
     await expect(rename).toBeVisible();
@@ -56,36 +64,36 @@ test.describe("US2 dashboard @stack", () => {
     await expectNoA11yViolations(page);
     await rename.getByLabel("Project name").fill("Store");
     await rename.getByRole("button", { name: "Rename" }).click();
-    await expect(page.getByRole("link", { name: "Store", exact: true })).toBeVisible();
+    await expect(grid(page).getByRole("link", { name: "Store", exact: true })).toBeVisible();
 
     // Duplicate (AS4): "<name> (copy)" with the same model.
-    await page.getByRole("button", { name: "Actions for Store" }).click();
+    await grid(page).getByRole("button", { name: "Actions for Store" }).click();
     await actions(page, "Store").getByRole("menuitem", { name: "Duplicate" }).click();
-    await expect(page.getByRole("link", { name: "Store (copy)" })).toBeVisible();
+    await expect(grid(page).getByRole("link", { name: "Store (copy)" })).toBeVisible();
     // Let that menu finish closing, so only the next one is open.
     await expect(page.locator(`[role="menu"]`)).toHaveCount(0);
 
     // Archive the copy (AS5); it moves to Archived and can be restored.
-    await page.getByRole("button", { name: "Actions for Store (copy)" }).click();
+    await grid(page).getByRole("button", { name: "Actions for Store (copy)" }).click();
     await actions(page, "Store (copy)").getByRole("menuitem", { name: "Archive" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Archive" }).click();
-    await expect(page.getByRole("link", { name: "Store (copy)" })).toHaveCount(0);
+    await expect(grid(page).getByRole("link", { name: "Store (copy)" })).toHaveCount(0);
     await page.getByRole("tab", { name: "Archived" }).click();
-    await expect(page.getByRole("link", { name: "Store (copy)" })).toBeVisible();
+    await expect(grid(page).getByRole("link", { name: "Store (copy)" })).toBeVisible();
     await expectNoA11yViolations(page);
-    await page.getByRole("button", { name: "Actions for Store (copy)" }).click();
+    await grid(page).getByRole("button", { name: "Actions for Store (copy)" }).click();
     await actions(page, "Store (copy)").getByRole("menuitem", { name: "Restore to list" }).click();
-    await expect(page.getByRole("link", { name: "Store (copy)" })).toHaveCount(0);
+    await expect(grid(page).getByRole("link", { name: "Store (copy)" })).toHaveCount(0);
     await page.getByRole("tab", { name: "Projects" }).click();
-    await expect(page.getByRole("link", { name: "Store (copy)" })).toBeVisible();
+    await expect(grid(page).getByRole("link", { name: "Store (copy)" })).toBeVisible();
 
     // Search ignores case (AS6).
     await page.getByLabel("Search projects").fill("COPY");
-    await expect(page.getByRole("link")).toHaveText(["Store (copy)"]);
+    await expect(grid(page).getByRole("link")).toHaveText(["Store (copy)"]);
     await page.getByLabel("Search projects").fill("");
 
     // Open: the editor shows the saved model.
-    await page.getByRole("link", { name: "Store (copy)" }).click();
+    await grid(page).getByRole("link", { name: "Store (copy)" }).click();
     await expect(
       page
         .getByRole("main", { name: "Schema canvas" })
@@ -116,6 +124,10 @@ test.describe("US2 dashboard @stack", () => {
     await stageFile(page, "broken.json", "{ not json");
     await page.getByRole("button", { name: /Import file/ }).click();
     await expect(page.getByText(/Cannot import broken\.json/)).toBeVisible();
-    await expect(page.getByRole("link")).toHaveText(["orders"]);
+    // Exactly one project, "orders": counted in the project grid (feature 006 adds the header
+    // links and the "Continue …" card to the page).
+    await expect(
+      page.getByRole("list", { name: "Projects", exact: true }).getByRole("link"),
+    ).toHaveText(["orders"]);
   });
 });

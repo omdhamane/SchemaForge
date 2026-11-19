@@ -5,6 +5,7 @@
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./support/a11y";
+import { chooseType } from "./support/editing";
 
 const tools = (page: Page) => page.getByRole("complementary", { name: "Modeling Tools" });
 const properties = (page: Page) => page.getByRole("complementary", { name: "Properties" });
@@ -42,10 +43,12 @@ async function createTable(
     const field = group.getByRole("textbox", { name: "Name" });
     await field.fill(column);
     await field.press("Enter");
-    await properties(page)
-      .getByRole("group", { name: `Column ${column}` })
-      .getByRole("combobox", { name: "Type" })
-      .selectOption(type);
+    await chooseType(
+      properties(page)
+        .getByRole("group", { name: `Column ${column}` })
+        .getByRole("combobox", { name: "Type" }),
+      type,
+    );
   }
   if (pk)
     await properties(page)
@@ -166,10 +169,12 @@ test("3 — the parent end is optional for a nullable FK column and mandatory wh
 test("4 — incompatible column types block creation with an explanation", async ({ page }) => {
   await customerOrders(page, "integer");
   await select(page, "orders");
-  await properties(page)
-    .getByRole("group", { name: "Column customer_id" })
-    .getByRole("combobox", { name: "Type" })
-    .selectOption("text");
+  await chooseType(
+    properties(page)
+      .getByRole("group", { name: "Column customer_id" })
+      .getByRole("combobox", { name: "Type" }),
+    "text",
+  );
   await relateWithForm(page, "orders", "customer", "customer_id");
   await expect(dialog(page).getByRole("alert")).toContainText(/incompatible/i);
   await expect(dialog(page).getByRole("button", { name: "Create relationship" })).toBeDisabled();

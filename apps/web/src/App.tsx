@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "zustand";
 import { commandRegistry } from "@/app/commands";
 import { createFileService } from "@/app/fileService/fileService";
+import { recordRecent } from "@/app/dashboard/recentProjects";
 import { appNavigation, routeTitle } from "@/app/navigation";
 import {
   appAutosave,
@@ -36,12 +37,15 @@ import { ConfirmDeleteDialog } from "@/components/dialogs/ConfirmDeleteDialog";
 import { ConflictDialog } from "@/components/dialogs/ConflictDialog";
 import { CreateRelationshipDialog } from "@/components/dialogs/CreateRelationshipDialog";
 import { MessageDialog } from "@/components/dialogs/MessageDialog";
+import { MoveTableDialog } from "@/components/dialogs/MoveTableDialog";
+import { SearchNodesDialog } from "@/components/dialogs/SearchNodesDialog";
 import { SqlExportDialog } from "@/components/dialogs/SqlExportDialog";
 import { ShortcutsDialog } from "@/components/dialogs/ShortcutsDialog";
 import { UnsavedChangesDialog } from "@/components/dialogs/UnsavedChangesDialog";
 import { SignInPage, SignUpPage } from "@/components/auth/AuthPages";
 import { SignInDialog } from "@/components/auth/SignInDialog";
 import { Dashboard, type DashboardActions } from "@/components/dashboard/Dashboard";
+import { PageLoading } from "@/components/common/Skeleton";
 import { NotFoundPage } from "@/components/pages/NotFoundPage";
 import { RevisionPanel } from "@/components/revisions/RevisionPanel";
 import { SandboxPanel } from "@/components/sandbox/SandboxPanel";
@@ -101,6 +105,14 @@ registerAppCommands({
     request: () => sandbox.getState().request(),
     openHistory: () => sandbox.getState().openHistory(),
   },
+  navigation: {
+    async goToProjects() {
+      // A server project is saved by autosave; a local model asks before its changes are lost.
+      const local = appDocumentSource.getState().source.kind !== "server";
+      if (local && !(await unsavedGuard.confirmDiscard())) return;
+      navigate("/");
+    },
+  },
 });
 
 const dispatcher = createShortcutDispatcher({ registry: commandRegistry, settings: settingsStore });
@@ -151,6 +163,8 @@ function EditorApp() {
         }}
       />
       <CommandPalette />
+      <SearchNodesDialog />
+      <MoveTableDialog />
       <ConflictDialog
         autosave={appAutosave}
         onSaveAsCopy={async () => {
@@ -197,15 +211,7 @@ function ProjectRoute({ projectId }: { projectId: string }) {
 
   if (current) return <EditorApp />;
   if (result === null) {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted-foreground"
-      >
-        Opening the project…
-      </div>
-    );
+    return <PageLoading label="Opening the project…" />;
   }
   const message =
     result.kind === "unreadable"
@@ -287,6 +293,14 @@ export function App() {
   const effective = status === "unknown" && checkTimedOut ? "signedOut" : status;
 
   useEffect(() => unsavedGuard.installBeforeUnload(window), []);
+  // Recent projects (feature 006, FR-034): a server project opened here, for the signed-in user.
+  const openProjectId = useStore(appDocumentSource, (s) =>
+    s.source.kind === "server" ? s.source.projectId : null,
+  );
+  const userId = useStore(appSession, (s) => s.user?.id ?? null);
+  useEffect(() => {
+    if (openProjectId && userId) recordRecent(userId, openProjectId);
+  }, [openProjectId, userId]);
   useEffect(() => {
     void appSession.getState().start();
     const timeout = setTimeout(() => setCheckTimedOut(true), SESSION_CHECK_MS);
@@ -308,15 +322,7 @@ export function App() {
   }
 
   if (effective === "unknown") {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted-foreground"
-      >
-        Loading SchemaForge…
-      </div>
-    );
+    return <PageLoading label="Loading SchemaForge…" />;
   }
 
   switch (route.name) {

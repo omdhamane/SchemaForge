@@ -15,6 +15,8 @@
  * frame. The canvas registers a controller so commands can zoom, pan, fit, and auto-layout.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Table2 } from "lucide-react";
+import { EmptyState } from "@/components/common/EmptyState";
 import {
   Background,
   BackgroundVariant,
@@ -38,6 +40,7 @@ import {
   type TableFlowNode,
 } from "@/app/canvasSelectors";
 import { setCanvasController } from "@/app/canvasController";
+import { commandRegistry } from "@/app/commands";
 import { applyAutoLayout, createWorkerLayoutClient } from "@/app/layoutClient";
 import { useEditor, useEditorStoreApi } from "@/app/store";
 import { uiStore, useUi } from "@/app/ui";
@@ -130,24 +133,57 @@ function SchemaCanvasInner() {
       const width = size.width ?? estimateTableSize(table).width;
       const height = size.height ?? estimateTableSize(table).height;
       const { x, y, zoom } = flow.getViewport();
+      // Feature 006 (FR-042, WCAG 2.4.11): keep the table inside the canvas and clear of the zoom
+      // controls, the minimap and the attribution (bottom corners). Pan as little as possible.
+      const box = element.getBoundingClientRect();
+      const margin = 8;
       const left = position.x * zoom + x;
       const top = position.y * zoom + y;
-      const visible =
-        left >= 0 &&
-        top >= 0 &&
-        left + width * zoom <= element.clientWidth &&
-        top + height * zoom <= element.clientHeight;
-      if (!visible) {
-        void flow.setCenter(position.x + width / 2, position.y + height / 2, {
-          zoom,
-          duration: 0,
-        });
+      const right = left + width * zoom;
+      const bottom = top + height * zoom;
+      const fitsX = right - left <= element.clientWidth - 2 * margin;
+      const fitsY = bottom - top <= element.clientHeight - 2 * margin;
+      const dx =
+        !fitsX || left < margin
+          ? margin - left
+          : right > element.clientWidth - margin
+            ? element.clientWidth - margin - right
+            : 0;
+      let dy =
+        !fitsY || top < margin
+          ? margin - top
+          : bottom > element.clientHeight - margin
+            ? element.clientHeight - margin - bottom
+            : 0;
+      // Then lift it above any overlay it would still be under.
+      const overlays = element.querySelectorAll<HTMLElement>(
+        ".react-flow__panel.bottom, .react-flow__minimap, .react-flow__attribution",
+      );
+      for (const overlay of overlays) {
+        const rect = overlay.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) continue;
+        const o = {
+          left: rect.left - box.left,
+          right: rect.right - box.left,
+          top: rect.top - box.top,
+        };
+        const t = { left: left + dx, right: right + dx, top: top + dy, bottom: bottom + dy };
+        const under = t.left < o.right && o.left < t.right && t.bottom > o.top - margin;
+        if (under && fitsY && t.bottom - t.top <= o.top - 2 * margin) {
+          dy += o.top - margin - t.bottom;
+        }
+      }
+      if (dx !== 0 || dy !== 0) {
+        void flow.setViewport({ x: x + dx, y: y + dy, zoom }, { duration: 0 });
       }
     },
     [flow, store],
   );
+  // A table clicked with the pointer is already where the user sees it: don't pan for it.
+  const clicked = useRef<string | null>(null);
   useEffect(() => {
-    if (focusedTableId) ensureVisible(focusedTableId);
+    if (focusedTableId && clicked.current !== focusedTableId) ensureVisible(focusedTableId);
+    clicked.current = null;
   }, [focusedTableId, ensureVisible]);
 
   // Center a table on request, e.g. after activating a validation issue (FR-071). Keeps the zoom.
@@ -188,7 +224,13 @@ function SchemaCanvasInner() {
 
   const onNodeDragStop: OnNodeDrag<TableFlowNode> = useCallback(
     (_event, _node, dragged) => {
-      for (const n of dragged) store.getState().dispatch(moveTable(n.id, n.position));
+      // Several tables dragged together are one undo step (FR-012).
+      const { dispatch, transaction } = store.getState();
+      const move = () => {
+        for (const n of dragged) dispatch(moveTable(n.id, n.position));
+      };
+      if (dragged.length > 1) transaction(`move ${dragged.length} tables`, move);
+      else move();
       setDragPositions({});
     },
     [store],
@@ -204,10 +246,18 @@ function SchemaCanvasInner() {
 
   // The canvas is a single Tab stop (ui-commands.md): React Flow's attribution link would be a
   // second one, so take it out of the Tab order. Zoom controls do the same (CanvasControls).
+  // Feature 006 (FR-040, WCAG 2.5.8): the link keeps the attribution but gets a 24 × 24 px target.
   useEffect(() => {
-    container.current
-      ?.querySelector<HTMLElement>(".react-flow__attribution a")
-      ?.setAttribute("tabindex", "-1");
+    const link = container.current?.querySelector<HTMLElement>(".react-flow__attribution a");
+    link?.setAttribute("tabindex", "-1");
+    link?.classList.add(
+      "inline-flex",
+      "min-h-6",
+      "min-w-6",
+      "items-center",
+      "justify-center",
+      "px-1",
+    );
   });
 
   // Controller for registered commands and Modeling Tools (T091).
@@ -270,6 +320,8 @@ function SchemaCanvasInner() {
 
   const onNodeClick: NodeMouseHandler<TableFlowNode> = useCallback(
     (_event, node) => {
+      // (Only when focus changes; otherwise the effect doesn't run and the mark would linger.)
+      clicked.current = store.getState().focusedTableId === node.id ? null : node.id;
       store.getState().select({ kind: "table", id: node.id });
       store.getState().setFocusedTable(node.id);
     },
@@ -292,7 +344,7 @@ function SchemaCanvasInner() {
     <div
       ref={container}
       data-testid="schema-canvas"
-      className="h-full w-full"
+      className="relative h-full w-full"
       // With no tables the canvas itself is the single tab stop; otherwise the focused table is.
       tabIndex={hasTables ? -1 : 0}
       data-region-focus={hasTables ? undefined : ""}
@@ -331,6 +383,23 @@ function SchemaCanvasInner() {
         <Background variant={BackgroundVariant.Dots} gap={GRID_SIZE} size={1.5} />
         <CanvasControls />
       </ReactFlow>
+      {hasTables ? null : (
+        // Visible empty state (feature 006, FR-007); the canvas keeps its own accessible name.
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+          <EmptyState
+            className="pointer-events-auto max-w-sm shadow-card"
+            icon={<Table2 className="size-6" />}
+            heading="Start your schema"
+            headingLevel={2}
+            actions={[
+              { label: "Add table", onClick: () => commandRegistry.run("table.create") },
+              { label: "Open a file", onClick: () => commandRegistry.run("model.open") },
+            ]}
+          >
+            Add a table from Modeling Tools, press T on the canvas, or open a file.
+          </EmptyState>
+        </div>
+      )}
     </div>
   );
 }

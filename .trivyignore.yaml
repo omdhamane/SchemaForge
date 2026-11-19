@@ -21,3 +21,16 @@ vulnerabilities:
       - usr/bin/caddy
     statement: static file server never parses HTML input
     expired_at: 2026-12-08
+  # No fixed collector release exists (checked 2026-11-19): otel/opentelemetry-collector-contrib
+  # 0.165.0 (2026-11-07, pinned in infra/otel/Dockerfile) is the latest release, and its
+  # otelcol-contrib binary is built with Go 1.27.3; the fix is in Go 1.27.4 / 1.26.11 (both on
+  # go.dev/dl). Only 0.166.0 nightlies are newer (0.166.0-nightly.c02ef6a scans clean), and
+  # nightlies aren't pinned. Remove this entry when a release built with a fixed Go is pinned in
+  # infra/otel/Dockerfile (used by both otel-collector and sandbox-otel-collector).
+  - id: CVE-2026-97054
+    paths:
+      - otelcol-contrib
+    statement: >-
+      no fixed collector release yet; the collectors' OTLP/HTTP receivers listen only on the
+      stack's internal networks, not on a published port
+    expired_at: 2026-12-18

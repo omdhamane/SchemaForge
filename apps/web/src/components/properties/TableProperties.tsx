@@ -10,6 +10,7 @@ import { highlightClass, useIssueHighlightLookup } from "@/app/useIssueHighlight
 import { IssueBadge } from "@/components/validation/IssueBadge";
 import { moveTable } from "@/domain/commands/layoutCommands";
 import type { Table } from "@/domain/model";
+import { CollapsibleSection } from "./CollapsibleSection";
 import { ColumnEditor } from "./ColumnEditor";
 import { IndexesSection } from "./IndexesSection";
 import { KeysSection } from "./KeysSection";
@@ -72,27 +73,44 @@ export function TableProperties({ table }: { table: Table }) {
         </button>
       </section>
 
-      <section aria-labelledby="columns-heading" className="flex flex-col gap-2">
-        <SectionHeading id="columns-heading">Columns</SectionHeading>
-        {table.columns.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No columns yet.</p>
-        ) : null}
-        {table.columns.map((column, index) => (
-          <ColumnEditor key={column.id} table={table} column={column} index={index} />
-        ))}
-        <button
-          type="button"
-          onClick={() => actions.addColumn(table.id)}
-          className={`${buttonClass} border-input text-ink hover:bg-muted`}
-        >
-          <Plus aria-hidden="true" className="size-4" />
-          Add column
-        </button>
-      </section>
+      <CollapsibleSection
+        id="columns"
+        headingId="columns-heading"
+        title="Columns"
+        count={table.columns.length}
+      >
+        <section aria-labelledby="columns-heading" className="flex flex-col gap-2">
+          {table.columns.length === 0 ? (
+            <p className="text-xs text-muted-foreground">No columns yet.</p>
+          ) : null}
+          {table.columns.map((column, index) => (
+            <ColumnEditor key={column.id} table={table} column={column} index={index} />
+          ))}
+          <button
+            type="button"
+            onClick={() => actions.addColumn(table.id)}
+            className={`${buttonClass} border-input text-ink hover:bg-muted`}
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            Add column
+          </button>
+        </section>
+      </CollapsibleSection>
 
-      <KeysSection table={table} />
-      <IndexesSection table={table} />
-      <RelationshipsSection table={table} />
+      <CollapsibleSection id="keys" headingId="keys-heading" title="Keys">
+        <KeysSection table={table} />
+      </CollapsibleSection>
+      <CollapsibleSection
+        id="indexes"
+        headingId="idx-heading"
+        title="Indexes"
+        count={table.indexes.length}
+      >
+        <IndexesSection table={table} />
+      </CollapsibleSection>
+      <CollapsibleSection id="relationships" headingId="rel-heading" title="Relationships">
+        <RelationshipsSection table={table} />
+      </CollapsibleSection>
     </div>
   );
 }

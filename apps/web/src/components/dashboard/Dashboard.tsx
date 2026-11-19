@@ -3,14 +3,28 @@
  * header with the account menu, three quick-action cards, search, the Projects / Archived tabs and
  * the project table with its row actions. Keyboard operable throughout; design tokens only.
  */
-import { Archive, FilePlus2, FolderOpen, MoreHorizontal, Upload } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Archive, ArrowDownWideNarrow, ArrowUpNarrowWide, FolderOpen, Search } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useStore } from "zustand";
 import type { ProjectsStore, ProjectsView } from "@/app/projects/projectsStore";
 import { visibleProjects } from "@/app/projects/projectsStore";
 import type { Project } from "@/app/projects/projectsApi";
 import type { SessionStore } from "@/app/session/sessionStore";
-import { UserMenu } from "@/components/shell/UserMenu";
+import {
+  defaultDirection,
+  readPreferences,
+  sortProjects,
+  updatePreferences,
+  type DashboardSort,
+  type Preferences,
+  type SortDirection,
+} from "@/app/dashboard/preferences";
+import { readRecent, shownRecent } from "@/app/dashboard/recentProjects";
+import { EmptyState } from "@/components/common/EmptyState";
+import { SkeletonCards } from "@/components/common/Skeleton";
+import { AppHeader } from "@/components/shell/AppHeader";
+import { ProjectCard, type ProjectCardActions } from "./ProjectCard";
+import { QuickActions } from "./QuickActions";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,12 +43,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 export interface DashboardActions {
   open(projectId: string): void;
@@ -49,17 +57,15 @@ export interface DashboardActions {
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 const primaryButton = `inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60 ${focusRing}`;
-const secondaryButton = `inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground ${focusRing}`;
+const gridClass = "grid grid-cols-[repeat(auto-fill,minmax(17.5rem,1fr))] gap-4";
 
-function relativeTime(iso: string, now: number): string {
-  const seconds = Math.round((now - Date.parse(iso)) / 1000);
-  if (seconds < 60) return "just now";
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return new Date(iso).toLocaleDateString();
+/** The sort direction button's name says what it shows (contracts/layout.md §4). */
+function directionLabel(sort: DashboardSort, direction: SortDirection): string {
+  if (sort === "name") return direction === "asc" ? "A to Z" : "Z to A";
+  return direction === "desc" ? "Newest first" : "Oldest first";
 }
+
+const secondaryButton = `inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground ${focusRing}`;
 
 interface NameDialogProps {
   open: boolean;
@@ -144,34 +150,6 @@ function NameForm({
   );
 }
 
-function QuickAction({
-  icon,
-  title,
-  description,
-  onClick,
-}: {
-  icon: ReactNode;
-  title: string;
-  description: string;
-  onClick(): void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-start gap-3 rounded-lg border border-border bg-surface p-4 text-left hover:border-ring ${focusRing}`}
-    >
-      <span aria-hidden="true" className="mt-0.5 text-primary">
-        {icon}
-      </span>
-      <span>
-        <span className="block text-sm font-semibold">{title}</span>
-        <span className="block text-sm text-muted-foreground">{description}</span>
-      </span>
-    </button>
-  );
-}
-
 type Dialogs =
   | { kind: "none" }
   | { kind: "new" }
@@ -193,7 +171,21 @@ export function Dashboard({
   now?: () => number;
 }) {
   const state = useStore(projects);
-  const list = visibleProjects(state);
+  const userId = useStore(session, (s) => s.user?.id ?? null);
+  const [prefs, setPrefsState] = useState(() => readPreferences(userId));
+  const setPrefs = (change: Partial<Preferences>) =>
+    setPrefsState(updatePreferences(userId, change));
+  const list = sortProjects(visibleProjects(state), prefs.dashboardSort, prefs.dashboardDirection);
+  // Recent projects (FR-034): the active view only, filtered by the search like the grid.
+  const [recentEntries] = useState(() => (userId ? readRecent(userId) : []));
+  const recent =
+    state.view === "active" && state.status === "ready"
+      ? shownRecent(recentEntries, visibleProjects(state))
+      : [];
+  const continueWith =
+    state.view === "active" && state.status === "ready"
+      ? (shownRecent(recentEntries, state.projects)[0] ?? null)
+      : null;
   const [dialog, setDialog] = useState<Dialogs>({ kind: "none" });
   const [notice, setNotice] = useState<{ message: string; projectId?: string } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -206,6 +198,41 @@ export function Dashboard({
   }, [projects]);
 
   const close = () => setDialog({ kind: "none" });
+  const openProject = (project: Project) => actions.open(project.id);
+  const startImport = () =>
+    void actions.pickImport().then((picked) => {
+      if (!picked) return;
+      if ("message" in picked) setNotice({ message: picked.message });
+      else setDialog({ kind: "import", ...picked });
+    });
+  const duplicate = (project: Project) =>
+    void projects
+      .getState()
+      .duplicate(project.id)
+      .then((copy) => {
+        setNotice(
+          copy
+            ? { message: `Created "${copy.name}"`, projectId: copy.id }
+            : { message: "The project couldn't be duplicated." },
+        );
+      });
+  const cardActions: ProjectCardActions = {
+    open: openProject,
+    rename: (project) => setDialog({ kind: "rename", project }),
+    duplicate,
+    archive: (project) => setDialog({ kind: "archive", project }),
+    restore: (project) =>
+      void projects
+        .getState()
+        .setArchived(project.id, false)
+        .then((ok) => {
+          setNotice({
+            message: ok
+              ? `Restored "${project.name}" to the list`
+              : "The project couldn't be restored.",
+          });
+        }),
+  };
   const tab = (view: ProjectsView, label: string) => (
     <button
       type="button"
@@ -229,69 +256,114 @@ export function Dashboard({
     </button>
   );
 
+  const plural = (n: number) => `${n} project${n === 1 ? "" : "s"}`;
+  // FR-033: the search announces how many projects match.
   const countText =
-    state.status !== "ready" ? "" : `${list.length} project${list.length === 1 ? "" : "s"}`;
+    state.status !== "ready"
+      ? ""
+      : state.query.trim()
+        ? list.length === 0
+          ? "No projects match"
+          : `${plural(list.length)} match${list.length === 1 ? "es" : ""}`
+        : plural(list.length);
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
-      <header className="flex h-12 shrink-0 items-center gap-4 bg-header px-4 text-header-foreground">
-        <span className="flex items-center gap-2 text-base font-semibold tracking-tight">
-          <span aria-hidden="true" className="inline-block size-2.5 rounded-sm bg-header-accent" />
-          SchemaForge
-        </span>
-        <div className="ml-auto">
-          <UserMenu session={session} navigate={navigate} />
-        </div>
-      </header>
+      <AppHeader variant="dashboard" session={session} navigate={navigate} />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 p-6">
-        <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold focus:outline-none">
+      <main className="mx-auto w-full max-w-310 flex-1 p-6">
+        <h1 ref={heading} tabIndex={-1} className="text-display font-semibold focus:outline-none">
           Projects
         </h1>
+        <p className="mt-1 text-title text-muted-foreground">How can we help you design?</p>
+        <div className="mt-4 max-w-2xl">
+          <label htmlFor={`${ids}-search`} className="block text-body-sm font-medium">
+            Search projects
+          </label>
+          <div className="relative mt-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-3 left-3 size-5 text-muted-foreground"
+            />
+            <input
+              id={`${ids}-search`}
+              type="search"
+              value={state.query}
+              onChange={(event) => projects.getState().setQuery(event.target.value)}
+              className={`h-11 w-full rounded-input border border-sf-input-border bg-surface pr-3 pl-10 text-body ${focusRing}`}
+            />
+          </div>
+        </div>
 
-        <section aria-label="Quick actions" className="mt-6 grid gap-4 sm:grid-cols-3">
-          <QuickAction
-            icon={<FilePlus2 className="size-5" />}
-            title="New project"
-            description="Start an empty model saved on the server."
-            onClick={() => setDialog({ kind: "new" })}
+        <div className="mt-6">
+          <QuickActions
+            recent={continueWith}
+            onNew={() => setDialog({ kind: "new" })}
+            onImport={startImport}
+            onOpenLocal={actions.openLocalFile}
+            onContinue={(project) => openProject(project)}
           />
-          <QuickAction
-            icon={<FolderOpen className="size-5" />}
-            title="Open local file"
-            description="Work on a file from this computer."
-            onClick={actions.openLocalFile}
-          />
-          <QuickAction
-            icon={<Upload className="size-5" />}
-            title="Import file"
-            description="Save a local file as a new project."
-            onClick={() =>
-              void actions.pickImport().then((picked) => {
-                if (!picked) return;
-                if ("message" in picked) setNotice({ message: picked.message });
-                else setDialog({ kind: "import", ...picked });
-              })
-            }
-          />
-        </section>
+        </div>
+
+        {recent.length > 0 ? (
+          <section aria-labelledby={`${ids}-recent`} className="mt-8">
+            <h2 id={`${ids}-recent`} className="text-heading font-semibold">
+              Recent
+            </h2>
+            <ul aria-label="Recent projects" className={`mt-3 ${gridClass}`}>
+              {recent.map((project) => (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  now={currentTime}
+                  archived={false}
+                  actions={cardActions}
+                />
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
           <div role="tablist" aria-label="Project views" className="flex gap-1">
             {tab("active", "Projects")}
             {tab("archived", "Archived")}
           </div>
-          <div>
-            <label htmlFor={`${ids}-search`} className="block text-sm font-medium">
-              Search projects
-            </label>
-            <input
-              id={`${ids}-search`}
-              type="search"
-              value={state.query}
-              onChange={(event) => projects.getState().setQuery(event.target.value)}
-              className={`mt-1 h-9 w-64 rounded-md border border-input bg-background px-3 text-sm ${focusRing}`}
-            />
+          <div className="flex items-end gap-2">
+            <div>
+              <label htmlFor={`${ids}-sort`} className="block text-body-sm font-medium">
+                Sort by
+              </label>
+              <select
+                id={`${ids}-sort`}
+                value={prefs.dashboardSort}
+                onChange={(event) => {
+                  const sort = event.target.value as DashboardSort;
+                  setPrefs({ dashboardSort: sort, dashboardDirection: defaultDirection(sort) });
+                }}
+                className={`mt-1 h-9 rounded-input border border-sf-input-border bg-surface px-2 text-body-sm ${focusRing}`}
+              >
+                <option value="lastEdited">Last edited</option>
+                <option value="name">Name</option>
+                <option value="created">Created</option>
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setPrefs({
+                  dashboardDirection: prefs.dashboardDirection === "asc" ? "desc" : "asc",
+                })
+              }
+              className={`${secondaryButton} gap-1.5`}
+            >
+              {prefs.dashboardDirection === "asc" ? (
+                <ArrowUpNarrowWide aria-hidden="true" className="size-4" />
+              ) : (
+                <ArrowDownWideNarrow aria-hidden="true" className="size-4" />
+              )}
+              {directionLabel(prefs.dashboardSort, prefs.dashboardDirection)}
+            </button>
           </div>
         </div>
 
@@ -324,7 +396,7 @@ export function Dashboard({
           className="mt-4"
         >
           {state.status === "error" ? (
-            <div className="rounded-md border border-destructive p-4 text-sm">
+            <div className="rounded-card border border-error bg-surface p-4 text-sm">
               <p>Projects couldn&apos;t be loaded.</p>
               <button
                 type="button"
@@ -335,152 +407,49 @@ export function Dashboard({
               </button>
             </div>
           ) : state.status === "loading" ? (
-            <p className="text-sm text-muted-foreground">Loading projects…</p>
+            <SkeletonCards count={6} label="Loading projects…" />
           ) : state.projects.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {state.view === "archived"
-                ? "No archived projects."
-                : "No projects yet. Create one or import a file."}
-            </p>
+            state.view === "archived" ? (
+              <EmptyState icon={<Archive />} heading="Nothing archived" headingLevel={2}>
+                Archived projects appear here. Nothing is ever deleted.
+              </EmptyState>
+            ) : (
+              <EmptyState
+                icon={<FolderOpen />}
+                heading="No projects yet"
+                headingLevel={2}
+                actions={[
+                  { label: "Create your first project", onClick: () => setDialog({ kind: "new" }) },
+                  { label: "Import a file", onClick: startImport },
+                ]}
+              >
+                Create one or import a file.
+              </EmptyState>
+            )
           ) : list.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No projects match &quot;{state.query.trim()}&quot;.
-            </p>
+            <EmptyState
+              icon={<Search />}
+              heading={`No projects match "${state.query.trim()}"`}
+              headingLevel={2}
+              actions={[{ label: "Clear search", onClick: () => projects.getState().setQuery("") }]}
+            >
+              Try another name.
+            </EmptyState>
           ) : (
-            <table className="w-full border-collapse text-sm">
-              <caption className="sr-only">
-                {state.view === "archived" ? "Archived projects" : "Projects"}
-              </caption>
-              <thead>
-                <tr className="border-b border-border text-left text-muted-foreground">
-                  <th scope="col" className="py-2 pr-4 font-medium">
-                    Name
-                  </th>
-                  <th scope="col" className="py-2 pr-4 font-medium">
-                    Last modified
-                  </th>
-                  <th scope="col" className="py-2 pr-4 font-medium">
-                    Revision
-                  </th>
-                  <th scope="col" className="py-2 font-medium">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((project) => (
-                  <tr key={project.id} className="border-b border-border">
-                    <td className="py-2 pr-4">
-                      <a
-                        href={`/projects/${project.id}`}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          actions.open(project.id);
-                        }}
-                        className={`inline-flex min-h-6 items-center font-medium text-primary underline ${focusRing}`}
-                      >
-                        {project.name}
-                      </a>
-                    </td>
-                    <td className="py-2 pr-4">
-                      <time
-                        dateTime={project.updatedAt}
-                        title={new Date(project.updatedAt).toLocaleString()}
-                      >
-                        {relativeTime(project.updatedAt, currentTime)}
-                      </time>
-                    </td>
-                    <td className="py-2 pr-4">{project.latestRevision}</td>
-                    <td className="py-2 text-right">
-                      <DropdownMenu modal={false}>
-                        <DropdownMenuTrigger
-                          aria-label={`Actions for ${project.name}`}
-                          className={`inline-flex size-8 items-center justify-center rounded-md hover:bg-muted ${focusRing}`}
-                        >
-                          <MoreHorizontal aria-hidden="true" className="size-4" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="min-w-40">
-                          <DropdownMenuItem onSelect={() => actions.open(project.id)}>
-                            Open
-                          </DropdownMenuItem>
-                          {state.view === "active" ? (
-                            <>
-                              <DropdownMenuItem
-                                onSelect={() => setDialog({ kind: "rename", project })}
-                              >
-                                Rename
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onSelect={() =>
-                                  void projects
-                                    .getState()
-                                    .duplicate(project.id)
-                                    .then((copy) => {
-                                      setNotice(
-                                        copy
-                                          ? {
-                                              message: `Created "${copy.name}"`,
-                                              projectId: copy.id,
-                                            }
-                                          : { message: "The project couldn't be duplicated." },
-                                      );
-                                    })
-                                }
-                              >
-                                Duplicate
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onSelect={() => setDialog({ kind: "archive", project })}
-                              >
-                                Archive
-                              </DropdownMenuItem>
-                            </>
-                          ) : (
-                            <>
-                              <DropdownMenuItem
-                                onSelect={() =>
-                                  void projects
-                                    .getState()
-                                    .setArchived(project.id, false)
-                                    .then((ok) => {
-                                      setNotice({
-                                        message: ok
-                                          ? `Restored "${project.name}" to the list`
-                                          : "The project couldn't be restored.",
-                                      });
-                                    })
-                                }
-                              >
-                                Restore to list
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onSelect={() =>
-                                  void projects
-                                    .getState()
-                                    .duplicate(project.id)
-                                    .then((copy) => {
-                                      setNotice(
-                                        copy
-                                          ? {
-                                              message: `Created "${copy.name}"`,
-                                              projectId: copy.id,
-                                            }
-                                          : { message: "The project couldn't be duplicated." },
-                                      );
-                                    })
-                                }
-                              >
-                                Duplicate
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul
+              aria-label={state.view === "archived" ? "Archived projects" : "Projects"}
+              className={gridClass}
+            >
+              {list.map((project) => (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  now={currentTime}
+                  archived={state.view === "archived"}
+                  actions={cardActions}
+                />
+              ))}
+            </ul>
           )}
         </div>
       </main>

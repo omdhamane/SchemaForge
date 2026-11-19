@@ -100,9 +100,9 @@ describe("Dashboard (T058)", () => {
     for (const name of [/New project/, /Open local file/, /Import file/]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
-    expect(
-      await screen.findByText("No projects yet. Create one or import a file."),
-    ).toBeInTheDocument();
+    // Feature 006: the empty state is a heading with a sentence (EmptyState).
+    expect(await screen.findByRole("heading", { name: "No projects yet" })).toBeInTheDocument();
+    expect(screen.getByText("Create one or import a file.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Projects" })).toBeInTheDocument();
   });
 
@@ -112,19 +112,22 @@ describe("Dashboard (T058)", () => {
       project("a", "Old Shop", "2026-11-01T00:00:00Z", 4),
       project("b", "Blog", "2026-11-12T11:59:50Z", 2),
     ]);
-    const rows = await screen.findAllByRole("row");
-    expect(within(rows[1]!).getByRole("link")).toHaveTextContent("Blog");
-    expect(within(rows[1]!).getByText("just now")).toHaveAttribute(
+    // Feature 006: project cards (list items) instead of table rows.
+    const cards = () =>
+      within(screen.getByRole("list", { name: "Projects" })).getAllByRole("listitem");
+    await screen.findByRole("list", { name: "Projects" });
+    expect(within(cards()[0]!).getByRole("link")).toHaveTextContent("Blog");
+    expect(within(cards()[0]!).getByText("just now")).toHaveAttribute(
       "datetime",
       "2026-11-12T11:59:50Z",
     );
-    expect(within(rows[2]!).getByRole("cell", { name: "4" })).toBeInTheDocument();
+    expect(within(cards()[1]!).getByText("Revision 4")).toBeInTheDocument();
     await user.type(screen.getByLabelText("Search projects"), "SHOP");
-    expect(screen.getAllByRole("row")).toHaveLength(2);
+    expect(cards()).toHaveLength(1);
     expect(screen.getByRole("status", { name: "" })).toHaveTextContent("1 project");
     await user.clear(screen.getByLabelText("Search projects"));
     await user.type(screen.getByLabelText("Search projects"), "zzz");
-    expect(screen.getByText('No projects match "zzz".')).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: 'No projects match "zzz"' })).toBeInTheDocument();
   });
 
   it("new project: a validated name dialog", async () => {
@@ -187,7 +190,7 @@ describe("Dashboard (T058)", () => {
     await user.keyboard("{ArrowRight}");
     await waitFor(() => expect(store.getState().view).toBe("archived"));
     expect(screen.getByRole("tab", { name: "Archived" })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByText("No archived projects.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Nothing archived" })).toBeInTheDocument();
   });
 
   it("an error has a retry", async () => {

@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { SchemaCanvas } from "@/components/canvas/SchemaCanvas";
 import { PropertiesPanel } from "@/components/properties/PropertiesPanel";
 import { IssuesPanel } from "@/components/validation/IssuesPanel";
+import { HistoryAnnouncement } from "@/components/history/UndoRedo";
 import { Header } from "./Header";
 import { ModelingTools } from "./ModelingTools";
 
@@ -16,6 +17,7 @@ export function AppShell({ banner }: { banner?: ReactNode } = {}) {
     <div className="flex h-screen flex-col bg-canvas text-ink">
       <Header />
       {banner}
+      <HistoryAnnouncement />
       <div className="flex min-h-0 flex-1">
         <ModelingTools />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -23,7 +25,7 @@ export function AppShell({ banner }: { banner?: ReactNode } = {}) {
             data-region="canvas"
             tabIndex={-1}
             aria-label="Schema canvas"
-            className="relative min-h-0 flex-1 focus:outline-none"
+            className="relative min-h-0 flex-1 bg-diagram focus:outline-none"
           >
             <SchemaCanvas />
           </main>

@@ -17,9 +17,11 @@ const COLUMN_NOT_FOUND = "Column not found";
 export interface NewColumn {
   name?: string;
   dataType?: DataType;
+  /** Insert after this column (feature 006, FR-018); at the end if absent or not in the table. */
+  after?: string;
 }
 
-/** Adds a column at the end. Defaults: name `column_N`, type `text`, nullable (FR-020). */
+/** Adds a column at the end (or after `init.after`). Defaults: name `column_N`, type `text`, nullable (FR-020). */
 export function addColumn(tableId: string, init: NewColumn = {}) {
   return defineCommand("column.add", (model, { ids }) => {
     let rejected: string | null = null;
@@ -41,7 +43,12 @@ export function addColumn(tableId: string, init: NewColumn = {}) {
         default: null,
         identity: false,
       };
-      return { ...table, columns: [...table.columns, column] };
+      const at = init.after ? table.columns.findIndex((c) => c.id === init.after) : -1;
+      const columns =
+        at === -1
+          ? [...table.columns, column]
+          : [...table.columns.slice(0, at + 1), column, ...table.columns.slice(at + 1)];
+      return { ...table, columns };
     });
     if (!next) return reject("Table not found");
     return rejected ? reject(rejected) : ok(next);

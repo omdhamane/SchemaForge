@@ -6,7 +6,10 @@
  *     (a stray `bg-red-500` produces no CSS at all);
  *   - raw tokens become `--color-sf-<name>` (e.g. `bg-sf-navy`), plus `--color-white` and
  *     `--color-black` for opacity utilities such as `bg-black/10`;
- *   - semantic tokens become `--color-<name>` referencing the raw ones (e.g. `bg-header`).
+ *   - semantic tokens become `--color-<name>` referencing the raw ones (e.g. `bg-header`);
+ *   - feature 006: `size` → `--spacing-<name>` (`h-header`, `w-properties`), `radius` →
+ *     `--radius-<name>` (`rounded-card`), `shadow` → `--shadow-<name>` (`shadow-card`) and `text`
+ *     → `--text-<name>` (`text-caption`). Lengths must be pixel values.
  * `static` makes Tailwind emit every variable, so CSS can reference them with var().
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -15,10 +18,29 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 export interface Tokens {
   color: Record<string, Record<string, string>>;
+  size?: Record<string, string>;
+  radius?: Record<string, string>;
+  shadow?: Record<string, string>;
+  text?: Record<string, string>;
 }
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const REF = /^\{color\.([\w-]+)\.([\w-]+)\}$/;
+const PX = /^\d+(\.\d+)?px$/;
+
+/** `--<prefix>-<name>: <value>;` lines for a group; lengths must be pixel values. */
+function group(
+  entries: Record<string, string> | undefined,
+  prefix: string,
+  path: string,
+  lengths: boolean,
+): string[] {
+  return Object.entries(entries ?? {}).map(([name, value]) => {
+    if (lengths && !PX.test(value))
+      throw new Error(`${path}.${name}: expected a px length, got ${value}`);
+    return `  --${prefix}-${name}: ${value};`;
+  });
+}
 
 /** Returns the generated CSS for the given tokens. Throws on malformed values or references. */
 export function buildCss(tokens: Tokens): string {
@@ -53,6 +75,11 @@ export function buildCss(tokens: Tokens): string {
     }
     lines.push(`  --color-${name}: var(--color-sf-${target});`);
   }
+
+  lines.push(...group(tokens.size, "spacing", "size", true));
+  lines.push(...group(tokens.radius, "radius", "radius", true));
+  lines.push(...group(tokens.shadow, "shadow", "shadow", false));
+  lines.push(...group(tokens.text, "text", "text", true));
 
   return [
     "/* GENERATED FILE — DO NOT EDIT. Source: packages/design-tokens/tokens.json */",

@@ -1,65 +1,68 @@
 /**
- * Left Modeling Tools panel (T031, FR-001). Tool buttons run registered commands and stay
- * disabled until their story registers them (T054 table, T067 relationship, T091 auto-layout).
+ * Left Modeling Tools rail (T031, FR-001; feature 006 T049, FR-025, contracts/layout.md §3):
+ * card-style buttons with an icon and a label: Add Table, Add Column, Create Relation, Search
+ * Nodes, Auto Layout. Each runs a registered command and is disabled while it can't run (or until
+ * it is registered). Below 1024 px only the icons show; the label stays the accessible name.
  */
-import { Network, Table2, Workflow } from "lucide-react";
+import { Columns3, Network, Search, Table2, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 import { commandRegistry, type CommandId } from "@/app/commands";
 import { ariaKeyShortcuts, detectPlatform, formatShortcut } from "@/app/shortcuts";
+import { useEditor } from "@/app/store";
+import { IconTile } from "@/components/common/IconTile";
 
 const TOOLS: Array<{ command: CommandId; label: string; icon: ReactNode }> = [
-  {
-    command: "table.create",
-    label: "Table",
-    icon: <Table2 aria-hidden="true" className="size-4" />,
-  },
-  {
-    command: "fk.create",
-    label: "Relationship",
-    icon: <Network aria-hidden="true" className="size-4" />,
-  },
-  {
-    command: "layout.auto",
-    label: "Auto-layout",
-    icon: <Workflow aria-hidden="true" className="size-4" />,
-  },
+  { command: "table.create", label: "Add Table", icon: <Table2 /> },
+  { command: "column.add", label: "Add Column", icon: <Columns3 /> },
+  { command: "fk.create", label: "Create Relation", icon: <Network /> },
+  { command: "nodes.search", label: "Search Nodes", icon: <Search /> },
+  { command: "layout.auto", label: "Auto Layout", icon: <Workflow /> },
 ];
 
 export function ModelingTools() {
   const platform = detectPlatform();
+  // Re-render on model and selection changes so "enabled" follows them.
+  useEditor((s) => s.model);
+  useEditor((s) => s.selection);
   return (
     <aside
       data-region="modeling-tools"
       tabIndex={-1}
       aria-labelledby="modeling-tools-heading"
-      className="flex w-56 shrink-0 flex-col gap-3 border-r border-border bg-surface p-3 focus:outline-none"
+      className="flex w-16 shrink-0 flex-col gap-3 border-r border-sf-divider bg-surface p-3 focus:outline-none lg:w-tool-rail"
     >
       <h2
         id="modeling-tools-heading"
-        className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+        className="sr-only text-caption font-semibold tracking-wide text-muted-foreground uppercase lg:not-sr-only"
       >
         Modeling Tools
       </h2>
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col gap-2">
         {TOOLS.map(({ command, label, icon }) => {
           const descriptor = commandRegistry.get(command);
           const shortcut = descriptor?.shortcuts[0];
+          // Adding a column needs a table; it stays available as a target for focus, though.
+          const enabled =
+            descriptor !== undefined &&
+            (command !== "column.add" || descriptor.isEnabled?.() !== false);
           return (
             <li key={command}>
               <button
                 type="button"
-                disabled={descriptor === undefined}
+                disabled={!enabled}
+                aria-label={label}
                 aria-keyshortcuts={ariaKeyShortcuts(descriptor?.shortcuts ?? [], platform)}
-                title={shortcut ? `${label} (${formatShortcut(shortcut, platform)})` : undefined}
+                title={shortcut ? `${label} (${formatShortcut(shortcut, platform)})` : label}
                 onClick={() => commandRegistry.run(command)}
                 className={[
-                  "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-ink",
-                  "hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
-                  "disabled:cursor-not-allowed disabled:text-muted-foreground",
+                  "flex w-full items-center gap-3 rounded-card border border-card-border bg-surface p-2 text-left text-body-sm font-medium text-ink",
+                  "hover:border-sf-input-border hover:bg-muted",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+                  "disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-surface",
                 ].join(" ")}
               >
-                {icon}
-                {label}
+                <IconTile icon={icon} />
+                <span className="hidden lg:inline">{label}</span>
               </button>
             </li>
           );

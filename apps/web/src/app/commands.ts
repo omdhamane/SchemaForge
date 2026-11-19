@@ -9,6 +9,14 @@ export const COMMAND_IDS = [
   "model.open",
   "model.save",
   "model.saveAs",
+  // Feature 006 (T009): undo and redo; "Projects" in the header and the breadcrumb.
+  "model.undo",
+  "model.redo",
+  "nav.projects",
+  // Feature 006 (US5, US6): Search Nodes, a relationship from a table or column, the Move dialog.
+  "nodes.search",
+  "relationship.createFrom",
+  "table.moveDialog",
   // Feature 004 (T077, T086, T088).
   "model.saveToFile",
   "project.history",
@@ -72,6 +80,11 @@ export interface CommandDescriptor {
   /** `context.shortcut` is the shortcut string that triggered the command, if any. */
   run(context?: CommandRunContext): void;
   isEnabled?(): boolean;
+  /**
+   * When true, the shortcut is left to the browser while focus is in an editable element, so the
+   * field's own behaviour applies (undo and redo: the field's text undo; feature 006 FR-014).
+   */
+  yieldToTextEntry?: boolean;
 }
 
 export interface CommandRegistry {

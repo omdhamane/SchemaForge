@@ -3,6 +3,7 @@
  * Modeling Tools and Properties panels call the same actions as the keyboard shortcuts, so every
  * essential action has a non-drag, keyboard-reachable path (FR-090).
  */
+import { discardPendingColumn, pendingColumn } from "./columnEntry";
 import type { CommandRegistry } from "./commands";
 import { type EditorStore } from "./store";
 import { domIds, focusCanvas, focusLater, type UiStore } from "./ui";
@@ -20,7 +21,7 @@ import {
   deleteTableImpact,
   renameTable,
 } from "@/domain/commands/tableCommands";
-import { findForeignKey, findTable, type Model } from "@/domain/model";
+import { findColumn, findForeignKey, findTable, type Model } from "@/domain/model";
 import { deriveNames, displayName } from "@/domain/naming";
 
 export interface ModelActions {
@@ -84,6 +85,9 @@ export function createModelActions(editor: EditorStore, ui: UiStore): ModelActio
     },
 
     addColumn(tableId) {
+      // An untouched column that Enter added is replaced, not kept (feature 006, FR-018).
+      const pending = pendingColumn();
+      if (pending) discardPendingColumn(editor, pending.columnId);
       const result = state().dispatch(addColumn(tableId));
       if (!result.ok) return;
       const column = findTable(result.model, tableId)?.columns.at(-1);
@@ -187,9 +191,20 @@ export function registerModelCommands(
       shortcuts: ["F2"],
       scope: "canvas",
       isEnabled: hasTable,
+      // Feature 006 (FR-016, FR-017; changed): F2 edits the name in place on the canvas, the
+      // focused column's if a column row has focus. Without a rendered table node (tests, no
+      // canvas), it falls back to the panel's name field.
       run: withTable((tableId) => {
         editor.getState().select({ kind: "table", id: tableId });
-        void focusLater(domIds.tableName);
+        const columnId = focusedElementId("data-canvas-column-id");
+        const node = document.querySelector(`[data-table-id="${tableId}"]`);
+        if (columnId && findColumn(editor.getState().model, columnId)) {
+          ui.getState().setInlineEdit({ kind: "column", id: columnId });
+        } else if (node) {
+          ui.getState().setInlineEdit({ kind: "table", id: tableId });
+        } else {
+          void focusLater(domIds.tableName);
+        }
       }),
     }),
     registry.register({

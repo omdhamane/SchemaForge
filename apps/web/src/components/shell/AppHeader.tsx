@@ -1,0 +1,179 @@
+/**
+ * The one header on every route (feature 006, T024; FR-001, FR-004, FR-005, contracts/layout.md
+ * §1): 64 px navy bar with the gold mark and "SchemaForge", the main navigation ("Projects",
+ * signed in), and on the right Help first (WCAG 3.2.6 Consistent Help), then the account menu or
+ * Sign in / Sign up. The editor passes its editor bar as `children`, so both bars form one
+ * `banner` landmark.
+ */
+import { CircleHelp } from "lucide-react";
+import { useState, type MouseEvent, type ReactNode } from "react";
+import { useStore } from "zustand";
+import { commandRegistry } from "@/app/commands";
+import type { SessionStore } from "@/app/session/sessionStore";
+import { ariaKeyShortcuts, detectPlatform, formatShortcut } from "@/app/shortcuts";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { UserMenu } from "./UserMenu";
+
+export type HeaderVariant = "editor" | "dashboard" | "auth" | "notFound";
+
+export const onDarkButtonClass = [
+  "inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium",
+  "text-header-foreground hover:bg-header-hover",
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring-on-dark",
+  "disabled:cursor-not-allowed disabled:opacity-60",
+].join(" ");
+
+function Brand({
+  variant,
+  href,
+  onClick,
+}: {
+  variant: HeaderVariant;
+  href: string;
+  onClick: (event: MouseEvent) => void;
+}) {
+  const content = (
+    <>
+      <span aria-hidden="true" className="inline-block size-6 rounded-md bg-header-accent" />
+      SchemaForge
+    </>
+  );
+  // The editor has no other page heading; elsewhere the page's own h1 names it.
+  if (variant === "editor") {
+    return <h1 className="flex items-center gap-2.5 text-title font-semibold">{content}</h1>;
+  }
+  return (
+    <a
+      href={href}
+      onClick={onClick}
+      className="flex items-center gap-2.5 rounded-md text-title font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring-on-dark"
+    >
+      {content}
+    </a>
+  );
+}
+
+/** Help outside the editor: what SchemaForge is, signing in, and where the shortcuts are. */
+function HelpButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={onDarkButtonClass} onClick={() => setOpen(true)}>
+        <CircleHelp aria-hidden="true" className="size-4" />
+        Help
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Help</DialogTitle>
+            <DialogDescription>Designing database schemas with SchemaForge.</DialogDescription>
+          </DialogHeader>
+          <ul className="list-disc space-y-2 pl-5 text-body-sm">
+            <li>
+              Signing in keeps your projects on the server, with their revision history and sandbox
+              runs. You can also work on a local file without an account.
+            </li>
+            <li>
+              Forgot your password or locked out? Wait for the time shown on the sign-in page, then
+              try again.
+            </li>
+            <li>
+              In the editor, Keyboard shortcuts (or ? on the canvas) lists every shortcut, and
+              Ctrl+K (⌘K on macOS) opens the command palette.
+            </li>
+          </ul>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/** "Keyboard shortcuts" in the editor (the registered `help.shortcuts` command). */
+function ShortcutsButton() {
+  const platform = detectPlatform();
+  const descriptor = commandRegistry.get("help.shortcuts");
+  const shortcut = descriptor?.shortcuts[0];
+  return (
+    <button
+      type="button"
+      aria-label="Keyboard shortcuts"
+      aria-keyshortcuts={ariaKeyShortcuts(descriptor?.shortcuts ?? [], platform)}
+      title={
+        shortcut
+          ? `Keyboard shortcuts (${formatShortcut(shortcut, platform)})`
+          : "Keyboard shortcuts"
+      }
+      disabled={descriptor === undefined}
+      onClick={() => commandRegistry.run("help.shortcuts")}
+      className={onDarkButtonClass}
+    >
+      <CircleHelp aria-hidden="true" className="size-4" />
+    </button>
+  );
+}
+
+export function AppHeader({
+  variant,
+  session,
+  navigate,
+  onProjects,
+  children,
+}: {
+  variant: HeaderVariant;
+  session: SessionStore;
+  navigate: (path: string) => void;
+  /** "Projects" from the editor: asks about unsaved changes first (nav.projects). */
+  onProjects?: () => void;
+  children?: ReactNode;
+}) {
+  const signedIn = useStore(session, (s) => s.status === "signedIn");
+  const go = (path: string) => (event: MouseEvent) => {
+    event.preventDefault();
+    navigate(path);
+  };
+  return (
+    <header
+      data-region="header"
+      tabIndex={-1}
+      className="flex shrink-0 flex-col bg-header text-header-foreground focus:outline-none"
+    >
+      <div className="flex h-header items-center gap-6 px-6">
+        <Brand
+          variant={variant}
+          href={signedIn ? "/" : "/editor"}
+          onClick={go(signedIn ? "/" : "/editor")}
+        />
+        {signedIn ? (
+          <nav aria-label="Main">
+            <a
+              href="/"
+              aria-current={variant === "dashboard" ? "page" : undefined}
+              onClick={
+                onProjects
+                  ? (event) => {
+                      event.preventDefault();
+                      onProjects();
+                    }
+                  : go("/")
+              }
+              className={`${onDarkButtonClass} aria-[current=page]:bg-header-hover`}
+            >
+              Projects
+            </a>
+          </nav>
+        ) : null}
+        <div className="ml-auto flex items-center gap-3">
+          {variant === "editor" ? <ShortcutsButton /> : <HelpButton />}
+          <UserMenu session={session} navigate={navigate} />
+        </div>
+      </div>
+      {children}
+    </header>
+  );
+}

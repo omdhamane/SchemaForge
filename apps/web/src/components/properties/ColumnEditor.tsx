@@ -3,10 +3,18 @@
  * and precision/scale only for numeric/decimal (FR-022). Nullable is locked for primary-key and
  * identity columns; identity is offered only for integer types (FR-023, FR-031).
  */
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
-import { useId } from "react";
-import { useEditor } from "@/app/store";
-import { domIds } from "@/app/ui";
+import { ArrowDown, ArrowUp, MoreHorizontal, Trash2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useId, useRef } from "react";
+import { flushSync } from "react-dom";
+import { addColumnAfter, discardPendingColumn, discardPendingColumnSoon } from "@/app/columnEntry";
+import { useEditor, useEditorStoreApi } from "@/app/store";
+import { domIds, focusNow, uiStore } from "@/app/ui";
 import { useModelActions } from "@/app/useModelActions";
 import { highlightClass, useIssueHighlightLookup } from "@/app/useIssueHighlight";
 import { IssueBadge } from "@/components/validation/IssueBadge";
@@ -16,14 +24,9 @@ import {
   updateColumn,
   type ColumnPatch,
 } from "@/domain/commands/columnCommands";
-import {
-  DATA_TYPES,
-  acceptsLength,
-  acceptsPrecisionScale,
-  isIntegerType,
-  type DataType,
-} from "@/domain/dataTypes";
+import { acceptsLength, acceptsPrecisionScale, isIntegerType } from "@/domain/dataTypes";
 import type { Column, Table } from "@/domain/model";
+import { TypeCombobox } from "./TypeCombobox";
 import {
   CheckboxField,
   Field,
@@ -31,7 +34,6 @@ import {
   OptionalIntegerField,
   OptionalTextField,
   TextField,
-  selectClass,
 } from "./fields";
 
 export function ColumnEditor({
@@ -44,6 +46,10 @@ export function ColumnEditor({
   index: number;
 }) {
   const dispatch = useEditor((s) => s.dispatch);
+  const tableCount = useEditor((s) => s.model.schema.tables.length);
+  const editor = useEditorStoreApi();
+  const revisionBefore = useRef<number | null>(null);
+  const group = useRef<HTMLDivElement>(null);
   const actions = useModelActions();
   const typeId = useId();
   const name = column.name || "(unnamed)";
@@ -63,6 +69,7 @@ export function ColumnEditor({
 
   return (
     <div
+      ref={group}
       role="group"
       aria-label={`Column ${name}`}
       data-column-id={column.id}
@@ -79,8 +86,30 @@ export function ColumnEditor({
             label="Name"
             value={column.name}
             onCommit={(next) => {
+              revisionBefore.current = editor.getState().revision;
               const result = dispatch(renameColumn(column.id, next));
               return result.ok ? null : result.reason;
+            }}
+            // Feature 006 (FR-018): Enter adds the next column, focused; Escape or leaving a new,
+            // untouched column removes it again.
+            onEnter={() => {
+              const before = revisionBefore.current ?? editor.getState().revision;
+              revisionBefore.current = null;
+              // Render the new column and focus it within this key press, so the next key or
+              // action can't land before focus has moved.
+              const added = flushSync(() => addColumnAfter(editor, column.id, before));
+              if (added) focusNow(domIds.columnName(added));
+            }}
+            onEscape={() => {
+              const previous = flushSync(() => discardPendingColumn(editor, column.id));
+              if (previous) focusNow(domIds.columnName(previous));
+            }}
+            onLeave={(event) => {
+              revisionBefore.current = null;
+              // Moving within this column (its buttons, its type) keeps it.
+              const next = event.relatedTarget;
+              if (next instanceof Node && group.current?.contains(next)) return;
+              discardPendingColumnSoon(editor, column.id);
             }}
           />
         </div>
@@ -98,6 +127,26 @@ export function ColumnEditor({
         >
           <ArrowDown aria-hidden="true" className="size-4" />
         </IconButton>
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger
+            aria-label={`More actions for column ${name}`}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-ink hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+          >
+            <MoreHorizontal aria-hidden="true" className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-44">
+            <DropdownMenuItem
+              disabled={tableCount < 2}
+              onSelect={() =>
+                uiStore
+                  .getState()
+                  .openRelationship({ childTableId: table.id, childColumnId: column.id })
+              }
+            >
+              Add relationship…
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <IconButton
           label={`Delete column ${name}`}
           tone="danger"
@@ -108,18 +157,11 @@ export function ColumnEditor({
       </div>
 
       <Field label="Type" htmlFor={typeId}>
-        <select
+        <TypeCombobox
           id={typeId}
-          className={selectClass}
           value={column.dataType}
-          onChange={(e) => update({ dataType: e.target.value as DataType })}
-        >
-          {DATA_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {type}
-            </option>
-          ))}
-        </select>
+          onChange={(dataType) => update({ dataType })}
+        />
       </Field>
 
       {acceptsLength(column.dataType) ? (

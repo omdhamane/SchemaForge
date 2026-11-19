@@ -52,6 +52,9 @@ describe("brand palette (SchemaForge reference)", () => {
     ["text-safe.blue-text", "#006A94"],
     ["text-safe.teal-text", "#067A76"],
     ["text-safe.amber-text", "#8F5E00"],
+    // Feature 006: the reference's card border and diagram canvas.
+    ["neutral.card-border", "#E0E5EC"],
+    ["neutral.diagram", "#EEF2F6"],
   ])("%s is %s", (ref, value) => {
     expect(hex(ref).toUpperCase()).toBe(value);
   });

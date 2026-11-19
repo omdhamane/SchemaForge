@@ -4,6 +4,7 @@
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./support/a11y";
+import { chooseType } from "./support/editing";
 
 const properties = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 const canvas = (page: Page) => page.getByRole("main", { name: "Schema canvas" });
@@ -37,7 +38,7 @@ async function addColumn(page: Page, name: string, type?: string): Promise<Locat
   await nameField.fill(name);
   await nameField.press("Enter");
   const group = columnGroup(page, name);
-  if (type) await group.getByRole("combobox", { name: "Type" }).selectOption(type);
+  if (type) await chooseType(group.getByRole("combobox", { name: "Type" }), type);
   return group;
 }
 
