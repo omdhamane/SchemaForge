@@ -21,7 +21,7 @@ namespace SandboxOrchestrator.IntegrationTests.Support;
 /// </summary>
 public sealed class BrokerFixture : IAsyncLifetime
 {
-    private const string RabbitImage = "rabbitmq:4-alpine@sha256:8425b8435b0203e87292cf1a4a7e5f8108c610bbd8217f8cc952f43628b24987";
+    private const string RabbitImage = "rabbitmq:4-alpine@sha256:3dbd31cb9e4d45dac44de7b73cc45b848028494e98bcab71477386cbd4dc7f56";
     private const string RedisImage = "redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3";
 
     private readonly string _dir = Directory.CreateTempSubdirectory("sf-orch-broker-").FullName;
@@ -52,14 +52,14 @@ public sealed class BrokerFixture : IAsyncLifetime
         _rabbit = new ContainerBuilder(RabbitImage)
             .WithCreateParameterModifier(parameters => parameters.User = "100:101")
             .WithEnvironment("RABBITMQ_CONFIG_FILE", "/etc/sf-rabbitmq/rabbitmq.conf")
-            .WithResourceMapping(new DirectoryInfo(Secrets.QueueConfig), "/etc/sf-rabbitmq/")
+            .WithResourceMapping(DirectoryPath.Of(Secrets.QueueConfig), DirectoryPath.Of("/etc/sf-rabbitmq/"))
             .WithPortBinding(5672, assignRandomHostPort: true)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("rabbitmq-diagnostics", "-q", "check_port_listener", "5672"))
             .Build();
         _redis = new ContainerBuilder(RedisImage)
             .WithCreateParameterModifier(parameters => parameters.User = "999:1000")
             .WithCommand("redis-server", "/etc/sf-redis/redis.conf")
-            .WithResourceMapping(new DirectoryInfo(Secrets.StateConfig), "/etc/sf-redis/")
+            .WithResourceMapping(DirectoryPath.Of(Secrets.StateConfig), DirectoryPath.Of("/etc/sf-redis/"))
             .WithPortBinding(6379, assignRandomHostPort: true)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(6379))
             .Build();

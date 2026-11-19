@@ -8,7 +8,7 @@
 # for sandbox_admin (research R3, defence in depth).
 
 # Same pinned image as the golden-SQL check (ADR-0009) and the 004 databases.
-ARG POSTGRES_IMAGE=postgres:17-alpine@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
+ARG POSTGRES_IMAGE=postgres:17-alpine@sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32
 FROM ${POSTGRES_IMAGE}
 
 COPY sf-entrypoint.sh /usr/local/bin/sf-entrypoint.sh
