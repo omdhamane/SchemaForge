@@ -4,7 +4,7 @@
  */
 import type { Writable } from "node:stream";
 import rateLimit from "@fastify/rate-limit";
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { LogController, type FastifyInstance } from "fastify";
 import { stdTimeFunctions } from "pino";
 import { correlationIdFrom } from "./correlation.js";
 import { createEngineProxy } from "./engineProxy.js";
@@ -81,10 +81,14 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
     trustProxy: (_address: string, hop: number) => hop === 0,
     bodyLimit: MAX_BODY_BYTES,
     genReqId: (request) => correlationIdFrom(request.headers["x-request-id"]),
-    requestIdLogLabel: "correlationId",
     // Fastify's default request logs include the query string and client details; the gateway
-    // writes one line of its own per request instead (onResponse below).
-    disableRequestLogging: true,
+    // writes one line of its own per request instead (onResponse below). The request ID is logged
+    // as `correlationId`. (`logController` replaces the deprecated `requestIdLogLabel` and
+    // `disableRequestLogging` options, removed in Fastify 6; same behaviour.)
+    logController: new LogController({
+      requestIdLogLabel: "correlationId",
+      disableRequestLogging: true,
+    }),
     logger: {
       level: options.logLevel ?? "info",
       base: { service: SERVICE },
