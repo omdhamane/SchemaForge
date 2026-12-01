@@ -34,3 +34,16 @@ vulnerabilities:
       no fixed collector release yet; the collectors' OTLP/HTTP receivers listen only on the
       stack's internal networks, not on a published port
     expired_at: 2026-12-18
+  # rabbitmq:4-alpine is used as published (no Dockerfile), and no fixed image exists (checked
+  # 2026-12-02): the pinned digest (sha256:3dbd31cb…, RabbitMQ 4.4.1, Alpine 3.24.4) and the
+  # current 4-alpine digest (sha256:a6b49ed7…) both ship libcrypto3/libssl3 3.5.9-r0; the fix is in
+  # 3.5.9-r2. Scoped by purl to that build, so images that upgraded OpenSSL are still checked.
+  # Remove this entry when a rabbitmq digest with OpenSSL >= 3.5.9-r2 is pinned in compose.yaml and compose.release.yaml.
+  - id: CVE-2026-124709
+    purls:
+      - pkg:apk/alpine/libcrypto3@3.5.9-r0?arch=x86_64&distro=3.24.4
+      - pkg:apk/alpine/libssl3@3.5.9-r0?arch=x86_64&distro=3.24.4
+    statement: >-
+      no fixed rabbitmq image yet; the flaw is in OpenSSL's QUIC stack, which RabbitMQ (Erlang
+      crypto/ssl over TLS/TCP) doesn't use, and the broker listens only on internal networks
+    expired_at: 2027-01-01

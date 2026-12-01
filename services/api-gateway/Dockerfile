@@ -28,7 +28,11 @@ RUN pnpm --filter api-gateway build \
 # runtime installs nothing, and their bundled packages carry the base image's HIGH findings
 # (research R10).
 FROM ${NODE_IMAGE} AS runtime
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+# CVE-2026-124709 (OpenSSL, HIGH): the pinned base image ships libcrypto3/libssl3 3.5.9-r0;
+# every current tag of it still does (checked 2026-12-02). Upgrade to the fixed Alpine package;
+# remove this once the pinned base image ships >= 3.5.9-r2.
+RUN apk add --no-cache --upgrade 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
       /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
