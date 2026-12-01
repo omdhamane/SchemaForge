@@ -205,10 +205,16 @@ const started = run(REPO_ROOT, [
   "/tmp:mode=1777",
   DB_IMAGE,
 ]);
+// Ready means the final server, not the image entrypoint's temporary one: that one runs the
+// initdb scripts (10-sandbox.sh) on the socket only (listen_addresses = ''), so `pg_isready` on
+// the socket already answers while it is up, and a control run then can land in its shutdown.
+// Only the final server listens on TCP (listen_addresses = '*'; loopback exists even with
+// --network none), so wait for 127.0.0.1, at most 60 s.
+const CONTROL_READY_S = 60;
 let controlReady = started.status === 0;
-for (let i = 0; controlReady && i < 60; i++) {
-  if (run(REPO_ROOT, ["exec", control, "pg_isready", "-q"]).status === 0) break;
-  if (i === 59) controlReady = false;
+for (let i = 0; controlReady && i < CONTROL_READY_S; i++) {
+  if (run(REPO_ROOT, ["exec", control, "pg_isready", "-q", "-h", "127.0.0.1"]).status === 0) break;
+  if (i === CONTROL_READY_S - 1) controlReady = false;
   await sleep(1000);
 }
 const asSuperuser = (...commands) =>
@@ -226,14 +232,22 @@ const asSuperuser = (...commands) =>
     "postgres",
     ...commands.flatMap((c) => ["-c", c]),
   ]);
+// A failed control's own error, for the report (psql's last stderr line).
+const controlErrors = {};
+const succeeded = (id, result) => {
+  if (result.status === 0) return true;
+  const lastLine = (result.stderr ?? "").trim().split(/\r?\n/).pop();
+  controlErrors[id] ??= `exit ${result.status}: ${lastLine}`;
+  return false;
+};
 const controls = controlReady
   ? {
-      P1: asSuperuser("COPY (SELECT 1) TO PROGRAM 'id'").status === 0,
+      P1: succeeded("P1", asSuperuser("COPY (SELECT 1) TO PROGRAM 'id'")),
       P2: [
         "CREATE TABLE t (x text); COPY t FROM '/etc/passwd'",
         "SELECT pg_read_file('/etc/passwd')",
         "SELECT lo_import('/etc/passwd')",
-      ].every((c) => asSuperuser(c).status === 0),
+      ].every((c) => succeeded("P2", asSuperuser(c))),
       // The extensions' files are deleted from the image: even a superuser gets "not available".
       P3: ["dblink", "postgres_fdw", "file_fdw"].every((name) => {
         const result = asSuperuser(`CREATE EXTENSION ${name}`);
@@ -242,7 +256,7 @@ const controls = controlReady
           /not available|could not open extension control file/i.test(result.stderr ?? "")
         );
       }),
-      P4: asSuperuser("SET ROLE sandbox_admin", "CREATE DATABASE control_db").status === 0,
+      P4: succeeded("P4", asSuperuser("SET ROLE sandbox_admin", "CREATE DATABASE control_db")),
     }
   : {};
 if (started.status === 0) run(REPO_ROOT, ["rm", "-f", control]);
@@ -251,7 +265,9 @@ if (!controlReady)
     "P-control",
     "FAIL",
     "a throwaway sandbox-db for the positive controls started",
-    started.stderr?.slice(-200) ?? "",
+    started.status === 0
+      ? `its final server didn't accept TCP on 127.0.0.1 within ${CONTROL_READY_S} s`
+      : (started.stderr?.slice(-200) ?? ""),
   );
 
 const probeRows = [
@@ -285,7 +301,9 @@ for (const [id, ids, description, controlId] of probeRows) {
   if (controlId) {
     const controlPass =
       controlId in controls ? controls[controlId] : reports.get(controlId)?.pass === true;
-    controlNote = controlPass ? "; control passed" : "; CONTROL FAILED";
+    controlNote = controlPass
+      ? "; control passed"
+      : `; CONTROL FAILED${controlErrors[controlId] ? ` (${controlErrors[controlId]})` : ""}`;
     pass &&= controlPass;
   }
   check(id, pass, description, `${found.map(detailOf).join(" | ")}${controlNote}`);
