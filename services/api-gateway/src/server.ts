@@ -70,6 +70,9 @@ export interface GatewayOptions {
 }
 
 const API_ROUTES = ["/api/v1/validate", "/api/v1/generate-sql"] as const;
+/** Feature 007: the SQL import takes the script as raw `text/plain`, at most 1 MiB (FR-050, FR-054). */
+export const IMPORT_SQL_ROUTE = "/api/v1/import-sql";
+export const MAX_SQL_BYTES = 1024 * 1024;
 
 export function buildServer(options: GatewayOptions): FastifyInstance {
   const app = Fastify({
@@ -119,6 +122,12 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
   app.setErrorHandler((error: { code?: string; statusCode?: number }, request, reply) => {
     if (error.statusCode === 429) {
       return sendError(request, reply, 429, "RATE_LIMITED");
+    }
+    if (
+      (error.code === "FST_ERR_CTP_BODY_TOO_LARGE" || error.statusCode === 413) &&
+      request.url.split("?")[0] === IMPORT_SQL_ROUTE
+    ) {
+      return sendError(request, reply, 413, "REQUEST_TOO_LARGE", "The script is larger than 1 MB.");
     }
     if (
       (error.code === "FST_ERR_CTP_BODY_TOO_LARGE" || error.statusCode === 413) &&
@@ -183,6 +192,33 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
         return reply.code(result.status).type(result.contentType).send(result.body);
       });
     }
+    // Feature 007: its own scope, so only this route accepts `text/plain` (raw bytes, unparsed).
+    await api.register(async (sqlScope) => {
+      sqlScope.addContentTypeParser(
+        "text/plain",
+        { parseAs: "buffer", bodyLimit: MAX_SQL_BYTES },
+        (_request, body, done) => done(null, body),
+      );
+      sqlScope.post(IMPORT_SQL_ROUTE, { bodyLimit: MAX_SQL_BYTES }, async (request, reply) => {
+        // The JSON parser of the outer scope applies here too; the script must be text/plain.
+        const type = (request.headers["content-type"] ?? "").split(";")[0]!.trim().toLowerCase();
+        if (type !== "text/plain") return sendError(request, reply, 415, "UNSUPPORTED_MEDIA_TYPE");
+        const call = request.serverSpan?.startEngineCall(IMPORT_SQL_ROUTE, options.engineUrl);
+        const result = await proxy.forward(
+          IMPORT_SQL_ROUTE,
+          request.body as Buffer,
+          request.id,
+          call?.headers,
+          "text/plain; charset=utf-8",
+        );
+        call?.end(result.kind === "response" ? result.status : result.kind);
+        if (result.kind === "timeout") return sendError(request, reply, 504, "ENGINE_TIMEOUT");
+        if (result.kind === "unavailable") {
+          return sendError(request, reply, 503, "ENGINE_UNAVAILABLE");
+        }
+        return reply.code(result.status).type(result.contentType).send(result.body);
+      });
+    });
   });
 
   void registerMvp2Routes(app, {

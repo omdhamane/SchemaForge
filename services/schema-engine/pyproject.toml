@@ -24,6 +24,7 @@ dev = [
     "types-jsonschema",
     "datamodel-code-generator>=0.26",
     "httpx2>=2.16.0",
+    "hypothesis>=6.100",
 ]
 
 [build-system]

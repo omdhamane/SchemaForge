@@ -98,6 +98,13 @@ test("2.5.8 — every target is at least 24 × 24 px or an exception", async ({ 
   await properties(page).getByRole("button", { name: "Add column" }).click();
   expect(unexcepted(await undersized(page)), "editor").toEqual([]);
 
+  // Feature 007 (FR-060): the Import SQL dialog.
+  await page.getByRole("banner").getByRole("button", { name: "File menu" }).click();
+  await page.getByRole("menuitem", { name: "Import SQL…" }).click();
+  await expect(page.getByRole("dialog", { name: "Import SQL" })).toBeVisible();
+  expect(unexcepted(await undersized(page)), "import dialog").toEqual([]);
+  await page.keyboard.press("Escape");
+
   await page.goto("/sign-in");
   await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
   expect(unexcepted(await undersized(page)), "sign-in").toEqual([]);

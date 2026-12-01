@@ -1,0 +1,96 @@
+{
+  "summary": {
+    "tables": 1,
+    "columns": 13,
+    "primaryKeys": 1,
+    "uniqueConstraints": 0,
+    "indexes": 0,
+    "relationships": 0,
+    "statements": 1,
+    "skipped": 0,
+    "changed": 9,
+    "errors": 0
+  },
+  "report": [
+    {
+      "code": "SF-I004",
+      "severity": "changed",
+      "line": 2,
+      "column": 5,
+      "element": "column event.id"
+    },
+    {
+      "code": "SF-I004",
+      "severity": "changed",
+      "line": 3,
+      "column": 5,
+      "element": "column event.small"
+    },
+    {
+      "code": "SF-I004",
+      "severity": "changed",
+      "line": 4,
+      "column": 5,
+      "element": "column event.n"
+    },
+    {
+      "code": "SF-I003",
+      "severity": "changed",
+      "line": 5,
+      "column": 5,
+      "element": "column event.status"
+    },
+    {
+      "code": "SF-I003",
+      "severity": "changed",
+      "line": 6,
+      "column": 5,
+      "element": "column event.tags"
+    },
+    {
+      "code": "SF-I013",
+      "severity": "changed",
+      "line": 7,
+      "column": 5,
+      "element": "column event.at"
+    },
+    {
+      "code": "SF-I003",
+      "severity": "changed",
+      "line": 8,
+      "column": 5,
+      "element": "column event.clock"
+    },
+    {
+      "code": "SF-I003",
+      "severity": "changed",
+      "line": 9,
+      "column": 5,
+      "element": "column event.amount"
+    },
+    {
+      "code": "SF-I013",
+      "severity": "changed",
+      "line": 14,
+      "column": 5,
+      "element": "column event.span"
+    }
+  ],
+  "tables": {
+    "event": [
+      "id",
+      "small",
+      "n",
+      "status",
+      "tags",
+      "at",
+      "clock",
+      "amount",
+      "ratio",
+      "wide",
+      "code",
+      "flag",
+      "span"
+    ]
+  }
+}

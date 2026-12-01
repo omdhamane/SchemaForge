@@ -1,0 +1,24 @@
+{
+  "summary": {
+    "tables": 2,
+    "columns": 3,
+    "primaryKeys": 2,
+    "uniqueConstraints": 0,
+    "indexes": 1,
+    "relationships": 1,
+    "statements": 4,
+    "skipped": 0,
+    "changed": 0,
+    "errors": 0
+  },
+  "report": [],
+  "tables": {
+    "line": [
+      "order_id",
+      "n"
+    ],
+    "orders": [
+      "id"
+    ]
+  }
+}

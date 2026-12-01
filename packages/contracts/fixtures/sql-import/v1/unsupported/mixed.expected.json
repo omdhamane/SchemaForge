@@ -1,0 +1,192 @@
+{
+  "summary": {
+    "tables": 2,
+    "columns": 6,
+    "primaryKeys": 2,
+    "uniqueConstraints": 0,
+    "indexes": 1,
+    "relationships": 1,
+    "statements": 19,
+    "skipped": 24,
+    "changed": 1,
+    "errors": 0
+  },
+  "report": [
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 2,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 3,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 4,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 5,
+      "column": 1
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 9,
+      "column": 16,
+      "element": "column customer.email"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 10,
+      "column": 17,
+      "element": "column customer.age"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 11,
+      "column": 5,
+      "element": "table customer"
+    },
+    {
+      "code": "SF-I012",
+      "severity": "changed",
+      "line": 15,
+      "column": 5,
+      "element": "column order.id"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 16,
+      "column": 44,
+      "element": "column order.customer_id"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 17,
+      "column": 26,
+      "element": "column order.total"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 19,
+      "column": 3,
+      "element": "table order"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 21,
+      "column": 48,
+      "element": "index order_total_gist"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 22,
+      "column": 45,
+      "element": "index order_lower_email"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 23,
+      "column": 53,
+      "element": "index order_partial"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 24,
+      "column": 58,
+      "element": "index order_customer_desc"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 24,
+      "column": 64,
+      "element": "index order_customer_desc"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 26,
+      "column": 22,
+      "element": "table customer"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 27,
+      "column": 30,
+      "element": "table order"
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 29,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 30,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 31,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 32,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 33,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 34,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 35,
+      "column": 1
+    }
+  ],
+  "tables": {
+    "customer": [
+      "id",
+      "email",
+      "age"
+    ],
+    "order": [
+      "id",
+      "customer_id",
+      "total"
+    ]
+  }
+}

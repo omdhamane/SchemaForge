@@ -38,13 +38,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/import-sql": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a PostgreSQL script and return the model it defines, with a report.
+         * @description Feature 007. The script is read as text and never executed. Statements and clauses the model can't represent are listed in the report with their line numbers (codes SF-I001 - SF-I014); nothing is dropped silently. Limits: 1,048,576 bytes, 10,000 statements, 3 seconds of parse time.
+         */
+        post: operations["importSql"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Error: {
             /** @enum {string} */
-            code: "DOCUMENT_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "ENGINE_UNAVAILABLE" | "ENGINE_TIMEOUT" | "INTERNAL_ERROR" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "UNAUTHENTICATED";
+            code: "DOCUMENT_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "ENGINE_UNAVAILABLE" | "ENGINE_TIMEOUT" | "INTERNAL_ERROR" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "UNAUTHENTICATED" | "REQUEST_TOO_LARGE" | "SQL_REFUSED" | "IMPORT_TIMEOUT";
             message: string;
             path?: string;
             correlationId: string;
@@ -95,6 +115,33 @@ export interface components {
             /** @description UTF-8 PostgreSQL 17 DDL, LF line endings, final newline. Deterministic. */
             sql: string;
             warnings: components["schemas"]["Issue"][];
+        };
+        ImportResult: {
+            /** @description A canonical model document (format version 1) without table positions. */
+            document: components["schemas"]["canonical-schema.v1"];
+            summary: components["schemas"]["ImportSummary"];
+            report: components["schemas"]["ImportReportItem"][];
+        };
+        ImportSummary: {
+            tables: number;
+            columns: number;
+            primaryKeys: number;
+            uniqueConstraints: number;
+            indexes: number;
+            relationships: number;
+            statements: number;
+            skipped: number;
+            changed: number;
+            errors: number;
+        };
+        ImportReportItem: {
+            code: string;
+            /** @enum {string} */
+            severity: "skipped" | "changed" | "error";
+            line: number;
+            column?: number;
+            element?: string;
+            message: string;
         };
         /** ColumnId */
         ColumnId: string;
@@ -469,6 +516,42 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentRefusedError"] | components["schemas"]["ModelInvalidError"];
                 };
             };
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+            504: components["responses"]["Error"];
+        };
+    };
+    importSql: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Correlation ID. Replaced with a UUID if absent or not matching the pattern. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The PostgreSQL 17 script, UTF-8, at most 1,048,576 bytes. */
+        requestBody: {
+            content: {
+                "text/plain": string;
+            };
+        };
+        responses: {
+            /** @description The script was read. The report may contain errors. */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            413: components["responses"]["Error"];
+            415: components["responses"]["Error"];
+            422: components["responses"]["Error"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["Error"];
             503: components["responses"]["Error"];

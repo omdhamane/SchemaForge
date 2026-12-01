@@ -39,6 +39,8 @@ export interface AppCommandDeps {
   };
   /** "Run in sandbox" (feature 005); without it the command is never enabled. */
   sandbox?: { request(): void; openHistory(): void };
+  /** "Import SQL…" (feature 007); without it the command does nothing. */
+  sqlImport?: { open(): void };
   /** "Projects" from the editor (feature 006); without it the command does nothing. */
   navigation?: NavigationActions;
 }
@@ -53,6 +55,7 @@ export function registerAppCommands({
   projects,
   sandbox,
   navigation,
+  sqlImport,
 }: AppCommandDeps): () => void {
   const source = projects?.source ?? createDocumentSourceStore();
   const offs = [
@@ -60,6 +63,13 @@ export function registerAppCommands({
     registerModelCommands(registry, editor, ui),
     registerHistoryCommands(registry, editor),
     registerNavigationCommands(registry, navigation ?? { goToProjects: () => undefined }),
+    registry.register({
+      id: "model.importSql",
+      title: "Import SQL…",
+      shortcuts: [],
+      scope: "global",
+      run: () => sqlImport?.open(),
+    }),
     registerCanvasKeyboardCommands(registry, editor),
     registerCanvasActions(registry, editor, ui),
     registerViewCommands(registry, editor, ui),

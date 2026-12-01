@@ -17,6 +17,8 @@ export const COMMAND_IDS = [
   "nodes.search",
   "relationship.createFrom",
   "table.moveDialog",
+  // Feature 007: Import SQL (File menu, palette, dashboard).
+  "model.importSql",
   // Feature 004 (T077, T086, T088).
   "model.saveToFile",
   "project.history",

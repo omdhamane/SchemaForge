@@ -4,7 +4,8 @@ Enterprise visual database modeling platform: design relational schemas on a can
 
 > **Status:** MVP 2 in progress. Built so far: the visual schema editor (feature 001), the local
 > Compose stack (002), the schema engine with PostgreSQL SQL export (003), accounts and
-> server-saved projects (004), and the SQL sandbox (005).
+> server-saved projects (004), the SQL sandbox (005), the UI/UX polish (006) and PostgreSQL SQL
+> import (007).
 > Development follows **Spec-Driven Development** with [GitHub Spec Kit](https://github.com/github/spec-kit).
 
 ## Architecture

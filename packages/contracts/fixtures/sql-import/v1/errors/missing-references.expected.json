@@ -1,0 +1,75 @@
+{
+  "summary": {
+    "tables": 2,
+    "columns": 4,
+    "primaryKeys": 1,
+    "uniqueConstraints": 0,
+    "indexes": 0,
+    "relationships": 0,
+    "statements": 7,
+    "skipped": 1,
+    "changed": 0,
+    "errors": 6
+  },
+  "report": [
+    {
+      "code": "SF-I008",
+      "severity": "error",
+      "line": 3,
+      "column": 33,
+      "element": "foreign key of child"
+    },
+    {
+      "code": "SF-I011",
+      "severity": "error",
+      "line": 5,
+      "column": 5,
+      "element": "primary key of child"
+    },
+    {
+      "code": "SF-I008",
+      "severity": "error",
+      "line": 8,
+      "column": 87,
+      "element": "foreign key child_keyless_fkey"
+    },
+    {
+      "code": "SF-I008",
+      "severity": "error",
+      "line": 9,
+      "column": 70,
+      "element": "foreign key child_missing_col_fkey"
+    },
+    {
+      "code": "SF-I008",
+      "severity": "error",
+      "line": 10,
+      "column": 27,
+      "element": "index ghost_idx"
+    },
+    {
+      "code": "SF-I008",
+      "severity": "error",
+      "line": 11,
+      "column": 42,
+      "element": "index child_missing_idx"
+    },
+    {
+      "code": "SF-I007",
+      "severity": "skipped",
+      "line": 12,
+      "column": 14,
+      "element": "table child"
+    }
+  ],
+  "tables": {
+    "child": [
+      "id",
+      "parent_id",
+      "other_id"
+    ],
+    "keyless": [
+      "code"
+    ]
+  }
+}

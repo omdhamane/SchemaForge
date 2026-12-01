@@ -1,0 +1,32 @@
+{
+  "summary": {
+    "tables": 2,
+    "columns": 4,
+    "primaryKeys": 2,
+    "uniqueConstraints": 1,
+    "indexes": 1,
+    "relationships": 1,
+    "statements": 5,
+    "skipped": 1,
+    "changed": 0,
+    "errors": 0
+  },
+  "report": [
+    {
+      "code": "SF-I010",
+      "severity": "skipped",
+      "line": 6,
+      "column": 1
+    }
+  ],
+  "tables": {
+    "Customer": [
+      "id",
+      "Name"
+    ],
+    "orders": [
+      "id",
+      "customer_id"
+    ]
+  }
+}
