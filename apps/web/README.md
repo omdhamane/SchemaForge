@@ -75,6 +75,24 @@ functions, `CHECK`, other index methods, …) are listed with their line numbers
 model opens as a new local file (after asking about unsaved changes); signed in, it becomes a new
 project. Either way it is auto-laid out and starts with an empty undo history.
 
+## Export image (feature 008)
+
+File → Export image… (also `Ctrl+Alt+E` and the command palette) downloads the diagram as SVG or
+PNG, drawn in the browser; nothing is sent anywhere and the CSP is unchanged.
+
+- **Area**: the whole diagram (every table, including off-screen ones, with a 32 px margin) or the
+  current view (exactly the visible canvas at the current zoom).
+- **PNG**: 1x or 2x, white or transparent background; refused past 16,384 px per side or 100
+  million pixels (choose 1x, the current view or SVG then).
+- **What is drawn**: tables, columns, types, the PK/FK/NN/ID badges and relationships with their
+  crow's-foot markers, as on the canvas; never the selection, validation highlights, handles,
+  menus, minimap or controls. SVG text is real text; the file holds nothing that isn't drawn.
+- **File name**: the model's file name (`shop.schemaforge.json` → `shop.svg`), the project's name,
+  or `untitled`. The last options are remembered in the browser.
+
+The export draws from the model with the canvas's geometry (`src/domain/export/geometry.ts`,
+shared with the relationship edges), not from the page, so it doesn't depend on what is rendered.
+
 ## Editing and navigation (feature 006)
 
 `Ctrl` is `⌘` on macOS. Every action is also in the command palette (`Ctrl+K`).

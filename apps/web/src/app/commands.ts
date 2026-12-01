@@ -19,6 +19,8 @@ export const COMMAND_IDS = [
   "table.moveDialog",
   // Feature 007: Import SQL (File menu, palette, dashboard).
   "model.importSql",
+  // Feature 008: Export image (File menu, palette, Ctrl/Cmd+Alt+E).
+  "export.image",
   // Feature 004 (T077, T086, T088).
   "model.saveToFile",
   "project.history",

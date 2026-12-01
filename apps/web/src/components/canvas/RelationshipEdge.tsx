@@ -7,8 +7,9 @@
  * data-* attributes expose the derived cardinality.
  */
 import { memo } from "react";
-import { BaseEdge, getBezierPath, Position, type EdgeProps } from "@xyflow/react";
+import { BaseEdge, type EdgeProps } from "@xyflow/react";
 import type { RelationshipFlowEdge } from "@/app/canvasSelectors";
+import { edgePath } from "@/domain/export/geometry";
 
 export const MARKER_IDS = {
   many: "sf-marker-many",
@@ -50,28 +51,17 @@ export function RelationshipMarkers() {
   );
 }
 
-const PARALLEL_GAP = 18;
-
 function RelationshipEdgeComponent(props: EdgeProps<RelationshipFlowEdge>) {
   const { id, source, target, sourceX, sourceY, targetX, targetY, data } = props;
   if (!data) return null;
-  const offset = (data.parallelIndex - (data.parallelCount - 1) / 2) * PARALLEL_GAP;
-
-  let path: string;
-  if (source === target) {
-    // Self-reference: loop from the right side, over the top, back into the left side.
-    const lift = 90 + Math.abs(offset) * 2;
-    path = `M ${sourceX} ${sourceY + offset} C ${sourceX + 90} ${sourceY - lift}, ${targetX - 90} ${targetY - lift}, ${targetX} ${targetY + offset}`;
-  } else {
-    [path] = getBezierPath({
-      sourceX,
-      sourceY: sourceY + offset,
-      sourcePosition: Position.Right,
-      targetX,
-      targetY: targetY + offset,
-      targetPosition: Position.Left,
-    });
-  }
+  // Shared with the diagram export (feature 008), so on-screen and exported paths are identical.
+  const path = edgePath({
+    source: { x: sourceX, y: sourceY },
+    target: { x: targetX, y: targetY },
+    selfReference: source === target,
+    parallelIndex: data.parallelIndex,
+    parallelCount: data.parallelCount,
+  });
 
   const childMarker = data.cardinality === "ONE_TO_ONE" ? MARKER_IDS.one : MARKER_IDS.many;
   const parentMarker =
