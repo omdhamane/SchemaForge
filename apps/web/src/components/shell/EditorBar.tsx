@@ -34,6 +34,7 @@ const FILE_MENU: Array<{ command: CommandId; label: string }> = [
   { command: "model.saveAs", label: "Save as…" },
   { command: "model.saveToFile", label: "Save to file…" },
   { command: "model.importSql", label: "Import SQL…" },
+  { command: "export.image", label: "Export image…" },
   { command: "sandbox.run", label: "Run in sandbox" },
   { command: "sandbox.history", label: "Sandbox runs…" },
 ];

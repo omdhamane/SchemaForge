@@ -49,6 +49,12 @@ import { PageLoading } from "@/components/common/Skeleton";
 import { ImportSqlDialog } from "@/components/dialogs/ImportSqlDialog";
 import { requestImport } from "@/app/sqlImport/requestImport";
 import { createImportSqlStore } from "@/app/sqlImport/store";
+import { downloadBlob } from "@/app/export/download";
+import { createMeasure } from "@/app/export/measure";
+import { renderPng } from "@/app/export/png";
+import { createExportStore } from "@/app/export/store";
+import { readCanvasView } from "@/app/export/view";
+import { ExportImageDialog } from "@/components/dialogs/ExportImageDialog";
 import { createWorkerLayoutClient } from "@/app/layoutClient";
 import { serialize } from "@/domain/serialization/serialize";
 import { NotFoundPage } from "@/components/pages/NotFoundPage";
@@ -119,6 +125,21 @@ const sqlImport = createImportSqlStore({
   },
 });
 
+/** "Export image" (feature 008): SVG or PNG of the diagram, entirely in the browser. */
+const imageExport = createExportStore({
+  model: () => editorStore.getState().model,
+  source: () => {
+    const source = appDocumentSource.getState().source;
+    return source.kind === "server"
+      ? { kind: "server", projectName: source.name }
+      : { kind: "local", fileName: uiStore.getState().fileName };
+  },
+  view: () => readCanvasView(),
+  measure: () => createMeasure(),
+  renderPng: (scene, options) => renderPng(scene, options),
+  download: (blob, fileName) => downloadBlob(blob, fileName),
+});
+
 registerAppCommands({
   registry: commandRegistry,
   editor: editorStore,
@@ -136,6 +157,7 @@ registerAppCommands({
     openHistory: () => sandbox.getState().openHistory(),
   },
   sqlImport: { open: () => sqlImport.getState().openDialog() },
+  exportImage: { open: () => imageExport.getState().openDialog() },
   navigation: {
     async goToProjects() {
       // A server project is saved by autosave; a local model asks before its changes are lost.
@@ -200,6 +222,7 @@ function EditorApp() {
         signedIn={server !== null || appSession.getState().status === "signedIn"}
       />
       <MoveTableDialog />
+      <ExportImageDialog store={imageExport} />
       <ConflictDialog
         autosave={appAutosave}
         onSaveAsCopy={async () => {

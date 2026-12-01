@@ -41,6 +41,8 @@ export interface AppCommandDeps {
   sandbox?: { request(): void; openHistory(): void };
   /** "Import SQL…" (feature 007); without it the command does nothing. */
   sqlImport?: { open(): void };
+  /** "Export image…" (feature 008); without it the command does nothing. */
+  exportImage?: { open(): void };
   /** "Projects" from the editor (feature 006); without it the command does nothing. */
   navigation?: NavigationActions;
 }
@@ -56,6 +58,7 @@ export function registerAppCommands({
   sandbox,
   navigation,
   sqlImport,
+  exportImage,
 }: AppCommandDeps): () => void {
   const source = projects?.source ?? createDocumentSourceStore();
   const offs = [
@@ -69,6 +72,13 @@ export function registerAppCommands({
       shortcuts: [],
       scope: "global",
       run: () => sqlImport?.open(),
+    }),
+    registry.register({
+      id: "export.image",
+      title: "Export image…",
+      shortcuts: ["Mod+Alt+E"],
+      scope: "global",
+      run: () => exportImage?.open(),
     }),
     registerCanvasKeyboardCommands(registry, editor),
     registerCanvasActions(registry, editor, ui),
