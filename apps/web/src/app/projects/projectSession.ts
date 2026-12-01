@@ -28,6 +28,24 @@ export function copyName(name: string): string {
   return `${stem.trimEnd()}${COPY_SUFFIX}`;
 }
 
+/**
+ * `name`, or "<name> (2)", "<name> (3)", … : the first that no project in `taken` has (compared
+ * case-insensitively, trimmed), cut to the 100 code points the server allows (feature 007 FR-006).
+ */
+export function uniqueName(name: string, taken: Iterable<string>): string {
+  const used = new Set([...taken].map((n) => n.trim().toLowerCase()));
+  const base = name.trim();
+  if (!used.has(base.toLowerCase())) return base;
+  for (let i = 2; ; i++) {
+    const suffix = ` (${i})`;
+    const points = [...base];
+    const stem =
+      points.length <= 100 - suffix.length ? base : points.slice(0, 100 - suffix.length).join("");
+    const candidate = `${stem.trimEnd()}${suffix}`;
+    if (!used.has(candidate.toLowerCase())) return candidate;
+  }
+}
+
 export interface ProjectSessionDeps {
   api: ProjectsApi;
   editor: EditorStore;
@@ -79,6 +97,21 @@ export function createProjectSession({
     /** "Import file" (FR-017): the file already passed the MVP 1 checks in the editor. */
     async importFile(name: string, text: string) {
       const created = await api.create(name, "import", text);
+      if (created.kind === "ok") navigate(`/projects/${created.project.id}`);
+      return created;
+    },
+
+    /**
+     * "Import SQL" (feature 007 FR-006): always a new project. The server allows duplicate names,
+     * so the name is made unique against every project of the user (archived ones too); the
+     * import never takes an existing project's name or ID.
+     */
+    async importSql(name: string, text: string) {
+      const [active, archived] = await Promise.all([api.list(false), api.list(true)]);
+      if (active.kind !== "ok") return active;
+      if (archived.kind !== "ok") return archived;
+      const taken = [...active.projects, ...archived.projects].map((p) => p.name);
+      const created = await api.create(uniqueName(name, taken), "import", text);
       if (created.kind === "ok") navigate(`/projects/${created.project.id}`);
       return created;
     },

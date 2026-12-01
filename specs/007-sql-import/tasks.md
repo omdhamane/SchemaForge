@@ -234,7 +234,7 @@ line; the supported part is complete (spec US2).
 ### Tests for User Story 3
 
 - [X] T030 [P] [US3] (FR-006) Write component tests in `WEB/tests/component/sqlImport/ImportSqlProject.test.tsx`:
-  - the project name field defaults to the file name or "Imported SQL";
+  - the project name field defaults to the file name or "Imported schema" (made unique on create);
   - confirming calls `projectSession.importFile(name, json)` with the laid-out document;
   - a refusal marks the field invalid with its message and creates nothing.
 - [X] T031 [P] [US3] (FR-001) Add a test to `WEB/tests/component/dashboard/QuickActions.test.tsx`:

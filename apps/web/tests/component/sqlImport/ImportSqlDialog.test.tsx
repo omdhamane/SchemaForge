@@ -147,7 +147,7 @@ describe("ImportSqlDialog — review", () => {
       .mockResolvedValueOnce({ ok: true });
     const { deps } = await review(true, { createProject });
     const name = within(dialog()).getByRole("textbox", { name: "Project name" });
-    expect(name).toHaveValue("Imported SQL");
+    expect(name).toHaveValue("Imported schema");
     await userEvent.click(within(dialog()).getByRole("button", { name: /^Import/ }));
     expect(await within(dialog()).findByRole("alert")).toHaveTextContent("exists");
     expect(name).toHaveAttribute("aria-invalid", "true");

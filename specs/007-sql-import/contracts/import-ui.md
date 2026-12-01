@@ -32,7 +32,7 @@ Panel style of feature 006 (layout.md §7). Two steps in one dialog:
    - Heading "Report" with up to three groups, errors first: "Not imported (n)", "Changed (n)",
      "Skipped (n)". Each is a list of items "Line 12: <message>".
    - Button "Copy report" (plain text, one item per line).
-   - Signed in: a "Project name" field (default from the file name or "Imported SQL").
+   - Signed in: a "Project name" field (default from the file name or "Imported schema"; made unique against the user's projects, e.g. "Shop (2)").
    - Primary button "Import" or, with errors, "Import with n problems". Buttons "Back" and "Cancel".
 
 Announcements (polite live region):

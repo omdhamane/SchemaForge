@@ -53,7 +53,7 @@ export interface ImportSqlDeps {
   createProject(name: string, model: Model): Promise<{ ok: true } | { ok: false; message: string }>;
 }
 
-const DEFAULT_PROJECT_NAME = "Imported SQL";
+const DEFAULT_PROJECT_NAME = "Imported schema";
 const utf8Bytes = (text: string) => new TextEncoder().encode(text).byteLength;
 
 const initial = {

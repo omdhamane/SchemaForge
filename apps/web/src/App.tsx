@@ -109,7 +109,7 @@ const sqlImport = createImportSqlStore({
     return true;
   },
   async createProject(name, model) {
-    const result = await appProjectSession.importFile(name, serialize(model));
+    const result = await appProjectSession.importSql(name, serialize(model));
     return result.kind === "ok"
       ? { ok: true }
       : {

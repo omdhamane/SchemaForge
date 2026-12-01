@@ -85,4 +85,4 @@ their statements.
 | `status` | `idle` \| `reading` \| `ready` \| `refused` \| `unavailable` \| `creating` | |
 | `result` | import result \| null | when `ready` |
 | `error` | `{ code, message }` \| null | when `refused` or `unavailable` |
-| `projectName` | string | signed in: defaults to `sourceName` or "Imported SQL" (FR-006) |
+| `projectName` | string | signed in: defaults to `sourceName` or "Imported schema"; made unique on create (FR-006) |

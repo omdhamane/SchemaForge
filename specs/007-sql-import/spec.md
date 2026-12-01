@@ -142,7 +142,7 @@ existing project is unchanged.
 **Acceptance Scenarios**:
 
 1. **Given** a signed-in user on the dashboard, **When** they choose "Import SQL", paste a script
-   and confirm with a project name (defaulting to the file name, or "Imported SQL"), **Then** a new
+   and confirm with a project name (defaulting to the file name, or "Imported schema"), **Then** a new
    project is created with the imported, laid-out model and opens in the editor.
 2. **Given** a signed-in user in the editor of a project, **When** they import SQL, **Then** a new
    project is created; the open project is not changed.
@@ -252,8 +252,10 @@ stays responsive.
   file (feature 001 FR-085).
 - **FR-006**: Signed in, the import MUST create a new project with the imported model (revision
   kind `import`) and open it. It MUST NOT change any existing project. The project name defaults
-  to the file name without extension, or "Imported SQL" when pasted, and can be edited before
-  confirming; refusals from the project service are shown and nothing is created.
+  to the file name without extension, or "Imported schema" when pasted, and can be edited before
+  confirming. If any of the user's projects (archived ones too) already has the name, a suffix
+  makes it unique ("Shop (2)", "Shop (3)", …); the import never reuses an existing project's name
+  or ID. Refusals from the project service are shown and nothing is created.
 - **FR-007**: The import MUST be undo-neutral in the sense of feature 006: the new model starts
   with an empty history, like opening a file.
 
