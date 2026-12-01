@@ -1,0 +1,124 @@
+{
+  "document": {
+    "formatVersion": 1,
+    "dialect": "postgresql",
+    "schema": {
+      "tables": [
+        {
+          "id": "tbl_01KAV9FT000000000000000001",
+          "name": "order_line",
+          "columns": [
+            {
+              "id": "col_01KAV9FT000000000000000002",
+              "name": "order_id",
+              "dataType": "bigint",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01KAV9FT000000000000000003",
+              "name": "line_no",
+              "dataType": "integer",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            }
+          ],
+          "primaryKey": {
+            "id": "pk_01KAV9FT000000000000000004",
+            "name": null,
+            "columnIds": ["col_01KAV9FT000000000000000002", "col_01KAV9FT000000000000000003"]
+          },
+          "uniqueConstraints": [],
+          "indexes": []
+        },
+        {
+          "id": "tbl_01KAV9FT000000000000000005",
+          "name": "shipment",
+          "columns": [
+            {
+              "id": "col_01KAV9FT000000000000000006",
+              "name": "id",
+              "dataType": "bigint",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01KAV9FT000000000000000007",
+              "name": "order_id",
+              "dataType": "bigint",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01KAV9FT000000000000000008",
+              "name": "line_no",
+              "dataType": "integer",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            }
+          ],
+          "primaryKey": {
+            "id": "pk_01KAV9FT000000000000000009",
+            "name": null,
+            "columnIds": ["col_01KAV9FT000000000000000006"]
+          },
+          "uniqueConstraints": [],
+          "indexes": []
+        }
+      ],
+      "foreignKeys": [
+        {
+          "id": "fk_01KAV9FT00000000000000000A",
+          "name": null,
+          "childTableId": "tbl_01KAV9FT000000000000000005",
+          "childColumnIds": ["col_01KAV9FT000000000000000007", "col_01KAV9FT000000000000000008"],
+          "parentTableId": "tbl_01KAV9FT000000000000000001",
+          "parentColumnIds": ["col_01KAV9FT000000000000000002", "col_01KAV9FT000000000000000003"],
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION"
+        }
+      ]
+    },
+    "layout": {
+      "tables": {},
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoomPercent": 100
+      }
+    }
+  },
+  "summary": {
+    "tables": 2,
+    "columns": 5,
+    "primaryKeys": 2,
+    "uniqueConstraints": 0,
+    "indexes": 0,
+    "relationships": 1,
+    "statements": 6,
+    "skipped": 0,
+    "changed": 0,
+    "errors": 0
+  },
+  "report": []
+}

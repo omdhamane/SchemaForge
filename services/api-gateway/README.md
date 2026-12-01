@@ -49,6 +49,7 @@ client for the rate limit.
 | Path | Purpose |
 | --- | --- |
 | `POST /api/v1/validate`, `POST /api/v1/generate-sql` | Forwarded unchanged to the engine (contract: `packages/contracts/openapi/schema-engine.v1.yaml`); 413, 415, 429, 503 and 504 are the gateway's own answers |
+| `POST /api/v1/import-sql` | Feature 007. Raw `text/plain`, at most 1 MiB (413 `REQUEST_TOO_LARGE` without calling the engine); forwarded unchanged with the same rate limit and 5 s engine timeout. The engine's 422 `SQL_REFUSED` and 504 `IMPORT_TIMEOUT` pass through. |
 | `POST /api/v1/auth/sign-up`, `sign-in`, `refresh`, `sign-out` | Forwarded to identity-service with the session cookie and the client address (feature 004; `identity.v1.yaml`) |
 | `GET /api/v1/auth/me`, `GET/POST/PATCH /api/v1/projects`, `/api/v1/projects/*` | Access token checked first (401 `NOT_SIGNED_IN` / `TOKEN_EXPIRED`), then forwarded with it unchanged; identity-service and project-service check it again |
 | `GET /health/live` | The process is up |

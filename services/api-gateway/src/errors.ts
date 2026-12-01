@@ -44,15 +44,20 @@ export interface ErrorEnvelope {
   correlationId: string;
 }
 
-export function envelope(code: ErrorCode, correlationId: string): ErrorEnvelope {
-  return { code, message: MESSAGES[code], correlationId };
+export function envelope(code: ErrorCode, correlationId: string, message?: string): ErrorEnvelope {
+  return { code, message: message ?? MESSAGES[code], correlationId };
 }
 
+/** `message` overrides the code's default text (for a limit specific to one route). */
 export function sendError(
   request: FastifyRequest,
   reply: FastifyReply,
   status: number,
   code: ErrorCode,
+  message?: string,
 ): FastifyReply {
-  return reply.code(status).type("application/json").send(envelope(code, request.id));
+  return reply
+    .code(status)
+    .type("application/json")
+    .send(envelope(code, request.id, message));
 }

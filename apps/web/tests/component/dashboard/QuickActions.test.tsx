@@ -48,4 +48,20 @@ describe("QuickActions", () => {
     await userEvent.click(links[0]!);
     expect(props.onContinue).toHaveBeenCalledWith(shop);
   });
+
+  it("Import SQL opens the dialog when offered (feature 007, T031)", async () => {
+    const onImportSql = vi.fn();
+    render(
+      <QuickActions
+        recent={null}
+        onNew={vi.fn()}
+        onImport={vi.fn()}
+        onOpenLocal={vi.fn()}
+        onContinue={vi.fn()}
+        onImportSql={onImportSql}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Import SQL/ }));
+    expect(onImportSql).toHaveBeenCalledOnce();
+  });
 });

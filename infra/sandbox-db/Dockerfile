@@ -11,6 +11,12 @@
 ARG POSTGRES_IMAGE=postgres:17-alpine@sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32
 FROM ${POSTGRES_IMAGE}
 
+# CVE-2026-124709 (OpenSSL) and CVE-2026-11979, CVE-2026-86138 - CVE-2026-86144 (libxml2), all
+# HIGH: postgres:17-alpine ships libcrypto3/libssl3 3.5.9-r0 and libxml2 2.13.9-r2, and every
+# current digest still does (checked 2026-12-02). Upgrade to the fixed Alpine packages; remove
+# this once the pinned base image ships them (libcrypto3/libssl3 >= 3.5.9-r2, libxml2 >= 2.13.9-r5).
+RUN apk add --no-cache --upgrade 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' 'libxml2>=2.13.9-r5'
+
 COPY sf-entrypoint.sh /usr/local/bin/sf-entrypoint.sh
 COPY initdb/10-sandbox.sh /docker-entrypoint-initdb.d/10-sandbox.sh
 

@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAutosave } from "@/app/projects/autosaveController";
 import { createDocumentSourceStore } from "@/app/projects/documentSource";
-import { copyName, createProjectSession } from "@/app/projects/projectSession";
+import { copyName, createProjectSession, uniqueName } from "@/app/projects/projectSession";
 import type { Project, ProjectsApi } from "@/app/projects/projectsApi";
 import { createProjectsStore, visibleProjects } from "@/app/projects/projectsStore";
 import { createEditorStore } from "@/app/store";
@@ -150,6 +150,16 @@ describe("copyName", () => {
   });
 });
 
+describe("uniqueName (feature 007 FR-006)", () => {
+  it("keeps a free name, else adds the first free (n), case-insensitively, within 100 code points", () => {
+    expect(uniqueName(" Shop ", ["Blog"])).toBe("Shop");
+    expect(uniqueName("Existing", ["existing"])).toBe("Existing (2)");
+    expect(uniqueName("Existing", ["Existing", "Existing (2)"])).toBe("Existing (3)");
+    const long = uniqueName("n".repeat(100), ["n".repeat(100)]);
+    expect(long).toBe(`${"n".repeat(96)} (2)`);
+  });
+});
+
 describe("project session", () => {
   let api: ProjectsApi;
   let session: ReturnType<typeof createProjectSession>;
@@ -209,6 +219,29 @@ describe("project session", () => {
     expect(deps.navigate).toHaveBeenCalledWith("/projects/new");
     await session.importFile("Imported", '{"formatVersion":1}');
     expect(api.create).toHaveBeenLastCalledWith("Imported", "import", '{"formatVersion":1}');
+  });
+
+  it("SQL import never takes the name of an active or archived project (feature 007 FR-006)", async () => {
+    const list = vi.fn(async (archived: boolean) => ({
+      kind: "ok" as const,
+      projects: archived
+        ? [project("b", "Existing (2)", "2026-11-02T00:00:00Z", { archived: true })]
+        : [project("a", "Existing", "2026-11-01T00:00:00Z")],
+    }));
+    api = fakeApi({ list });
+    session = createProjectSession({ ...deps, api });
+    await session.importSql("Existing", "{}");
+    expect(list).toHaveBeenCalledWith(false);
+    expect(list).toHaveBeenCalledWith(true);
+    expect(api.create).toHaveBeenCalledWith("Existing (3)", "import", "{}");
+    expect(deps.navigate).toHaveBeenLastCalledWith("/projects/new");
+  });
+
+  it("SQL import creates nothing when the project list can't be read", async () => {
+    api = fakeApi({ list: vi.fn(async () => ({ kind: "unavailable" as const })) });
+    session = createProjectSession({ ...deps, api });
+    expect(await session.importSql("Shop", "{}")).toEqual({ kind: "unavailable" });
+    expect(api.create).not.toHaveBeenCalled();
   });
 
   it("save as copy creates '<name> (copy)' from the local model and switches to it; the original is untouched", async () => {

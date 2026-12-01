@@ -51,6 +51,7 @@ All optional; the local stack (`compose.yaml`) sets them. Nothing is secret.
 | --- | --- | --- |
 | `POST /api/v1/validate` | required | Issues for a model document (contract: `packages/contracts/openapi/schema-engine.v1.yaml`) |
 | `POST /api/v1/generate-sql` | required | PostgreSQL 17 script, or 422 with every issue |
+| `POST /api/v1/import-sql` | required | Feature 007. A PostgreSQL script (`text/plain`, ≤ 1 MiB, ≤ 10,000 statements, ≤ 3 s of parse time) → `{ document, summary, report }`. The script is read as text, never executed; what isn't imported is listed with its line (`SF-I001` – `SF-I014`, `specs/007-sql-import/contracts/supported-subset.md`). 413 `REQUEST_TOO_LARGE`, 415, 422 `SQL_REFUSED`, 504 `IMPORT_TIMEOUT`. Logs carry counts, size, duration and outcome only. |
 | `GET /health/live` | no | The process is up |
 | `GET /health/ready` | no | This start's credential has been written |
 

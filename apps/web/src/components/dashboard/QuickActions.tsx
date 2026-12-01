@@ -3,7 +3,7 @@
  * §4): New project, Import file, Open local file, and "Continue <name>" when a recent project
  * exists. Cards with an icon tile; each is one button or link.
  */
-import { FilePlus2, FolderOpen, History, Upload } from "lucide-react";
+import { DatabaseZap, FilePlus2, FolderOpen, History, Upload } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Project } from "@/app/projects/projectsApi";
 import { IconTile } from "@/components/common/IconTile";
@@ -37,6 +37,7 @@ export function QuickActions({
   onImport,
   onOpenLocal,
   onContinue,
+  onImportSql,
 }: {
   /** The most recent project, if any ("Continue <name>"). */
   recent: Project | null;
@@ -44,9 +45,14 @@ export function QuickActions({
   onImport(): void;
   onOpenLocal(): void;
   onContinue(project: Project): void;
+  /** Feature 007: "Import SQL"; the card is hidden without it. */
+  onImportSql?(): void;
 }) {
   return (
-    <section aria-label="Quick actions" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <section
+      aria-label="Quick actions"
+      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+    >
       {recent ? (
         <a
           href={`/projects/${recent.id}`}
@@ -77,6 +83,15 @@ export function QuickActions({
           description="Save a local file as a new project."
         />
       </button>
+      {onImportSql ? (
+        <button type="button" onClick={onImportSql} className={cardClass}>
+          <Content
+            icon={<DatabaseZap />}
+            title="Import SQL"
+            description="Turn a PostgreSQL script into a project."
+          />
+        </button>
+      ) : null}
       <button type="button" onClick={onOpenLocal} className={cardClass}>
         <Content
           icon={<FolderOpen />}

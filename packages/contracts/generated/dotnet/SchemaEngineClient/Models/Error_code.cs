@@ -44,5 +44,17 @@ namespace SchemaForge.Contracts.SchemaEngineClient.Models
         #pragma warning disable CS1591
         UNAUTHENTICATED,
         #pragma warning restore CS1591
+        [EnumMember(Value = "REQUEST_TOO_LARGE")]
+        #pragma warning disable CS1591
+        REQUEST_TOO_LARGE,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "SQL_REFUSED")]
+        #pragma warning disable CS1591
+        SQL_REFUSED,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "IMPORT_TIMEOUT")]
+        #pragma warning disable CS1591
+        IMPORT_TIMEOUT,
+        #pragma warning restore CS1591
     }
 }

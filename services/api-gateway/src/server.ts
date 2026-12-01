@@ -4,7 +4,7 @@
  */
 import type { Writable } from "node:stream";
 import rateLimit from "@fastify/rate-limit";
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { LogController, type FastifyInstance } from "fastify";
 import { stdTimeFunctions } from "pino";
 import { correlationIdFrom } from "./correlation.js";
 import { createEngineProxy } from "./engineProxy.js";
@@ -70,6 +70,9 @@ export interface GatewayOptions {
 }
 
 const API_ROUTES = ["/api/v1/validate", "/api/v1/generate-sql"] as const;
+/** Feature 007: the SQL import takes the script as raw `text/plain`, at most 1 MiB (FR-050, FR-054). */
+export const IMPORT_SQL_ROUTE = "/api/v1/import-sql";
+export const MAX_SQL_BYTES = 1024 * 1024;
 
 export function buildServer(options: GatewayOptions): FastifyInstance {
   const app = Fastify({
@@ -78,10 +81,14 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
     trustProxy: (_address: string, hop: number) => hop === 0,
     bodyLimit: MAX_BODY_BYTES,
     genReqId: (request) => correlationIdFrom(request.headers["x-request-id"]),
-    requestIdLogLabel: "correlationId",
     // Fastify's default request logs include the query string and client details; the gateway
-    // writes one line of its own per request instead (onResponse below).
-    disableRequestLogging: true,
+    // writes one line of its own per request instead (onResponse below). The request ID is logged
+    // as `correlationId`. (`logController` replaces the deprecated `requestIdLogLabel` and
+    // `disableRequestLogging` options, removed in Fastify 6; same behaviour.)
+    logController: new LogController({
+      requestIdLogLabel: "correlationId",
+      disableRequestLogging: true,
+    }),
     logger: {
       level: options.logLevel ?? "info",
       base: { service: SERVICE },
@@ -119,6 +126,12 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
   app.setErrorHandler((error: { code?: string; statusCode?: number }, request, reply) => {
     if (error.statusCode === 429) {
       return sendError(request, reply, 429, "RATE_LIMITED");
+    }
+    if (
+      (error.code === "FST_ERR_CTP_BODY_TOO_LARGE" || error.statusCode === 413) &&
+      request.url.split("?")[0] === IMPORT_SQL_ROUTE
+    ) {
+      return sendError(request, reply, 413, "REQUEST_TOO_LARGE", "The script is larger than 1 MB.");
     }
     if (
       (error.code === "FST_ERR_CTP_BODY_TOO_LARGE" || error.statusCode === 413) &&
@@ -183,6 +196,33 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
         return reply.code(result.status).type(result.contentType).send(result.body);
       });
     }
+    // Feature 007: its own scope, so only this route accepts `text/plain` (raw bytes, unparsed).
+    await api.register(async (sqlScope) => {
+      sqlScope.addContentTypeParser(
+        "text/plain",
+        { parseAs: "buffer", bodyLimit: MAX_SQL_BYTES },
+        (_request, body, done) => done(null, body),
+      );
+      sqlScope.post(IMPORT_SQL_ROUTE, { bodyLimit: MAX_SQL_BYTES }, async (request, reply) => {
+        // The JSON parser of the outer scope applies here too; the script must be text/plain.
+        const type = (request.headers["content-type"] ?? "").split(";")[0]!.trim().toLowerCase();
+        if (type !== "text/plain") return sendError(request, reply, 415, "UNSUPPORTED_MEDIA_TYPE");
+        const call = request.serverSpan?.startEngineCall(IMPORT_SQL_ROUTE, options.engineUrl);
+        const result = await proxy.forward(
+          IMPORT_SQL_ROUTE,
+          request.body as Buffer,
+          request.id,
+          call?.headers,
+          "text/plain; charset=utf-8",
+        );
+        call?.end(result.kind === "response" ? result.status : result.kind);
+        if (result.kind === "timeout") return sendError(request, reply, 504, "ENGINE_TIMEOUT");
+        if (result.kind === "unavailable") {
+          return sendError(request, reply, 503, "ENGINE_UNAVAILABLE");
+        }
+        return reply.code(result.status).type(result.contentType).send(result.body);
+      });
+    });
   });
 
   void registerMvp2Routes(app, {

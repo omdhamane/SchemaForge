@@ -1,0 +1,36 @@
+{
+  "summary": {
+    "tables": 2,
+    "columns": 2,
+    "primaryKeys": 2,
+    "uniqueConstraints": 0,
+    "indexes": 0,
+    "relationships": 0,
+    "statements": 4,
+    "skipped": 0,
+    "changed": 0,
+    "errors": 2
+  },
+  "report": [
+    {
+      "code": "SF-I006",
+      "severity": "error",
+      "line": 2,
+      "column": 43
+    },
+    {
+      "code": "SF-I006",
+      "severity": "error",
+      "line": 4,
+      "column": 46
+    }
+  ],
+  "tables": {
+    "ok_before": [
+      "id"
+    ],
+    "ok_after": [
+      "id"
+    ]
+  }
+}

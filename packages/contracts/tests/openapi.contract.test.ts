@@ -2,7 +2,9 @@
  * The schema engine's public API contract (feature 003, T009; Constitution III.1, III.2, V.4).
  *
  * The OpenAPI document must be valid OpenAPI 3.1, every `$ref` must resolve (including the shared
- * canonical schema), and both endpoints must exist under /api/v1.
+ * canonical schema), and every endpoint must exist under /api/v1. Feature 007 adds
+ * /api/v1/import-sql: it takes `text/plain`, answers with an ImportResult, uses the error envelope
+ * for every 4xx/5xx, and the gateway and the engine both serve exactly that path.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -11,21 +13,88 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
 const OPENAPI_PATH = fileURLToPath(new URL("../openapi/schema-engine.v1.yaml", import.meta.url));
+const REPO = (relative: string) => fileURLToPath(new URL(`../../../${relative}`, import.meta.url));
+const ENGINE_PATHS = ["/api/v1/generate-sql", "/api/v1/import-sql", "/api/v1/validate"];
+const OPERATION_IDS: Record<string, string> = {
+  "/api/v1/validate": "validateModel",
+  "/api/v1/generate-sql": "generateSql",
+  "/api/v1/import-sql": "importSql",
+};
+
+type EngineOperation = {
+  operationId?: string;
+  requestBody?: { content: Record<string, unknown> };
+  responses: Record<
+    string,
+    { content?: Record<string, { schema?: { required?: string[]; properties?: object } }> }
+  >;
+};
 
 describe("openapi/schema-engine.v1.yaml", () => {
   it("exists in packages/contracts", () => {
     expect(existsSync(OPENAPI_PATH)).toBe(true);
   });
 
-  it("is OpenAPI 3.1 with versioned validate and generate-sql endpoints", () => {
+  it("is OpenAPI 3.1 with versioned validate, generate-sql and import-sql endpoints", () => {
     const doc = parse(readFileSync(OPENAPI_PATH, "utf8")) as {
       openapi: string;
       paths: Record<string, Record<string, unknown>>;
     };
     expect(doc.openapi).toMatch(/^3\.1\./);
-    expect(Object.keys(doc.paths).sort()).toEqual(["/api/v1/generate-sql", "/api/v1/validate"]);
-    expect(Object.keys(doc.paths["/api/v1/validate"] ?? {})).toEqual(["post"]);
-    expect(Object.keys(doc.paths["/api/v1/generate-sql"] ?? {})).toEqual(["post"]);
+    expect(Object.keys(doc.paths).sort()).toEqual(ENGINE_PATHS);
+    for (const path of ENGINE_PATHS) {
+      expect(Object.keys(doc.paths[path] ?? {}), path).toEqual(["post"]);
+    }
+  });
+
+  it("gives every operation its operationId and an error envelope for 4xx/5xx", async () => {
+    const api = (await SwaggerParser.dereference(OPENAPI_PATH)) as unknown as {
+      paths: Record<string, { post: EngineOperation }>;
+    };
+    for (const path of ENGINE_PATHS) {
+      const op = api.paths[path]!.post;
+      expect(op.operationId, path).toBe(OPERATION_IDS[path]);
+      for (const [status, response] of Object.entries(op.responses)) {
+        if (Number(status) < 400) continue;
+        for (const media of Object.values(response.content ?? {})) {
+          const schema = media.schema as { required?: string[]; oneOf?: unknown[] } | undefined;
+          // generate-sql's 422 is a oneOf of two envelopes; each has the envelope fields.
+          const variants = (schema?.oneOf as { required?: string[] }[] | undefined) ?? [schema];
+          for (const variant of variants) {
+            expect(variant?.required, `${op.operationId} ${status}`).toEqual(
+              expect.arrayContaining(["code", "message", "correlationId"]),
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it("import-sql takes text/plain and answers with an ImportResult (feature 007)", async () => {
+    const api = (await SwaggerParser.dereference(OPENAPI_PATH)) as unknown as {
+      paths: Record<string, { post: EngineOperation }>;
+    };
+    const op = api.paths["/api/v1/import-sql"]!.post;
+    expect(Object.keys(op.requestBody?.content ?? {})).toEqual(["text/plain"]);
+    const result = op.responses["200"]?.content?.["application/json"]?.schema;
+    expect(result?.required).toEqual(["document", "summary", "report"]);
+    expect(Object.keys(op.responses).sort()).toEqual(
+      ["200", "413", "415", "422", "429", "500", "503", "504"].sort(),
+    );
+  });
+
+  it("the gateway and the engine serve exactly the documented paths", () => {
+    // The gateway forwards each engine path (services/api-gateway/src/server.ts) ...
+    const gateway = readFileSync(REPO("services/api-gateway/src/server.ts"), "utf8");
+    for (const path of ENGINE_PATHS) expect(gateway, `gateway ${path}`).toContain(`"${path}"`);
+    // ... and the engine defines each under its /api/v1 router (api/routes.py).
+    const engine = readFileSync(
+      REPO("services/schema-engine/src/schema_engine/api/routes.py"),
+      "utf8",
+    );
+    expect(engine).toContain('APIRouter(prefix="/api/v1"');
+    const routes = [...engine.matchAll(/@router\.post\("([^"]+)"\)/g)].map((m) => `/api/v1${m[1]}`);
+    expect(routes.sort()).toEqual(ENGINE_PATHS);
   });
 
   it("validates as OpenAPI and resolves every $ref", async () => {

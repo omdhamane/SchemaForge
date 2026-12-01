@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SchemaForge schema engine API
-  version: 1.0.0
+  version: 1.1.0
   description: >
     Validate a canonical model and generate PostgreSQL 17 DDL. Served by the API gateway on the
     published port; the schema engine serves the same paths on the internal network and requires
@@ -66,6 +66,38 @@ paths:
                   mapping:
                     DOCUMENT_REFUSED: "#/components/schemas/DocumentRefusedError"
                     MODEL_INVALID: "#/components/schemas/ModelInvalidError"
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+  /api/v1/import-sql:
+    post:
+      operationId: importSql
+      summary: Read a PostgreSQL script and return the model it defines, with a report.
+      description: >
+        Feature 007. The script is read as text and never executed. Statements and clauses the
+        model can't represent are listed in the report with their line numbers (codes
+        SF-I001 - SF-I014); nothing is dropped silently. Limits: 1,048,576 bytes, 10,000
+        statements, 3 seconds of parse time.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      requestBody:
+        required: true
+        description: The PostgreSQL 17 script, UTF-8, at most 1,048,576 bytes.
+        content:
+          text/plain:
+            schema: { type: string }
+      responses:
+        "200":
+          description: The script was read. The report may contain errors.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -140,6 +172,9 @@ components:
             - NOT_FOUND
             - METHOD_NOT_ALLOWED
             - UNAUTHENTICATED
+            - REQUEST_TOO_LARGE
+            - SQL_REFUSED
+            - IMPORT_TIMEOUT
         message: { type: string }
         path: { type: string }
         correlationId: { type: string }
@@ -213,3 +248,54 @@ components:
         warnings:
           type: array
           items: { $ref: "#/components/schemas/Issue" }
+    ImportResult:
+      type: object
+      additionalProperties: false
+      required: [document, summary, report]
+      properties:
+        document:
+          description: A canonical model document (format version 1) without table positions.
+          $ref: "../canonical-schema/v1/canonical-schema.v1.json"
+        summary: { $ref: "#/components/schemas/ImportSummary" }
+        report:
+          type: array
+          maxItems: 20000
+          items: { $ref: "#/components/schemas/ImportReportItem" }
+    ImportSummary:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          tables,
+          columns,
+          primaryKeys,
+          uniqueConstraints,
+          indexes,
+          relationships,
+          statements,
+          skipped,
+          changed,
+          errors,
+        ]
+      properties:
+        tables: { type: integer, minimum: 0 }
+        columns: { type: integer, minimum: 0 }
+        primaryKeys: { type: integer, minimum: 0 }
+        uniqueConstraints: { type: integer, minimum: 0 }
+        indexes: { type: integer, minimum: 0 }
+        relationships: { type: integer, minimum: 0 }
+        statements: { type: integer, minimum: 0 }
+        skipped: { type: integer, minimum: 0 }
+        changed: { type: integer, minimum: 0 }
+        errors: { type: integer, minimum: 0 }
+    ImportReportItem:
+      type: object
+      additionalProperties: false
+      required: [code, severity, line, message]
+      properties:
+        code: { type: string, pattern: "^SF-I0(0[1-9]|1[0-4])$" }
+        severity: { type: string, enum: [skipped, changed, error] }
+        line: { type: integer, minimum: 1 }
+        column: { type: integer, minimum: 1 }
+        element: { type: string, maxLength: 300 }
+        message: { type: string, maxLength: 300 }

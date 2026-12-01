@@ -1,0 +1,40 @@
+{
+  "summary": {
+    "tables": 2,
+    "columns": 4,
+    "primaryKeys": 2,
+    "uniqueConstraints": 1,
+    "indexes": 0,
+    "relationships": 0,
+    "statements": 4,
+    "skipped": 0,
+    "changed": 0,
+    "errors": 2
+  },
+  "report": [
+    {
+      "code": "SF-I009",
+      "severity": "error",
+      "line": 1,
+      "column": 24,
+      "element": "column t.a"
+    },
+    {
+      "code": "SF-I011",
+      "severity": "error",
+      "line": 3,
+      "column": 19,
+      "element": "primary key t_second_pkey"
+    }
+  ],
+  "tables": {
+    "t": [
+      "a",
+      "b"
+    ],
+    "u": [
+      "id",
+      "x"
+    ]
+  }
+}

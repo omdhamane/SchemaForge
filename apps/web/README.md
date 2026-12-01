@@ -65,6 +65,16 @@ docker compose up --build -d --wait
 Run the end-to-end and accessibility suites against it with `pnpm e2e:container`. Details, port
 changes, health, logs and troubleshooting: [`infra/compose/README.md`](../../infra/compose/README.md).
 
+## Import SQL (feature 007)
+
+File → Import SQL… (also in the command palette, and as a dashboard card when signed in) turns a
+PostgreSQL script into a model. Paste the script or choose a `.sql` file (at most 1 MB), choose
+"Read script", review what will be imported and the report, then Import. The schema engine reads
+the script as text and never runs it; statements and clauses the model can't hold (views,
+functions, `CHECK`, other index methods, …) are listed with their line numbers. Signed out, the
+model opens as a new local file (after asking about unsaved changes); signed in, it becomes a new
+project. Either way it is auto-laid out and starts with an empty undo history.
+
 ## Editing and navigation (feature 006)
 
 `Ctrl` is `⌘` on macOS. Every action is also in the command palette (`Ctrl+K`).

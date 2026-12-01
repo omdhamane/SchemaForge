@@ -46,6 +46,11 @@ import { SignInPage, SignUpPage } from "@/components/auth/AuthPages";
 import { SignInDialog } from "@/components/auth/SignInDialog";
 import { Dashboard, type DashboardActions } from "@/components/dashboard/Dashboard";
 import { PageLoading } from "@/components/common/Skeleton";
+import { ImportSqlDialog } from "@/components/dialogs/ImportSqlDialog";
+import { requestImport } from "@/app/sqlImport/requestImport";
+import { createImportSqlStore } from "@/app/sqlImport/store";
+import { createWorkerLayoutClient } from "@/app/layoutClient";
+import { serialize } from "@/domain/serialization/serialize";
 import { NotFoundPage } from "@/components/pages/NotFoundPage";
 import { RevisionPanel } from "@/components/revisions/RevisionPanel";
 import { SandboxPanel } from "@/components/sandbox/SandboxPanel";
@@ -89,6 +94,31 @@ const sandbox = createSandboxController({
 /** The revision panel's open state (outside React so the command can open it). */
 let setHistoryOpen: (open: boolean) => void = () => undefined;
 
+/** "Import SQL" (feature 007): one store for the editor and the dashboard. */
+let importLayoutClient: ReturnType<typeof createWorkerLayoutClient> | null = null;
+const sqlImport = createImportSqlStore({
+  request: (sql) => requestImport(sql),
+  layout: (model) => (importLayoutClient ??= createWorkerLayoutClient()).layout(model),
+  signedIn: () => appSession.getState().status === "signedIn",
+  async openLocal(model) {
+    if (!(await unsavedGuard.confirmDiscard())) return false;
+    appDocumentSource.getState().setLocal();
+    editorStore.getState().load(model);
+    uiStore.getState().setFileName(null);
+    if (appNavigation.getState().route.name !== "editor") navigate("/editor");
+    return true;
+  },
+  async createProject(name, model) {
+    const result = await appProjectSession.importSql(name, serialize(model));
+    return result.kind === "ok"
+      ? { ok: true }
+      : {
+          ok: false,
+          message: result.kind === "refused" ? result.message : "The project couldn't be created.",
+        };
+  },
+});
+
 registerAppCommands({
   registry: commandRegistry,
   editor: editorStore,
@@ -105,6 +135,7 @@ registerAppCommands({
     request: () => sandbox.getState().request(),
     openHistory: () => sandbox.getState().openHistory(),
   },
+  sqlImport: { open: () => sqlImport.getState().openDialog() },
   navigation: {
     async goToProjects() {
       // A server project is saved by autosave; a local model asks before its changes are lost.
@@ -164,6 +195,10 @@ function EditorApp() {
       />
       <CommandPalette />
       <SearchNodesDialog />
+      <ImportSqlDialog
+        store={sqlImport}
+        signedIn={server !== null || appSession.getState().status === "signedIn"}
+      />
       <MoveTableDialog />
       <ConflictDialog
         autosave={appAutosave}
@@ -238,6 +273,7 @@ const nameFromFile = (fileName: string) =>
   fileName.replace(/(\.schemaforge)?\.json$/i, "") || "Imported model";
 
 const dashboardActions: DashboardActions = {
+  importSql: () => sqlImport.getState().openDialog(),
   open: (projectId) => navigate(`/projects/${projectId}`),
   async createNew(name) {
     const result = await appProjectSession.createNew(name);
@@ -328,12 +364,15 @@ export function App() {
   switch (route.name) {
     case "home":
       return signedIn ? (
-        <Dashboard
-          session={appSession}
-          projects={appProjectsStore}
-          actions={dashboardActions}
-          navigate={navigate}
-        />
+        <>
+          <Dashboard
+            session={appSession}
+            projects={appProjectsStore}
+            actions={dashboardActions}
+            navigate={navigate}
+          />
+          <ImportSqlDialog store={sqlImport} signedIn />
+        </>
       ) : (
         <EditorApp />
       );

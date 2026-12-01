@@ -5,6 +5,8 @@ sees exactly what the editor would open. Validation and generation are CPU-bound
 worker thread to keep the event loop responsive (health checks stay fast).
 """
 
+import logging
+import time
 from typing import cast
 
 from fastapi import APIRouter, Depends, Request
@@ -29,6 +31,9 @@ from schema_engine.document.parse import DocumentRefusedError as Refused
 from schema_engine.document.refusal import RefusalReason
 from schema_engine.sqlgen.plan import build_plan
 from schema_engine.sqlgen.render import render
+from schema_engine.sqlimport import ImportResult, import_sql
+from schema_engine.sqlimport.limits import MAX_BYTES as MAX_SQL_BYTES
+from schema_engine.sqlimport.limits import ImportRefusedError, ImportTimeoutError
 from schema_engine.validation.engine import validate
 from schema_engine.validation.issues import Issue
 
@@ -126,3 +131,71 @@ async def generate_sql(request: Request) -> Response:
         )
     warnings = [IssueOut.of(i) for i in issues if i.severity == "warning"]
     return _json(200, GenerationScript(sql=sql, warnings=warnings))
+
+
+# ---- Feature 007: SQL import ------------------------------------------------------------------
+
+_import_log = logging.getLogger("schema_engine.import")
+
+
+async def _read_limited(request: Request, limit: int) -> bytes:
+    declared = request.headers.get("content-length")
+    if declared is not None and declared.isdigit() and int(declared) > limit:
+        raise _TooLargeError
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > limit:
+            raise _TooLargeError
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _log_import(outcome: str, size: int, started: float, result: ImportResult | None) -> None:
+    """Counts, size, duration and outcome only: never the script or names from it (FR-056)."""
+    details: dict[str, object] = {"outcome": outcome, "bytes": size}
+    if result is not None:
+        details.update(result.summary)
+    _import_log.info(
+        "sql import",
+        extra={
+            "durationMs": round((time.monotonic() - started) * 1000, 1),
+            "sqlImport": details,
+        },
+    )
+
+
+@router.post("/import-sql")
+async def import_sql_route(request: Request) -> Response:
+    """Reads a PostgreSQL script and returns the model it defines, with a report (FR-054)."""
+    started = time.monotonic()
+    media_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if media_type != "text/plain":
+        return error_response(
+            415, ErrorCode.UNSUPPORTED_MEDIA_TYPE, "Send the script as text/plain; charset=utf-8."
+        )
+    try:
+        body = await _read_limited(request, MAX_SQL_BYTES)
+    except _TooLargeError:
+        _log_import("too_large", MAX_SQL_BYTES + 1, started, None)
+        return error_response(413, ErrorCode.REQUEST_TOO_LARGE, "The script is larger than 1 MB.")
+    try:
+        result = await run_in_threadpool(import_sql, body)
+    except ImportRefusedError as refused:
+        _log_import(refused.reason.lower(), len(body), started, None)
+        if refused.reason == "TOO_LARGE":
+            return error_response(413, ErrorCode.REQUEST_TOO_LARGE, refused.message)
+        return error_response(422, ErrorCode.SQL_REFUSED, refused.message)
+    except ImportTimeoutError:
+        _log_import("timeout", len(body), started, None)
+        return error_response(
+            504,
+            ErrorCode.IMPORT_TIMEOUT,
+            "Reading the script took too long (more than 3 seconds). Try a smaller script.",
+        )
+    _log_import("ok", len(body), started, result)
+    return JSONResponse(
+        status_code=200,
+        content={"document": result.document, "summary": result.summary, "report": result.report},
+    )

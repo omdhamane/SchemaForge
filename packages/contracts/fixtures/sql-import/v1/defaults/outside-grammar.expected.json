@@ -1,0 +1,55 @@
+{
+  "summary": {
+    "tables": 1,
+    "columns": 7,
+    "primaryKeys": 0,
+    "uniqueConstraints": 0,
+    "indexes": 0,
+    "relationships": 0,
+    "statements": 1,
+    "skipped": 0,
+    "changed": 4,
+    "errors": 0
+  },
+  "report": [
+    {
+      "code": "SF-I005",
+      "severity": "changed",
+      "line": 2,
+      "column": 33,
+      "element": "column item.id"
+    },
+    {
+      "code": "SF-I005",
+      "severity": "changed",
+      "line": 3,
+      "column": 23,
+      "element": "column item.name"
+    },
+    {
+      "code": "SF-I014",
+      "severity": "changed",
+      "line": 8,
+      "column": 5,
+      "element": "column item.seq"
+    },
+    {
+      "code": "SF-I005",
+      "severity": "changed",
+      "line": 8,
+      "column": 74,
+      "element": "column item.seq"
+    }
+  ],
+  "tables": {
+    "item": [
+      "id",
+      "name",
+      "created",
+      "active",
+      "price",
+      "note",
+      "seq"
+    ]
+  }
+}

@@ -1,0 +1,332 @@
+{
+  "document": {
+    "formatVersion": 1,
+    "dialect": "postgresql",
+    "schema": {
+      "tables": [
+        {
+          "id": "tbl_01KAV9FT000000000000000001",
+          "name": "customer",
+          "columns": [
+            {
+              "id": "col_01KAV9FT000000000000000002",
+              "name": "id",
+              "dataType": "bigint",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01KAV9FT000000000000000003",
+              "name": "email",
+              "dataType": "text",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01KAV9FT000000000000000004",
+              "name": "age",
+              "dataType": "integer",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": true,
+              "default": null,
+              "identity": false
+            }
+          ],
+          "primaryKey": {
+            "id": "pk_01KAV9FT000000000000000005",
+            "name": null,
+            "columnIds": ["col_01KAV9FT000000000000000002"]
+          },
+          "uniqueConstraints": [],
+          "indexes": []
+        },
+        {
+          "id": "tbl_01KAV9FT000000000000000006",
+          "name": "order",
+          "columns": [
+            {
+              "id": "col_01KAV9FT000000000000000007",
+              "name": "id",
+              "dataType": "bigint",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": true
+            },
+            {
+              "id": "col_01KAV9FT000000000000000008",
+              "name": "customer_id",
+              "dataType": "bigint",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": true,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01KAV9FT000000000000000009",
+              "name": "total",
+              "dataType": "numeric",
+              "length": null,
+              "precision": 10,
+              "scale": 2,
+              "nullable": true,
+              "default": null,
+              "identity": false
+            }
+          ],
+          "primaryKey": {
+            "id": "pk_01KAV9FT00000000000000000B",
+            "name": null,
+            "columnIds": ["col_01KAV9FT000000000000000007"]
+          },
+          "uniqueConstraints": [],
+          "indexes": [
+            {
+              "id": "idx_01KAV9FT00000000000000000C",
+              "name": "order_customer_desc",
+              "columnIds": ["col_01KAV9FT000000000000000008"],
+              "unique": false
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "id": "fk_01KAV9FT00000000000000000A",
+          "name": null,
+          "childTableId": "tbl_01KAV9FT000000000000000006",
+          "childColumnIds": ["col_01KAV9FT000000000000000008"],
+          "parentTableId": "tbl_01KAV9FT000000000000000001",
+          "parentColumnIds": ["col_01KAV9FT000000000000000002"],
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION"
+        }
+      ]
+    },
+    "layout": {
+      "tables": {},
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoomPercent": 100
+      }
+    }
+  },
+  "summary": {
+    "tables": 2,
+    "columns": 6,
+    "primaryKeys": 2,
+    "uniqueConstraints": 0,
+    "indexes": 1,
+    "relationships": 1,
+    "statements": 19,
+    "skipped": 24,
+    "changed": 1,
+    "errors": 0
+  },
+  "report": [
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 2,
+      "message": "`CREATE EXTENSION` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 3,
+      "message": "`CREATE SCHEMA` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 4,
+      "message": "`CREATE TYPE` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 5,
+      "message": "`CREATE SEQUENCE` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 9,
+      "message": "`COLLATE \"C\"` isn't imported.",
+      "column": 16,
+      "element": "column customer.email"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 10,
+      "message": "`CHECK (age >= 0)` isn't imported.",
+      "column": 17,
+      "element": "column customer.age"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 11,
+      "message": "`CONSTRAINT customer_email_check CHECK (email <> '')` isn't imported.",
+      "column": 5,
+      "element": "table customer"
+    },
+    {
+      "code": "SF-I012",
+      "severity": "changed",
+      "line": 15,
+      "message": "Column order.id: GENERATED ALWAYS imported as GENERATED BY DEFAULT.",
+      "column": 5,
+      "element": "column order.id"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 16,
+      "message": "`DEFERRABLE INITIALLY DEFERRED` isn't imported.",
+      "column": 44,
+      "element": "column order.customer_id"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 17,
+      "message": "`GENERATED ALWAYS AS (0) STORED` isn't imported.",
+      "column": 26,
+      "element": "column order.total"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 19,
+      "message": "`WITH (fillfactor = 70)` isn't imported.",
+      "column": 3,
+      "element": "table order"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 21,
+      "message": "The gist index method isn't imported.",
+      "column": 48,
+      "element": "index order_total_gist"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 22,
+      "message": "The expression `(lower(email))` isn't imported.",
+      "column": 45,
+      "element": "index order_lower_email"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 23,
+      "message": "The condition `WHERE customer_id IS NOT NULL` isn't imported.",
+      "column": 53,
+      "element": "index order_partial"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 24,
+      "message": "`DESC` isn't imported.",
+      "column": 58,
+      "element": "index order_customer_desc"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 24,
+      "message": "`INCLUDE (total)` isn't imported.",
+      "column": 64,
+      "element": "index order_customer_desc"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 26,
+      "message": "The ALTER TABLE action `OWNER TO app` isn't imported.",
+      "column": 22,
+      "element": "table customer"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 27,
+      "message": "`CONSTRAINT order_total_check CHECK (total >= 0)` isn't imported.",
+      "column": 30,
+      "element": "table order"
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 29,
+      "message": "`CREATE VIEW` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 30,
+      "message": "`CREATE OR REPLACE FUNCTION` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 31,
+      "message": "`CREATE TRIGGER` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 32,
+      "message": "`INSERT` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 33,
+      "message": "`COPY` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 34,
+      "message": "`COMMENT ON` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 35,
+      "message": "`GRANT` isn't imported.",
+      "column": 1
+    }
+  ]
+}

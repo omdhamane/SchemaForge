@@ -9,8 +9,11 @@
  */
 import type { ServiceIdentity } from "./identity.js";
 
-/** Engine statuses passed to the client unchanged; everything else is "unavailable". */
-const PASS_THROUGH = new Set([200, 413, 422]);
+/**
+ * Engine statuses passed to the client unchanged; everything else is "unavailable". 504 is the
+ * engine's own `IMPORT_TIMEOUT` (feature 007: the 3-second parse limit).
+ */
+const PASS_THROUGH = new Set([200, 413, 422, 504]);
 
 export type ProxyResult =
   | { kind: "response"; status: number; contentType: string; body: Buffer }
@@ -24,6 +27,8 @@ export interface EngineProxy {
     body: Buffer,
     correlationId: string,
     extraHeaders?: Record<string, string>,
+    /** The request's content type, forwarded as is (feature 007 sends `text/plain`). */
+    contentType?: string,
   ): Promise<ProxyResult>;
 }
 
@@ -39,6 +44,7 @@ export function createEngineProxy(
     token: string,
     signal: AbortSignal,
     extraHeaders: Record<string, string>,
+    contentType: string,
   ) =>
     fetch(new URL(path, engineUrl), {
       method: "POST",
@@ -46,14 +52,14 @@ export function createEngineProxy(
       signal,
       headers: {
         ...extraHeaders,
-        "content-type": "application/json",
+        "content-type": contentType,
         authorization: `Bearer ${token}`,
         "x-request-id": correlationId,
       },
     });
 
   return {
-    async forward(path, body, correlationId, extraHeaders = {}) {
+    async forward(path, body, correlationId, extraHeaders = {}, contentType = "application/json") {
       // One time budget for the whole exchange, including a retry after a 401.
       const signal = AbortSignal.timeout(timeoutMs);
       try {
@@ -64,6 +70,7 @@ export function createEngineProxy(
           await identity.token(),
           signal,
           extraHeaders,
+          contentType,
         );
         if (response.status === 401) {
           // The engine restarted and wrote a new credential: read it once and retry once.
@@ -75,6 +82,7 @@ export function createEngineProxy(
             await identity.refresh(),
             signal,
             extraHeaders,
+            contentType,
           );
         }
         if (!PASS_THROUGH.has(response.status)) {

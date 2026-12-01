@@ -472,7 +472,7 @@ collisions.
 | PRD-FR-007 Relations | FR-050 – FR-054 | Full |
 | PRD-FR-008 Indexes | FR-034 – FR-037 | Full (B-tree, column-list indexes only) |
 | PRD-FR-009 Validation | FR-070 – FR-073, US-4 | Full for model rules; SQL-level checks belong to the schema-engine feature |
-| PRD-FR-012 Import/export | FR-080 – FR-087, US-3 | Partial: canonical JSON round-trip only; SQL import and SVG/PNG export are deferred |
+| PRD-FR-012 Import/export | FR-080 – FR-087, US-3 | Partial: canonical JSON round-trip, and PostgreSQL SQL import since feature 007 (`specs/007-sql-import`); SVG/PNG export is deferred |
 | PRD-FR-001, -010, -011, -013 – -016 | — | Out of scope for this feature |
 
 ## Assumptions

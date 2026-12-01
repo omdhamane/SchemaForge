@@ -52,6 +52,8 @@ export interface DashboardActions {
   /** Picks a local file and checks it; null when cancelled, `message` when refused. */
   pickImport(): Promise<{ name: string; text: string } | { message: string } | null>;
   importFile(name: string, text: string): Promise<{ ok: true } | { ok: false; message: string }>;
+  /** Feature 007: opens "Import SQL" (the dialog is mounted by the app). */
+  importSql?(): void;
 }
 
 const focusRing =
@@ -301,6 +303,7 @@ export function Dashboard({
             onNew={() => setDialog({ kind: "new" })}
             onImport={startImport}
             onOpenLocal={actions.openLocalFile}
+            onImportSql={actions.importSql}
             onContinue={(project) => openProject(project)}
           />
         </div>
