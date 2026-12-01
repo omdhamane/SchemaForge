@@ -11,16 +11,16 @@
 #     statement: Not reachable: the affected function is unused by Caddy's file server.
 #     expired_at: 2026-12-31
 vulnerabilities:
-  # No fixed Caddy image exists (checked 2026-11-08 and again 2026-11-19): v2.11.9 is the latest
-  # release, and its tags (2.11.9-alpine, 2.11-alpine, 2-alpine, latest; the 2.11.9-alpine digest
-  # was rebuilt on the same Caddy binary) all bundle golang.org/x/net v0.60.0 (`caddy build-info`);
-  # the fix is in 0.62.0. Remove this entry when a Caddy image built with x/net >= 0.62.0 is pinned in
-  # apps/web/Dockerfile.
+  # No fixed Caddy image exists (checked 2026-11-08, 2026-11-19 and 2026-12-01): v2.11.9 is the
+  # latest release, and its tags (2.11.9-alpine, 2.11-alpine, 2-alpine, latest; on 2026-12-01 the
+  # 2.11.9-alpine digest is still sha256:003a9780…, the pinned one) all bundle golang.org/x/net
+  # v0.60.0 (`caddy build-info`, Go 1.27.3); the fix is in 0.62.0. Remove this entry when a Caddy
+  # image built with x/net >= 0.62.0 is pinned in apps/web/Dockerfile.
   - id: CVE-2026-78661
     paths:
       - usr/bin/caddy
     statement: static file server never parses HTML input
-    expired_at: 2026-12-08
+    expired_at: 2026-12-31
   # No fixed collector release exists (checked 2026-11-19): otel/opentelemetry-collector-contrib
   # 0.165.0 (2026-11-07, pinned in infra/otel/Dockerfile) is the latest release, and its
   # otelcol-contrib binary is built with Go 1.27.3; the fix is in Go 1.27.4 / 1.26.11 (both on

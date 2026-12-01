@@ -32,6 +32,10 @@ RUN pnpm --filter web build \
 # ---------------------------------------------------------------------------------------------
 # Runtime stage: Caddy serving the static build. No Node, no build tools.
 FROM ${CADDY_IMAGE} AS runtime
+# CVE-2026-124709 (OpenSSL, HIGH): the pinned Caddy image ships libcrypto3/libssl3 3.5.9-r0; the fix
+# is 3.5.9-r2. Caddy itself doesn't link OpenSSL (Go TLS); the libraries come with the Alpine base.
+# Remove once the pinned Caddy image ships >= 3.5.9-r2.
+RUN apk add --no-cache --upgrade 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2'
 COPY --from=build /app/apps/web/dist /srv
 COPY apps/web/deploy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/security-headers.caddy /etc/caddy/security-headers.caddy
