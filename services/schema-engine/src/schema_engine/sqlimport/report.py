@@ -28,6 +28,7 @@ class Code(StrEnum):
     ALWAYS_AS_BY_DEFAULT = "SF-I012"
     MODIFIER_DROPPED = "SF-I013"
     IDENTITY_OPTIONS_DROPPED = "SF-I014"
+    OTHER_DIALECT = "SF-I015"
 
 
 SEVERITY: dict[Code, Severity] = {
@@ -45,6 +46,7 @@ SEVERITY: dict[Code, Severity] = {
     Code.ALWAYS_AS_BY_DEFAULT: "changed",
     Code.MODIFIER_DROPPED: "changed",
     Code.IDENTITY_OPTIONS_DROPPED: "changed",
+    Code.OTHER_DIALECT: "error",
 }
 
 

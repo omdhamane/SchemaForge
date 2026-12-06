@@ -11,7 +11,10 @@ FROM ${POSTGRES_IMAGE}
 # HIGH: postgres:17-alpine ships libcrypto3/libssl3 3.5.9-r0 and libxml2 2.13.9-r2, and every
 # current digest still does (checked 2026-12-02). Upgrade to the fixed Alpine packages; remove
 # this once the pinned base image ships them (libcrypto3/libssl3 >= 3.5.9-r2, libxml2 >= 2.13.9-r5).
-RUN apk add --no-cache --upgrade 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' 'libxml2>=2.13.9-r5'
+# CVE-2026-140044 (BusyBox, HIGH): busybox, busybox-binsh and ssl_client 1.37.0-r31; fixed in
+# 1.37.0-r32 (Trivy, PR #24, 2026-12-07). Remove once the pinned base image ships it.
+RUN apk add --no-cache --upgrade 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' 'libxml2>=2.13.9-r5' \
+      'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32'
 
 COPY sf-entrypoint.sh /usr/local/bin/sf-entrypoint.sh
 COPY initdb/10-roles.sh /docker-entrypoint-initdb.d/10-roles.sh

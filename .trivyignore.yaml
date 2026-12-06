@@ -47,3 +47,39 @@ vulnerabilities:
       no fixed rabbitmq image yet; the flaw is in OpenSSL's QUIC stack, which RabbitMQ (Erlang
       crypto/ssl over TLS/TCP) doesn't use, and the broker listens only on internal networks
     expired_at: 2027-01-01
+  # rabbitmq:4-alpine and redis:8-alpine are used as published (no Dockerfile), and no fixed image
+  # exists (checked 2026-12-07 by reading lib/apk/db/installed from the registry layers): rabbitmq's
+  # pinned digest (sha256:3dbd31cb…) and current 4-alpine (sha256:c71e1fed…, pushed 2026-12-02) ship
+  # busybox, busybox-binsh and ssl_client 1.37.0-r31 (Alpine 3.24.4); redis's current 8-alpine
+  # (sha256:87c61606…, pushed 2026-12-05, now pinned) and its previous pin (sha256:7958cfbb…) ship
+  # 1.37.0-r30 (Alpine 3.23.8). The fix is 1.37.0-r32. Scoped by purl to those builds; the images built here
+  # upgrade BusyBox, so they are still checked. Remove this entry when rabbitmq and redis digests
+  # with BusyBox >= 1.37.0-r32 are pinned in compose.yaml and compose.release.yaml.
+  - id: CVE-2026-140044
+    purls:
+      - pkg:apk/alpine/busybox@1.37.0-r31?arch=x86_64&distro=3.24.4
+      - pkg:apk/alpine/busybox-binsh@1.37.0-r31?arch=x86_64&distro=3.24.4
+      - pkg:apk/alpine/ssl_client@1.37.0-r31?arch=x86_64&distro=3.24.4
+      - pkg:apk/alpine/busybox@1.37.0-r30?arch=x86_64&distro=3.23.8
+      - pkg:apk/alpine/busybox-binsh@1.37.0-r30?arch=x86_64&distro=3.23.8
+      - pkg:apk/alpine/ssl_client@1.37.0-r30?arch=x86_64&distro=3.23.8
+    statement: >-
+      no fixed rabbitmq or redis image yet; the flaw is in BusyBox's httpd applet (an
+      unconfigured document root), which neither broker runs, and both listen only on the
+      stack's internal networks
+    expired_at: 2027-01-06
+  # CVE-2026-107494 (OpenSSL QUIC frame queueing, HIGH; fixed in 3.5.10-r0) in rabbitmq:4-alpine,
+  # used as published: the pinned digest (sha256:3dbd31cb…) and the current 4-alpine digest
+  # (sha256:c71e1fed…, pushed 2026-12-02) both ship libcrypto3/libssl3 3.5.9-r0 (Alpine 3.24.4;
+  # read from the registry layers on 2026-12-07), so no fixed image exists. The images built here
+  # upgrade OpenSSL (they scan clean), and redis is pinned to a digest with 3.5.10-r0. Scoped by
+  # purl to rabbitmq's build. Remove this entry when a rabbitmq digest with OpenSSL >= 3.5.10-r0
+  # is pinned in compose.yaml and compose.release.yaml.
+  - id: CVE-2026-107494
+    purls:
+      - pkg:apk/alpine/libcrypto3@3.5.9-r0?arch=x86_64&distro=3.24.4
+      - pkg:apk/alpine/libssl3@3.5.9-r0?arch=x86_64&distro=3.24.4
+    statement: >-
+      no fixed rabbitmq image yet; the flaw is in OpenSSL's QUIC stack, which RabbitMQ (Erlang
+      crypto/ssl over TLS/TCP) doesn't use, and the broker listens only on internal networks
+    expired_at: 2027-01-06

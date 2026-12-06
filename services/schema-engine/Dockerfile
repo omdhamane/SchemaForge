@@ -33,7 +33,10 @@ FROM ${PYTHON_IMAGE} AS runtime
 # CVE-2026-124709 (OpenSSL, HIGH): the pinned base image ships libcrypto3/libssl3 3.5.9-r0;
 # every current tag of it still does (checked 2026-12-02). Upgrade to the fixed Alpine package;
 # remove this once the pinned base image ships >= 3.5.9-r2.
+# CVE-2026-140044 (BusyBox, HIGH): Alpine 3.24's busybox, busybox-binsh and ssl_client
+# 1.37.0-r31; fixed in 1.37.0-r32 (Trivy, PR #24, 2026-12-06). Remove once the base ships it.
 RUN apk add --no-cache --upgrade 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' \
+      'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
  && (python -m pip uninstall -y pip setuptools || true) \
  && rm -rf /usr/local/lib/python3.13/ensurepip /usr/local/bin/pip /usr/local/bin/pip3* \
  # The service credential directory: a new named volume takes this ownership (ADR-0007).

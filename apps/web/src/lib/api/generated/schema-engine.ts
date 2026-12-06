@@ -49,7 +49,7 @@ export interface paths {
         put?: never;
         /**
          * Read a PostgreSQL script and return the model it defines, with a report.
-         * @description Feature 007. The script is read as text and never executed. Statements and clauses the model can't represent are listed in the report with their line numbers (codes SF-I001 - SF-I014); nothing is dropped silently. Limits: 1,048,576 bytes, 10,000 statements, 3 seconds of parse time.
+         * @description Feature 007. The script is read as text and never executed. Statements and clauses the model can't represent are listed in the report with their line numbers (codes SF-I001 - SF-I015); nothing is dropped silently. A SQL Server (T-SQL) script is recognized (SF-I015) and every statement is listed as skipped. Limits: 1,048,576 bytes, 10,000 statements, 3 seconds of parse time.
          */
         post: operations["importSql"];
         delete?: never;

@@ -1,0 +1,68 @@
+{
+  "document": {
+    "formatVersion": 1,
+    "dialect": "postgresql",
+    "schema": {
+      "tables": [],
+      "foreignKeys": []
+    },
+    "layout": {
+      "tables": {},
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoomPercent": 100
+      }
+    }
+  },
+  "summary": {
+    "tables": 0,
+    "columns": 0,
+    "primaryKeys": 0,
+    "uniqueConstraints": 0,
+    "indexes": 0,
+    "relationships": 0,
+    "statements": 4,
+    "skipped": 4,
+    "changed": 0,
+    "errors": 1
+  },
+  "report": [
+    {
+      "code": "SF-I015",
+      "severity": "error",
+      "line": 1,
+      "message": "This looks like SQL Server (T-SQL). SchemaForge imports PostgreSQL scripts."
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 1,
+      "message": "`USE [IMS]` isn't imported: it is SQL Server syntax.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 4,
+      "message": "`SET ANSI_NULLS ON` isn't imported: it is SQL Server syntax.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 6,
+      "message": "`CREATE TABLE [dbo].[Answer]` isn't imported: it is SQL Server syntax.",
+      "column": 1,
+      "element": "Answer"
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 12,
+      "message": "`CREATE TABLE [dbo].[Question]` isn't imported: it is SQL Server syntax.",
+      "column": 1,
+      "element": "Question"
+    }
+  ]
+}

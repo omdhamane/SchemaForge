@@ -65,6 +65,10 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
 
   const bytes = new TextEncoder().encode(state.text).byteLength;
   const errors = state.summary?.errors ?? 0;
+  // Another dialect (SF-I015, e.g. SQL Server): its message leads the review.
+  const dialect = state.report.find((item) => item.code === "SF-I015");
+  // Nothing to import: Import is disabled and says why (no empty project or model).
+  const nothing = state.step === "review" && (state.summary?.tables ?? 0) === 0;
 
   return (
     <>
@@ -165,7 +169,7 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
               className="flex flex-col gap-4"
               onSubmit={(event) => {
                 event.preventDefault();
-                void store.getState().confirm();
+                if (!nothing) void store.getState().confirm();
               }}
             >
               <h3
@@ -175,6 +179,14 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
               >
                 What will be imported
               </h3>
+              {dialect ? (
+                <p
+                  role="alert"
+                  className="rounded-input border border-error bg-surface px-3 py-2 text-sm font-medium text-error"
+                >
+                  {dialect.message}
+                </p>
+              ) : null}
               <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-body-sm sm:grid-cols-3">
                 {SUMMARY_LABELS.map(([key, label]) => (
                   <div key={key} className="flex justify-between gap-2">
@@ -215,6 +227,11 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
                   ) : null}
                 </div>
               ) : null}
+              {nothing ? (
+                <p id={`${ids}-nothing`} className="text-sm text-ink">
+                  Nothing would be imported: the script has no table SchemaForge can read.
+                </p>
+              ) : null}
               <DialogFooter>
                 <button type="button" className={secondary} onClick={() => store.getState().back()}>
                   Back
@@ -226,7 +243,13 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
                 >
                   Cancel
                 </button>
-                <button type="submit" className={primary} disabled={state.status === "creating"}>
+                <button
+                  type="submit"
+                  className={`${primary} aria-disabled:opacity-60`}
+                  disabled={state.status === "creating"}
+                  aria-disabled={nothing || undefined}
+                  aria-describedby={nothing ? `${ids}-nothing` : undefined}
+                >
                   {errors > 0
                     ? `Import with ${errors} problem${errors === 1 ? "" : "s"}`
                     : "Import"}

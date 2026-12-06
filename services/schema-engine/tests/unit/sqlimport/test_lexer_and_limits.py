@@ -159,7 +159,7 @@ def test_split_keeps_semicolons_in_strings() -> None:
 
 def test_every_code_has_a_severity() -> None:
     assert set(SEVERITY) == set(Code)
-    assert [c.value for c in Code] == [f"SF-I0{n:02d}" for n in range(1, 15)]
+    assert [c.value for c in Code] == [f"SF-I0{n:02d}" for n in range(1, 16)]
 
 
 def test_report_orders_by_line_then_column_and_clips() -> None:
