@@ -187,9 +187,7 @@ class TestV004LetterCase:
 
     @pytest.mark.parametrize("name", ["unit price", "2fa", "Café", "$amount", "price-eur"])
     def test_flags_special_characters(self, name: str) -> None:
-        assert self._v004(name) == [
-            f'Table name "{name}" needs quoting (use letters, digits, _)'
-        ]
+        assert self._v004(name) == [f'Table name "{name}" needs quoting (use letters, digits, _)']
 
 
 class TestColumnBoundaries:
