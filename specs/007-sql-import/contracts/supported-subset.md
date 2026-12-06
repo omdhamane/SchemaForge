@@ -12,6 +12,8 @@ optionally qualified with `public.` (research R7).
 | `CREATE [UNIQUE] INDEX [CONCURRENTLY] [IF NOT EXISTS] <n> ON [ONLY] <table> [USING btree] ( <column> [, …] )` | an index | `CONCURRENTLY` ignored silently (no effect on the model); non-B-tree methods, expressions, `INCLUDE`, `WHERE`, `DESC`/`NULLS`/opclass/`COLLATE` per column are reported (`SF-I002`); an index with an expression or a missing column isn't created (`SF-I002`, `SF-I008`) |
 | `BEGIN`, `START TRANSACTION`, `COMMIT`, `END`, `SET …`, `SET LOCAL …` | nothing | accepted, no report item |
 | `-- …`, `/* … */` | nothing | comments |
+| a line holding only `GO` | a statement separator | like `;` (SQL Server's batch separator), so every statement of such a script is reported on its own line |
+| a SQL Server (T-SQL) script | nothing | recognized by a line holding only `GO` or a `[name]` bracket identifier, or two of `dbo.`, `nvarchar`/`nchar`/`ntext`, `IDENTITY(n, m)`: `SF-I015`, and every statement is skipped (`SF-I001`) |
 | anything else | skipped | `SF-I001` with the leading keywords (for example `CREATE VIEW`, `INSERT`, `COMMENT ON`) |
 
 ## 2. Inside `CREATE TABLE`
@@ -73,3 +75,4 @@ optionally qualified with `public.` (research R7).
 | `SF-I012` | changed | `GENERATED ALWAYS` identity imported as `BY DEFAULT` | Column order.id: GENERATED ALWAYS imported as BY DEFAULT. |
 | `SF-I013` | changed | type modifier the model doesn't keep, dropped | Column event.at: precision of timestamp(3) removed. |
 | `SF-I014` | changed | identity sequence options dropped | Column order.id: identity options (START WITH 100) removed. |
+| `SF-I015` | error | the script is SQL Server (T-SQL), not PostgreSQL; every statement is listed as skipped (`SF-I001`) and nothing is imported | This looks like SQL Server (T-SQL). SchemaForge imports PostgreSQL scripts. |

@@ -20,6 +20,11 @@ const MIXED_SQL = readFileSync(
 );
 const MIXED = readFileSync(here("./fixtures/sql-import/mixed.result.json"), "utf8");
 const COMPOSITE = readFileSync(here("./fixtures/sql-import/composite-fk.result.json"), "utf8");
+const SQL_SERVER_SQL = readFileSync(
+  here("../../../../packages/contracts/fixtures/sql-import/v1/dialect/sql-server.sql"),
+  "utf8",
+);
+const SQL_SERVER = readFileSync(here("./fixtures/sql-import/sql-server.result.json"), "utf8");
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 
 const canvas = (page: Page) => page.getByRole("main", { name: "Schema canvas" });
@@ -171,4 +176,30 @@ test("keyboard only: from the palette to the canvas (FR-061)", async ({ page }) 
   }
   await page.keyboard.press("Enter");
   await expect(nodes(page)).toHaveCount(2);
+});
+
+test("a SQL Server script says so, lists every statement, and imports nothing (bug fix)", async ({
+  page,
+}) => {
+  await stubEngine(page, SQL_SERVER);
+  await openFromFileMenu(page);
+  await script(page).fill(SQL_SERVER_SQL);
+  await dialog(page).getByRole("button", { name: "Read script" }).click();
+  await expect(dialog(page).getByRole("heading", { name: "What will be imported" })).toBeFocused();
+  await expect(dialog(page).getByRole("alert")).toHaveText(
+    "This looks like SQL Server (T-SQL). SchemaForge imports PostgreSQL scripts.",
+  );
+  // Every CREATE TABLE is listed as skipped, with its line.
+  await expect(dialog(page)).toContainText("`CREATE TABLE [dbo].[Answer]` isn't imported");
+  await expect(dialog(page)).toContainText("`CREATE TABLE [dbo].[Question]` isn't imported");
+  // Import is disabled and says why; nothing is created.
+  const importButton = dialog(page).getByRole("button", { name: /^Import/ });
+  await expect(importButton).toHaveAttribute("aria-disabled", "true");
+  await expect(importButton).toHaveAccessibleDescription(
+    "Nothing would be imported: the script has no table SchemaForge can read.",
+  );
+  await importButton.dispatchEvent("click");
+  await expect(dialog(page)).toBeVisible();
+  await expect(nodes(page)).toHaveCount(0);
+  await expectNoA11yViolations(page);
 });

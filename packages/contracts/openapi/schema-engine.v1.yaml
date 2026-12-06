@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SchemaForge schema engine API
-  version: 1.1.0
+  version: 1.2.0
   description: >
     Validate a canonical model and generate PostgreSQL 17 DDL. Served by the API gateway on the
     published port; the schema engine serves the same paths on the internal network and requires
@@ -77,8 +77,9 @@ paths:
       description: >
         Feature 007. The script is read as text and never executed. Statements and clauses the
         model can't represent are listed in the report with their line numbers (codes
-        SF-I001 - SF-I014); nothing is dropped silently. Limits: 1,048,576 bytes, 10,000
-        statements, 3 seconds of parse time.
+        SF-I001 - SF-I015); nothing is dropped silently. A SQL Server (T-SQL) script is
+        recognized (SF-I015) and every statement is listed as skipped. Limits: 1,048,576
+        bytes, 10,000 statements, 3 seconds of parse time.
       parameters:
         - $ref: "#/components/parameters/RequestId"
       requestBody:
@@ -293,7 +294,7 @@ components:
       additionalProperties: false
       required: [code, severity, line, message]
       properties:
-        code: { type: string, pattern: "^SF-I0(0[1-9]|1[0-4])$" }
+        code: { type: string, pattern: "^SF-I0(0[1-9]|1[0-5])$" }
         severity: { type: string, enum: [skipped, changed, error] }
         line: { type: integer, minimum: 1 }
         column: { type: integer, minimum: 1 }

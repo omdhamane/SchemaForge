@@ -137,7 +137,8 @@ export function createImportSqlStore(deps: ImportSqlDeps): ImportSqlStore {
 
     async confirm() {
       const { model, projectName } = get();
-      if (!model) return false;
+      // Nothing to import (no table): never an empty model or project.
+      if (!model || model.schema.tables.length === 0) return false;
       set({ status: "creating", projectError: null });
       // Without positions (layout failed), the editor places the tables itself.
       const positions = await deps.layout(model).catch(() => ({}));
