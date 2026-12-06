@@ -13,21 +13,32 @@ Signals, from the tokens (never by executing anything):
 """
 
 from schema_engine.sqlimport.lexer import Kind, Token
+from schema_engine.sqlimport.limits import Deadline
 from schema_engine.sqlimport.statements import is_go_separator
 
 TSQL_MESSAGE = "This looks like SQL Server (T-SQL). SchemaForge imports PostgreSQL scripts."
 
 _N_TYPES = frozenset({"nvarchar", "nchar", "ntext"})
+# Token values that can start a signal; every other token is skipped with one set lookup, so the
+# scan adds little to a large script (the wide-table hostile input has 300,000 tokens).
+_CANDIDATES = frozenset({"[", "go", "dbo", "identity"}) | _N_TYPES
 
 
 def _is(token: Token | None, kind: Kind, value: str | None = None) -> bool:
     return token is not None and token.kind is kind and (value is None or token.value == value)
 
 
-def tsql_line(tokens: list[Token], text: str) -> int | None:
-    """The line of the first T-SQL signal when the script is T-SQL, otherwise None."""
+def tsql_line(tokens: list[Token], text: str, deadline: Deadline | None = None) -> int | None:
+    """The line of the first T-SQL signal when the script is T-SQL, otherwise None.
+
+    Bound by the import's deadline like the other passes (it ticks once per candidate token).
+    """
+    deadline = deadline or Deadline()
     weak: dict[str, int] = {}
     for i, token in enumerate(tokens):
+        if token.value not in _CANDIDATES:
+            continue
+        deadline.tick()
         nxt = tokens[i + 1] if i + 1 < len(tokens) else None
         after = tokens[i + 2] if i + 2 < len(tokens) else None
         bracketed = (

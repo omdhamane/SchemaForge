@@ -54,8 +54,10 @@ def split(
     count = 0
     for token in tokens:
         deadline.tick()
-        if (token.kind is Kind.OP and token.value == ";") or (
-            text is not None and is_go_separator(token, text)
+        value = token.value
+        # The value test first: one string comparison per token (large scripts stay fast).
+        if (value == ";" and token.kind is Kind.OP) or (
+            value == "go" and text is not None and is_go_separator(token, text)
         ):
             count += 1
             if count > MAX_STATEMENTS:

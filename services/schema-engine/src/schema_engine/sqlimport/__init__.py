@@ -38,7 +38,7 @@ def import_sql(
     report = Report()
     tokens = tokenize(text, deadline).tokens
     statements, count = split(tokens, deadline, text)
-    if tsql_line(tokens, text) is not None:
+    if tsql_line(tokens, text, deadline) is not None:
         # Another dialect: say so first (it is about the whole script, so line 1), and list every
         # statement as skipped, so nothing is silently lost.
         report.add(Code.OTHER_DIALECT, 1, TSQL_MESSAGE)
