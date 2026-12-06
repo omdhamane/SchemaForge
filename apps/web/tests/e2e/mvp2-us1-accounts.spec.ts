@@ -35,12 +35,12 @@ test.describe("US1 accounts @stack", () => {
     const email = newEmail();
     const started = Date.now();
     await signUp(page, email);
-    await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Schemas" })).toBeVisible();
     // SC-001: under one minute (the form is filled by the test).
     test.info().annotations.push({ type: "sign-up-ms", description: String(Date.now() - started) });
     expect(Date.now() - started).toBeLessThan(60_000);
     await expect(page).toHaveURL(/\/$/);
-    await expect(page).toHaveTitle("Projects — SchemaForge");
+    await expect(page).toHaveTitle("Schemas — SchemaForge");
     await expect(accountMenu(page, email)).toBeVisible();
   });
 
@@ -59,7 +59,7 @@ test.describe("US1 accounts @stack", () => {
     await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
 
     await signIn(page, email);
-    await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Schemas" })).toBeVisible();
   });
 
   test("an existing email can't sign up again (AS2)", async ({ page }) => {
@@ -135,7 +135,7 @@ test.describe("US1 accounts @stack", () => {
     const page = await context.newPage();
     const email = newEmail("loopback");
     await signUp(page, email);
-    await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Schemas" })).toBeVisible();
     await page.reload();
     const kept = await accountMenu(page, email)
       .waitFor({ timeout: 5_000 })

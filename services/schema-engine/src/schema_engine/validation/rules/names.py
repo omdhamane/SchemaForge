@@ -9,7 +9,7 @@ from schema_engine.model.canonical import Model
 from schema_engine.validation.issues import RuleHit, TargetKind
 from schema_engine.validation.naming import (
     MAX_IDENTIFIER_BYTES,
-    PLAIN_IDENTIFIER,
+    PLAIN_NAME_ANY_CASE,
     reserved_keywords,
 )
 from schema_engine.validation.rules.common import Rule, duplicates_except_lowest
@@ -101,10 +101,8 @@ def _v004(model: Model) -> list[RuleHit]:
             continue
         if lower(name) in reserved_keywords():
             hits.append(_hit(e, f'{e.label} name "{name}" is a reserved word and must be quoted'))
-        elif PLAIN_IDENTIFIER.fullmatch(name) is None:
-            hits.append(
-                _hit(e, f'{e.label} name "{name}" needs quoting (use lowercase letters, digits, _)')
-            )
+        elif PLAIN_NAME_ANY_CASE.fullmatch(name) is None:
+            hits.append(_hit(e, f'{e.label} name "{name}" needs quoting (use letters, digits, _)'))
     return hits
 
 

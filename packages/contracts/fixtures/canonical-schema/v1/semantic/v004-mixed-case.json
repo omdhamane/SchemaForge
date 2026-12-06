@@ -1,0 +1,111 @@
+{
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JC8Q4Z6N7Y5V3K2M1H0G91B0": {
+        "x": 96,
+        "y": 64
+      },
+      "tbl_01JC8Q4Z6N7Y5V3K2M1H0G91B1": {
+        "x": 448,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G91A0",
+            "identity": false,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G91A1",
+            "identity": false,
+            "length": null,
+            "name": "firstName",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G91A2",
+            "identity": false,
+            "length": null,
+            "name": "Café",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G91A3",
+            "identity": false,
+            "length": null,
+            "name": "2fa",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JC8Q4Z6N7Y5V3K2M1H0G91B0",
+        "indexes": [],
+        "name": "Customer",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JC8Q4Z6N7Y5V3K2M1H0G91A0"
+          ],
+          "id": "pk_01JC8Q4Z6N7Y5V3K2M1H0G91C0",
+          "name": null
+        },
+        "uniqueConstraints": []
+      },
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JC8Q4Z6N7Y5V3K2M1H0G91A4",
+            "identity": false,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JC8Q4Z6N7Y5V3K2M1H0G91B1",
+        "indexes": [],
+        "name": "Order",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JC8Q4Z6N7Y5V3K2M1H0G91A4"
+          ],
+          "id": "pk_01JC8Q4Z6N7Y5V3K2M1H0G91C1",
+          "name": null
+        },
+        "uniqueConstraints": []
+      }
+    ]
+  }
+}

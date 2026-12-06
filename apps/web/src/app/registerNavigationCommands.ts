@@ -15,7 +15,7 @@ export function registerNavigationCommands(
 ): () => void {
   return registry.register({
     id: "nav.projects",
-    title: "Go to projects",
+    title: "Go to schemas",
     shortcuts: [],
     scope: "global",
     run: () => void navigation.goToProjects(),

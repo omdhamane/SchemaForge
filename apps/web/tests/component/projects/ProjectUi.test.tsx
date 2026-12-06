@@ -90,20 +90,20 @@ async function renderDashboard(list: Project[]) {
       now={() => Date.parse("2026-11-12T12:00:00Z")}
     />,
   );
-  await screen.findByRole("tablist", { name: "Project views" });
+  await screen.findByRole("tablist", { name: "Schema views" });
   return { store, actions: act$ };
 }
 
 describe("Dashboard (T058)", () => {
   it("shows the quick actions, the empty state and no other users' projects", async () => {
     await renderDashboard([]);
-    for (const name of [/New project/, /Open local file/, /Import file/]) {
+    for (const name of [/New schema/, /Open local file/, /Import file/]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
     // Feature 006: the empty state is a heading with a sentence (EmptyState).
-    expect(await screen.findByRole("heading", { name: "No projects yet" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No schemas yet" })).toBeInTheDocument();
     expect(screen.getByText("Create one or import a file.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Projects" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Schemas" })).toBeInTheDocument();
   });
 
   it("lists projects newest first with name, last modified and revision, and filters as you type", async () => {
@@ -114,32 +114,32 @@ describe("Dashboard (T058)", () => {
     ]);
     // Feature 006: project cards (list items) instead of table rows.
     const cards = () =>
-      within(screen.getByRole("list", { name: "Projects" })).getAllByRole("listitem");
-    await screen.findByRole("list", { name: "Projects" });
+      within(screen.getByRole("list", { name: "Schemas" })).getAllByRole("listitem");
+    await screen.findByRole("list", { name: "Schemas" });
     expect(within(cards()[0]!).getByRole("link")).toHaveTextContent("Blog");
     expect(within(cards()[0]!).getByText("just now")).toHaveAttribute(
       "datetime",
       "2026-11-12T11:59:50Z",
     );
     expect(within(cards()[1]!).getByText("Revision 4")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Search projects"), "SHOP");
+    await user.type(screen.getByLabelText("Search schemas"), "SHOP");
     expect(cards()).toHaveLength(1);
-    expect(screen.getByRole("status", { name: "" })).toHaveTextContent("1 project");
-    await user.clear(screen.getByLabelText("Search projects"));
-    await user.type(screen.getByLabelText("Search projects"), "zzz");
-    expect(screen.getByRole("heading", { name: 'No projects match "zzz"' })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "" })).toHaveTextContent("1 schema");
+    await user.clear(screen.getByLabelText("Search schemas"));
+    await user.type(screen.getByLabelText("Search schemas"), "zzz");
+    expect(screen.getByRole("heading", { name: 'No schemas match "zzz"' })).toBeInTheDocument();
   });
 
   it("new project: a validated name dialog", async () => {
     const user = userEvent.setup();
     const { actions: a } = await renderDashboard([]);
-    await user.click(screen.getByRole("button", { name: /New project/ }));
-    const dialog = await screen.findByRole("dialog", { name: "New project" });
+    await user.click(screen.getByRole("button", { name: /New schema/ }));
+    const dialog = await screen.findByRole("dialog", { name: "New schema" });
     await user.click(within(dialog).getByRole("button", { name: "Create" }));
     expect(within(dialog).getByRole("alert")).toHaveTextContent(
       "Use a name of 1 to 100 characters.",
     );
-    await user.type(within(dialog).getByLabelText("Project name"), "  Shop ");
+    await user.type(within(dialog).getByLabelText("Schema name"), "  Shop ");
     await user.click(within(dialog).getByRole("button", { name: "Create" }));
     expect(a.createNew).toHaveBeenCalledWith("Shop");
   });
@@ -149,7 +149,7 @@ describe("Dashboard (T058)", () => {
     const { actions: a } = await renderDashboard([]);
     await user.click(screen.getByRole("button", { name: /Import file/ }));
     const dialog = await screen.findByRole("dialog", { name: "Import file" });
-    expect(within(dialog).getByLabelText("Project name")).toHaveValue("orders");
+    expect(within(dialog).getByLabelText("Schema name")).toHaveValue("orders");
     await user.click(within(dialog).getByRole("button", { name: "Import" }));
     expect(a.importFile).toHaveBeenCalledWith("orders", "{}");
   });
@@ -162,10 +162,10 @@ describe("Dashboard (T058)", () => {
     };
     await menu();
     await user.click(await screen.findByRole("menuitem", { name: "Rename" }));
-    const rename = await screen.findByRole("dialog", { name: "Rename project" });
-    expect(within(rename).getByLabelText("Project name")).toHaveValue("Shop");
-    await user.clear(within(rename).getByLabelText("Project name"));
-    await user.type(within(rename).getByLabelText("Project name"), "Store{Enter}");
+    const rename = await screen.findByRole("dialog", { name: "Rename schema" });
+    expect(within(rename).getByLabelText("Schema name")).toHaveValue("Shop");
+    await user.clear(within(rename).getByLabelText("Schema name"));
+    await user.type(within(rename).getByLabelText("Schema name"), "Store{Enter}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByRole("link", { name: "Store" })).toBeInTheDocument();
 
@@ -186,7 +186,7 @@ describe("Dashboard (T058)", () => {
   it("the tabs switch views with the arrow keys", async () => {
     const user = userEvent.setup();
     const { store } = await renderDashboard([]);
-    screen.getByRole("tab", { name: "Projects" }).focus();
+    screen.getByRole("tab", { name: "Schemas" }).focus();
     await user.keyboard("{ArrowRight}");
     await waitFor(() => expect(store.getState().view).toBe("archived"));
     expect(screen.getByRole("tab", { name: "Archived" })).toHaveAttribute("aria-selected", "true");
@@ -200,7 +200,7 @@ describe("Dashboard (T058)", () => {
     render(
       <Dashboard session={session()} projects={store} actions={actions()} navigate={vi.fn()} />,
     );
-    expect(await screen.findByText("Projects couldn't be loaded.")).toBeInTheDocument();
+    expect(await screen.findByText("Schemas couldn't be loaded.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 });
@@ -244,7 +244,7 @@ describe("ConflictDialog (T071)", () => {
       />,
     );
     const dialog = await screen.findByRole("alertdialog", {
-      name: "This project changed elsewhere",
+      name: "This schema changed elsewhere",
     });
     expect(dialog).toHaveTextContent(
       "Revision 5 was saved after you opened it. Your changes are still here.",
@@ -279,8 +279,8 @@ describe("ArchivedBanner (T073)", () => {
   it("says the project is read-only and offers Restore to list", async () => {
     const onRestore = vi.fn();
     render(<ArchivedBanner onRestore={onRestore} />);
-    expect(screen.getByRole("region", { name: "Archived project" })).toHaveTextContent(
-      "This project is archived and read-only.",
+    expect(screen.getByRole("region", { name: "Archived schema" })).toHaveTextContent(
+      "This schema is archived and read-only.",
     );
     await userEvent.click(screen.getByRole("button", { name: "Restore to list" }));
     expect(onRestore).toHaveBeenCalled();

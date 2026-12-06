@@ -4,10 +4,13 @@
  * - parent end (target): double bar when MANDATORY, circle + bar when OPTIONAL.
  * Self-references loop over the table; parallel edges between the same tables are offset.
  * The edge wrapper carries the readable description as its accessible name (set in canvasSelectors);
- * data-* attributes expose the derived cardinality.
+ * data-* attributes expose the derived cardinality. Hover or focus opens the canvas tooltip with
+ * the relationship's details (feature 009); the group is focusable but not a Tab stop.
  */
 import { memo } from "react";
 import { BaseEdge, type EdgeProps } from "@xyflow/react";
+import { useStore } from "zustand";
+import { CANVAS_TOOLTIP_ID, canvasTooltipStore, isKeyboardFocus } from "@/app/canvasTooltip";
 import type { RelationshipFlowEdge } from "@/app/canvasSelectors";
 import { edgePath } from "@/domain/export/geometry";
 
@@ -53,7 +56,13 @@ export function RelationshipMarkers() {
 
 function RelationshipEdgeComponent(props: EdgeProps<RelationshipFlowEdge>) {
   const { id, source, target, sourceX, sourceY, targetX, targetY, data } = props;
+  const fkId = data?.fk.id;
+  const tooltipOpen = useStore(
+    canvasTooltipStore,
+    (s) => s.target?.kind === "relationship" && s.target.id === fkId,
+  );
   if (!data) return null;
+  const tooltip = canvasTooltipStore.getState();
   // Shared with the diagram export (feature 008), so on-screen and exported paths are identical.
   const path = edgePath({
     source: { x: sourceX, y: sourceY },
@@ -69,14 +78,26 @@ function RelationshipEdgeComponent(props: EdgeProps<RelationshipFlowEdge>) {
 
   return (
     // The accessible name is on React Flow's edge wrapper (edge.ariaLabel); this group carries the
-    // derived cardinality as data attributes and a hover tooltip.
+    // derived cardinality as data attributes, and opens the canvas tooltip (feature 009).
     <g
+      tabIndex={-1}
+      aria-describedby={tooltipOpen ? CANVAS_TOOLTIP_ID : undefined}
+      onPointerEnter={(event) =>
+        tooltip.hoverStart("relationship", data.fk.id, event.currentTarget)
+      }
+      onPointerLeave={() => tooltip.hoverEnd()}
+      onFocus={(event) => {
+        if (isKeyboardFocus(event.currentTarget)) {
+          tooltip.focus("relationship", data.fk.id, event.currentTarget);
+        }
+      }}
+      onBlur={(event) => tooltip.blur(event.currentTarget)}
+      className="focus:outline-none"
       data-relationship=""
       data-fk-id={data.fk.id}
       data-cardinality={data.cardinality ?? "BROKEN"}
       data-optionality={data.parentOptionality ?? "BROKEN"}
     >
-      <title>{data.label}</title>
       <BaseEdge
         id={id}
         path={path}

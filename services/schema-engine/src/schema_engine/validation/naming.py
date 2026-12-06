@@ -21,6 +21,11 @@ MAX_IDENTIFIER_BYTES = 63
 # (the editor's /^[a-z_][a-z0-9_$]*$/) does not.
 PLAIN_IDENTIFIER = re.compile(r"[a-z_][a-z0-9_$]*")
 
+# SF-V004 ignores letter case (feature 009, ADR-0015): a name that only needs quoting because of
+# uppercase letters gets no warning. `needs_quoting` (SQL generation) still uses PLAIN_IDENTIFIER,
+# so such names stay quoted in the DDL.
+PLAIN_NAME_ANY_CASE = re.compile(r"[A-Za-z_][A-Za-z0-9_$]*")
+
 Label = Literal["pkey", "key", "idx", "fkey"]
 
 

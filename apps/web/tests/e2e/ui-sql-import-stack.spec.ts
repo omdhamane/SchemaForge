@@ -48,7 +48,7 @@ test.describe("SQL import @stack", () => {
     await page.getByRole("button", { name: /Import SQL/ }).click();
     await script(page).fill(GOLDEN);
     await dialog(page).getByRole("button", { name: "Read script" }).click();
-    const name = dialog(page).getByRole("textbox", { name: "Project name" });
+    const name = dialog(page).getByRole("textbox", { name: "Schema name" });
     await expect(name).toHaveValue("Imported schema");
 
     // A name already taken is made unique: a new project, never the existing one (FR-006).
@@ -66,7 +66,7 @@ test.describe("SQL import @stack", () => {
     await expect(page.getByRole("dialog")).toContainText(/import/i);
     await page.keyboard.press("Escape");
     await toDashboard(page, email);
-    const grid = page.getByRole("list", { name: "Projects", exact: true });
+    const grid = page.getByRole("list", { name: "Schemas", exact: true });
     await expect(grid.getByRole("listitem")).toHaveCount(2);
     await expect(grid.getByRole("link", { name: "Existing", exact: true })).toHaveCount(1);
     await expect(grid.getByRole("link", { name: "Existing", exact: true })).toHaveAttribute(

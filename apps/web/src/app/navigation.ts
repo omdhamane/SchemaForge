@@ -46,7 +46,7 @@ export function routeTitle(
 ): string {
   switch (route.name) {
     case "home":
-      return context.signedIn ? `Projects — ${SUFFIX}` : SUFFIX;
+      return context.signedIn ? `Schemas — ${SUFFIX}` : SUFFIX;
     case "editor":
       return SUFFIX;
     case "signIn":

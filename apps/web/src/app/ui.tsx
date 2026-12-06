@@ -6,6 +6,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { openPanelOf } from "./panels";
 import { openSectionOf } from "./propertiesSections";
 import type { Severity, TargetKind } from "@/domain/validation/engine";
 
@@ -203,8 +204,10 @@ export function focusLater(id: string): Promise<void> {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const element = document.getElementById(id);
-        // Inside a closed properties section (feature 006, FR-028): open it, then focus.
-        if (openSectionOf(element)) {
+        // Inside a collapsed side panel (feature 009, FR-010) or a closed properties section
+        // (feature 006, FR-028): open it, then focus.
+        const expanded = openPanelOf(element);
+        if (openSectionOf(element) || expanded) {
           requestAnimationFrame(() => {
             focus(document.getElementById(id));
             resolve();

@@ -49,7 +49,7 @@ export function ConflictDialog({
           }}
         >
           <AlertDialogHeader>
-            <AlertDialogTitle>This project changed elsewhere</AlertDialogTitle>
+            <AlertDialogTitle>This schema changed elsewhere</AlertDialogTitle>
             <AlertDialogDescription>
               Revision {latest} was saved after you opened it. Your changes are still here.
             </AlertDialogDescription>

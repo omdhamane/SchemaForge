@@ -17,6 +17,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Table2 } from "lucide-react";
 import { EmptyState } from "@/components/common/EmptyState";
+import { canvasTooltipStore } from "@/app/canvasTooltip";
+import { CanvasTooltip } from "./CanvasTooltip";
 import {
   Background,
   BackgroundVariant,
@@ -349,8 +351,11 @@ function SchemaCanvasInner() {
       tabIndex={hasTables ? -1 : 0}
       data-region-focus={hasTables ? undefined : ""}
       aria-label={hasTables ? undefined : "Empty schema canvas. Use Modeling Tools to add a table."}
+      // A press anywhere on the canvas closes the tooltip (drag start, click; feature 009).
+      onPointerDownCapture={() => canvasTooltipStore.getState().close()}
     >
       <RelationshipMarkers />
+      <CanvasTooltip />
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -373,7 +378,14 @@ function SchemaCanvasInner() {
         nodesConnectable
         elementsSelectable={false}
         onNodesChange={onNodesChange}
-        onNodeDragStop={onNodeDragStop}
+        onNodeDragStart={() => canvasTooltipStore.getState().setSuppressed(true)}
+        onNodeDragStop={(...args) => {
+          canvasTooltipStore.getState().setSuppressed(false);
+          onNodeDragStop(...args);
+        }}
+        onConnectStart={() => canvasTooltipStore.getState().setSuppressed(true)}
+        onConnectEnd={() => canvasTooltipStore.getState().setSuppressed(false)}
+        onMoveStart={() => canvasTooltipStore.getState().close()}
         onMoveEnd={onMoveEnd}
         onNodeClick={onNodeClick}
         onEdgeClick={onEdgeClick}

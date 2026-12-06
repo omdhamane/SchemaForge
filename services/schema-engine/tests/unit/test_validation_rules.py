@@ -167,6 +167,29 @@ class TestNameBoundaries:
         assert _issues(data) == ["SF-V004 table"]
 
 
+class TestV004LetterCase:
+    """SF-V004 ignores letter case (feature 009, ADR-0015); same cases as v004Case.test.ts."""
+
+    @staticmethod
+    def _v004(name: str) -> list[str]:
+        data = _minimal()
+        data["schema"]["tables"][0]["name"] = name
+        model = parse_document(json.dumps(data).encode("utf-8"))
+        return [i.message for i in validate(model) if i.code == "SF-V004"]
+
+    @pytest.mark.parametrize("name", ["Customer", "firstName", "ORDER_LINE", "_Tmp$1"])
+    def test_accepts_mixed_case(self, name: str) -> None:
+        assert self._v004(name) == []
+
+    @pytest.mark.parametrize("name", ["Order", "USER", "select"])
+    def test_flags_reserved_words_in_any_case(self, name: str) -> None:
+        assert self._v004(name) == [f'Table name "{name}" is a reserved word and must be quoted']
+
+    @pytest.mark.parametrize("name", ["unit price", "2fa", "Café", "$amount", "price-eur"])
+    def test_flags_special_characters(self, name: str) -> None:
+        assert self._v004(name) == [f'Table name "{name}" needs quoting (use letters, digits, _)']
+
+
 class TestColumnBoundaries:
     @pytest.mark.parametrize(
         ("precision", "scale", "codes"),

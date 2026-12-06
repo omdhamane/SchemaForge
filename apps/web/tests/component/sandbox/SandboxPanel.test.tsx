@@ -317,8 +317,8 @@ describe("refusals", () => {
     [
       "PROJECT_ARCHIVED",
       409,
-      "This project is archived",
-      "Restore the project to run it in the sandbox.",
+      "This schema is archived",
+      "Restore the schema to run it in the sandbox.",
     ],
   ])("%s is a dialog, and nothing is polled", async (code, _status, title, message) => {
     const ctx = setup({

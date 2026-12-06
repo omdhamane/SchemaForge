@@ -51,7 +51,7 @@ test.describe("US3 save, autosave, conflicts @stack", () => {
     await addTable(first, "from_first");
     await waitSaved(first);
     await addTable(second, "from_second");
-    const conflict = second.getByRole("alertdialog", { name: "This project changed elsewhere" });
+    const conflict = second.getByRole("alertdialog", { name: "This schema changed elsewhere" });
     await expect(conflict).toBeVisible({ timeout: 10_000 });
     await expectNoA11yViolations(second);
     await conflict.getByRole("button", { name: "Save as copy" }).click();
@@ -84,7 +84,7 @@ test.describe("US3 save, autosave, conflicts @stack", () => {
     await addTable(first, "kept");
     await waitSaved(first);
     await addTable(second, "dropped");
-    const conflict = second.getByRole("alertdialog", { name: "This project changed elsewhere" });
+    const conflict = second.getByRole("alertdialog", { name: "This schema changed elsewhere" });
     await conflict.getByRole("button", { name: "Reload latest" }).click({ timeout: 10_000 });
     await second
       .getByRole("alertdialog", { name: "Discard your changes?" })
@@ -143,13 +143,13 @@ test.describe("US3 save, autosave, conflicts @stack", () => {
     await page.getByRole("menuitem", { name: "Archive" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Archive" }).click();
     await page.goto(url);
-    await expect(page.getByRole("region", { name: "Archived project" })).toContainText(
-      "This project is archived and read-only.",
+    await expect(page.getByRole("region", { name: "Archived schema" })).toContainText(
+      "This schema is archived and read-only.",
     );
     await expect(saveStatus(page)).toHaveText("Archived — read-only");
     await expectNoA11yViolations(page);
     await page.getByRole("button", { name: "Restore to list" }).click();
-    await expect(page.getByRole("region", { name: "Archived project" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Archived schema" })).toHaveCount(0);
     await addTable(page, "now_editable");
     await waitSaved(page);
   });

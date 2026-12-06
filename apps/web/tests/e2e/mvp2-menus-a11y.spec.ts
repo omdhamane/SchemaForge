@@ -104,7 +104,7 @@ test.describe("dropdown menu contrast @stack", () => {
 
     await toDashboard(page, email);
     await page.getByRole("tabpanel").getByRole("button", { name: "Actions for Menus" }).click();
-    await checkStates(page, "project actions");
+    await checkStates(page, "schema actions");
 
     await page.getByRole("button", { name: `Account: ${email}` }).click();
     await checkStates(page, "account menu");

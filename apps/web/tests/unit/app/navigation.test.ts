@@ -54,7 +54,7 @@ describe("safeNext", () => {
 describe("routeTitle", () => {
   it.each([
     [{ name: "home" }, false, "SchemaForge"],
-    [{ name: "home" }, true, "Projects — SchemaForge"],
+    [{ name: "home" }, true, "Schemas — SchemaForge"],
     [{ name: "editor" }, true, "SchemaForge"],
     [{ name: "signIn", next: null }, false, "Sign in — SchemaForge"],
     [{ name: "signUp" }, false, "Create account — SchemaForge"],

@@ -46,7 +46,7 @@ describe("UserMenu", () => {
     const trigger = screen.getByRole("button", { name: "Account: ana@example.com" });
     expect(trigger).toHaveTextContent("ana@example.com");
     await user.click(trigger);
-    expect(await screen.findByRole("menuitem", { name: "Projects" })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: "Schemas" })).toBeInTheDocument();
     await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
     expect(session.getState().signOut).toHaveBeenCalled();
   });
