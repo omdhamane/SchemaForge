@@ -6,7 +6,9 @@ Normative rules: `specs/001-visual-schema-editor/contracts/naming.md`.
 ## `postgresql-17-reserved-keywords.json`
 
 Sorted, lowercase array of the 101 key words that PostgreSQL 17 treats as reserved. A table,
-column, or constraint name in this list gets warning **SF-V004** ("needs quoting / reserved").
+column, or constraint name in this list (compared case-insensitively) gets warning **SF-V004**
+("reserved word"). Letter case alone doesn't trigger SF-V004 (feature 009, ADR-0015), but SQL
+generation still quotes names with uppercase letters.
 
 - **Source**: PostgreSQL 17 documentation, Appendix C "SQL Key Words", Table C.1,
   <https://www.postgresql.org/docs/17/sql-keywords-appendix.html>

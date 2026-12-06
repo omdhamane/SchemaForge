@@ -1,6 +1,6 @@
 /**
  * Name rules SF-V001–SF-V006 (T048, FR-011, FR-036, Edge Cases; SF-V006 added by feature 003,
- * research R14).
+ * research R14; SF-V004 ignores letter case since feature 009, ADR-0015).
  * Case-insensitive comparison = Unicode default lowercase, no locale, no trimming (naming.md).
  */
 import reservedKeywords from "contracts/naming/postgresql-17-reserved-keywords.json";
@@ -10,7 +10,11 @@ import { isBlankAscii } from "../../text";
 import type { Rule, RuleHit, TargetKind } from "../engine";
 
 const RESERVED: ReadonlySet<string> = new Set(reservedKeywords);
-const PLAIN_IDENTIFIER = /^[a-z_][a-z0-9_$]*$/;
+/**
+ * A name that only needs quoting because of letter case doesn't get SF-V004 (feature 009,
+ * ADR-0015). SQL generation still quotes it: that rule (lowercase only) lives in the engine.
+ */
+const PLAIN_NAME_ANY_CASE = /^[A-Za-z_][A-Za-z0-9_$]*$/;
 
 interface NamedElement {
   targetKind: TargetKind;
@@ -136,10 +140,8 @@ export const V004: Rule = {
       if (RESERVED.has(e.name.toLowerCase())) {
         return [hit(e, `${e.label} name "${e.name}" is a reserved word and must be quoted`)];
       }
-      if (!PLAIN_IDENTIFIER.test(e.name)) {
-        return [
-          hit(e, `${e.label} name "${e.name}" needs quoting (use lowercase letters, digits, _)`),
-        ];
+      if (!PLAIN_NAME_ANY_CASE.test(e.name)) {
+        return [hit(e, `${e.label} name "${e.name}" needs quoting (use letters, digits, _)`)];
       }
       return [];
     }),
