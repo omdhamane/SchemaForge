@@ -432,8 +432,8 @@ export function refusalText(refusal: NonNullable<RunState["refusal"]>): {
       return { title: "You can't start a run yet", message: refusal.message };
     case "PROJECT_ARCHIVED":
       return {
-        title: "This project is archived",
-        message: "Restore the project to run it in the sandbox.",
+        title: "This schema is archived",
+        message: "Restore the schema to run it in the sandbox.",
       };
     default:
       return { title: "Can't run this revision", message: refusal.message };
@@ -674,7 +674,7 @@ export function SandboxPanel({
               {run
                 ? `Revision ${run.revision}`
                 : view === "history"
-                  ? "Runs of this project in the last 24 hours"
+                  ? "Runs of this schema in the last 24 hours"
                   : "Preparing the run…"}
             </DialogDescription>
           </div>

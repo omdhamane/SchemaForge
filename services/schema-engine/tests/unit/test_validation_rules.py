@@ -161,6 +161,26 @@ class TestNameBoundaries:
         data["schema"]["tables"][0]["primaryKey"]["name"] = " \t "
         assert _issues(data) == ["SF-V002 primaryKey"]
 
+    @pytest.mark.parametrize(
+        ("name", "codes"),
+        [
+            ("Customer", []),
+            ("OrderLine", []),
+            ("CUSTOMER_2", []),
+            ("ORDER", ["SF-V004 table"]),
+            ("Order", ["SF-V004 table"]),
+            ("first name", ["SF-V004 table"]),
+            ("Last-Name", ["SF-V004 table"]),
+            ("2nd", ["SF-V004 table"]),
+        ],
+    )
+    def test_v004_ignores_case_but_flags_keywords_and_special_characters(
+        self, name: str, codes: list[str]
+    ) -> None:
+        data = _minimal()
+        data["schema"]["tables"][0]["name"] = name
+        assert _issues(data) == codes
+
     def test_bom_only_name_is_not_blank(self) -> None:
         data = _minimal()
         data["schema"]["tables"][0]["name"] = chr(0xFEFF)

@@ -12,7 +12,9 @@ import { memo, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { KeyRound, MoreHorizontal } from "lucide-react";
+import { useStore } from "zustand";
 import type { TableFlowNode } from "@/app/canvasSelectors";
+import { showTooltipFor, TOOLTIP_ID, tooltipStore } from "@/app/canvasTooltip";
 import { addColumnAfter, discardPendingColumn, discardPendingColumnSoon } from "@/app/columnEntry";
 import { commandRegistry, type CommandId } from "@/app/commands";
 import { useEditor, useEditorStoreApi } from "@/app/store";
@@ -33,6 +35,15 @@ import { InlineName } from "./InlineName";
 /** Focuses a table node, or one of its column rows (already rendered: see `endEdit`). */
 function focusOnCanvas(selector: string) {
   document.querySelector<HTMLElement>(selector)?.focus();
+}
+
+/** True when keyboard focus (not a click) put focus on `element`. */
+function isKeyboardFocus(element: Element): boolean {
+  try {
+    return element.matches(":focus-visible");
+  } catch {
+    return true;
+  }
 }
 
 /** PK and FK badges: amber text on an amber tint (contracts/layout.md §3). */
@@ -73,6 +84,23 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
     flushSync(() => ui.getState().setInlineEdit(null));
     if (refocus) focusOnCanvas(selector);
   };
+  // Tooltip (key details) for the table or the column row under the pointer or keyboard focus.
+  const described = useStore(tooltipStore, (s) => {
+    const t = s.target;
+    if (!t) return null;
+    if (t.kind === "table") return t.id === table.id ? t.id : null;
+    return t.kind === "column" && table.columns.some((c) => c.id === t.id) ? t.id : null;
+  });
+  /** The table node or column row an event is about, ignoring the name field and menu button. */
+  const tooltipTarget = (target: EventTarget, node: HTMLElement) => {
+    if (!(target instanceof HTMLElement)) return null;
+    if (target !== node && target.closest("input, button")) return null;
+    const row = target.closest<HTMLElement>("[data-canvas-column-id]");
+    if (row && node.contains(row)) {
+      return { kind: "column" as const, id: row.dataset.canvasColumnId!, element: row };
+    }
+    return { kind: "table" as const, id: table.id, element: node };
+  };
   // Highlight while the selection is a validation issue's target in this table (T083).
   const severity = useTableIssueHighlight(table.id);
   const ring =
@@ -95,11 +123,28 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
       data-region-focus={tabStop ? "" : undefined}
       data-table-id={table.id}
       data-issue-highlight={severity ?? undefined}
+      aria-describedby={described === table.id ? TOOLTIP_ID : undefined}
+      onPointerOver={(event) => {
+        if (editing || menuOpen || event.buttons !== 0) return;
+        const t = tooltipTarget(event.target, event.currentTarget);
+        if (t) showTooltipFor(t.kind, t.id, t.element, "pointer");
+      }}
+      onPointerLeave={() => tooltipStore.getState().hideSoon("pointer")}
+      onPointerDown={() => tooltipStore.getState().hide()}
+      onFocus={(event) => {
+        // Only the table itself or a column row; a click focuses too, but shows no tooltip.
+        if (event.target !== event.currentTarget && !event.target.dataset.canvasColumnId) return;
+        if (!isKeyboardFocus(event.target)) return;
+        const t = tooltipTarget(event.target, event.currentTarget);
+        if (t) showTooltipFor(t.kind, t.id, t.element, "focus");
+      }}
+      onBlur={() => tooltipStore.getState().hideSoon("focus")}
       onKeyDown={(event) => {
         // Shift+F10 or the context-menu key opens the table's menu (feature 006).
         if (event.target !== event.currentTarget) return;
         if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
           event.preventDefault();
+          tooltipStore.getState().hide();
           setMenuOpen(true);
         }
       }}
@@ -195,6 +240,7 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
               <li
                 key={column.id}
                 data-canvas-column-id={column.id}
+                aria-describedby={described === column.id ? TOOLTIP_ID : undefined}
                 // Focusable by pointer, so F2 can rename the column in place (FR-017).
                 tabIndex={-1}
                 className="flex items-center gap-2 px-3 py-1 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"

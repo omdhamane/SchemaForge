@@ -11,6 +11,9 @@ import { getCanvasController } from "@/app/canvasController";
 import { commandRegistry, type CommandId } from "@/app/commands";
 import { ariaKeyShortcuts, detectPlatform } from "@/app/shortcuts";
 
+/** 40% smaller than React Flow's default 200 × 150 px minimap, so it covers less of the canvas. */
+export const MINIMAP_SIZE = { width: 120, height: 90 } as const;
+
 function ControlButton({
   label,
   command,
@@ -73,6 +76,7 @@ export function CanvasControls() {
       </Panel>
       <MiniMap
         position="bottom-right"
+        style={MINIMAP_SIZE}
         pannable={false}
         zoomable={false}
         nodeClassName="sf-minimap-node"

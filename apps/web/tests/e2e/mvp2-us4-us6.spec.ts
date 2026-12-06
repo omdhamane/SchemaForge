@@ -77,10 +77,10 @@ test.describe("US5 isolation @stack", () => {
     await benPage.getByLabel("Email").fill(benEmail);
     await benPage.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await benPage.getByRole("button", { name: "Create account" }).click();
-    await expect(benPage.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+    await expect(benPage.getByRole("heading", { level: 1, name: "Schemas" })).toBeVisible();
     await benPage.goto(url);
     await expect(
-      benPage.getByRole("heading", { level: 1, name: "Project not found" }),
+      benPage.getByRole("heading", { level: 1, name: "Schema not found" }),
     ).toBeVisible();
     await expect(benPage.getByText("secret")).toHaveCount(0);
 

@@ -20,6 +20,11 @@ MAX_IDENTIFIER_BYTES = 63
 # `fullmatch`, not `match` + `$`: Python's `$` also matches before a final newline, JavaScript's
 # (the editor's /^[a-z_][a-z0-9_$]*$/) does not.
 PLAIN_IDENTIFIER = re.compile(r"[a-z_][a-z0-9_$]*")
+# SF-V004 does not warn about case alone: a mixed-case name such as "Customer" is quoted in the
+# SQL (`needs_quoting` still uses the lowercase pattern) and keeps its case. Only special
+# characters, a leading digit, or a reserved word warn. Mirrors the editor's
+# /^[A-Za-z_][A-Za-z0-9_$]*$/.
+PLAIN_IDENTIFIER_ANY_CASE = re.compile(r"[A-Za-z_][A-Za-z0-9_$]*")
 
 Label = Literal["pkey", "key", "idx", "fkey"]
 
@@ -32,7 +37,7 @@ def reserved_keywords() -> frozenset[str]:
 
 
 def needs_quoting(name: str) -> bool:
-    """True when `name` must be double-quoted in SQL (SF-V004, FR-017).
+    """True when `name` must be double-quoted in SQL (FR-017).
 
     The plain-identifier pattern only admits lowercase, so checking `name` or `lower(name)`
     against the keyword list gives the same answer for every name that passes the pattern.

@@ -76,7 +76,7 @@ function HelpButton() {
           </DialogHeader>
           <ul className="list-disc space-y-2 pl-5 text-body-sm">
             <li>
-              Signing in keeps your projects on the server, with their revision history and sandbox
+              Signing in keeps your schemas on the server, with their revision history and sandbox
               runs. You can also work on a local file without an account.
             </li>
             <li>
@@ -164,7 +164,7 @@ export function AppHeader({
               }
               className={`${onDarkButtonClass} aria-[current=page]:bg-header-hover`}
             >
-              Projects
+              Schemas
             </a>
           </nav>
         ) : null}

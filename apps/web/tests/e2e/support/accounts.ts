@@ -14,15 +14,15 @@ export async function signUp(page: Page, email = newEmail()): Promise<string> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Schemas" })).toBeVisible();
   return email;
 }
 
-/** "New project" on the dashboard; waits for the project in the editor and returns its URL. */
+/** "New schema" on the dashboard; waits for the project in the editor and returns its URL. */
 export async function newProject(page: Page, name: string): Promise<string> {
-  await page.getByRole("button", { name: /New project/ }).click();
-  const dialog = page.getByRole("dialog", { name: "New project" });
-  await dialog.getByLabel("Project name").fill(name);
+  await page.getByRole("button", { name: /New schema/ }).click();
+  const dialog = page.getByRole("dialog", { name: "New schema" });
+  await dialog.getByLabel("Schema name").fill(name);
   await dialog.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("banner").getByTitle(name, { exact: true })).toBeVisible();
@@ -53,8 +53,8 @@ export const saveStatus = (page: Page) => page.getByRole("banner").getByRole("st
 /** Back to the dashboard through the account menu. */
 export async function toDashboard(page: Page, email: string): Promise<void> {
   await page.getByRole("button", { name: `Account: ${email}` }).click();
-  await page.getByRole("menuitem", { name: "Projects" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Schemas" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Schemas" })).toBeVisible();
   // The menu fades out; axe would otherwise see its half-transparent items.
   await expect(page.locator(`[role="menu"]`)).toHaveCount(0);
 }

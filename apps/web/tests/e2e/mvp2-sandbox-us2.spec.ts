@@ -56,7 +56,7 @@ test.describe("US2 sandbox isolation @stack", () => {
     const benPage = await ben.newPage();
     await signUp(benPage);
     await benPage.goto(url);
-    await expect(benPage.getByRole("heading", { name: "Project not found" })).toBeVisible();
+    await expect(benPage.getByRole("heading", { name: "Schema not found" })).toBeVisible();
     await expect(benPage.getByRole("button", { name: "Run in sandbox" })).toHaveCount(0);
     await ana.close();
     await ben.close();

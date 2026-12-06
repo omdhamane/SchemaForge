@@ -43,7 +43,7 @@ describe("AppHeader", () => {
   it("marks Projects as the current page on the dashboard", () => {
     const { banner } = renderHeader("dashboard");
     const nav = within(banner).getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Projects" })).toHaveAttribute(
+    expect(within(nav).getByRole("link", { name: "Schemas" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -52,7 +52,7 @@ describe("AppHeader", () => {
   it("leaves the editor through onProjects (which asks about unsaved changes)", async () => {
     const { banner, onProjects, navigate } = renderHeader("editor");
     const nav = within(banner).getByRole("navigation", { name: "Main" });
-    const projects = within(nav).getByRole("link", { name: "Projects" });
+    const projects = within(nav).getByRole("link", { name: "Schemas" });
     expect(projects).not.toHaveAttribute("aria-current");
     await userEvent.click(projects);
     expect(onProjects).toHaveBeenCalledOnce();

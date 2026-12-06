@@ -47,7 +47,9 @@ import { uiStore, useUi } from "@/app/ui";
 import { estimateTableSize, modelBounds } from "@/domain/layout/placement";
 import { moveTable, setViewport } from "@/domain/commands/layoutCommands";
 import { findTable } from "@/domain/model";
+import { tooltipStore } from "@/app/canvasTooltip";
 import { CanvasControls } from "./CanvasControls";
+import { CanvasTooltip } from "./CanvasTooltip";
 import { RelationshipEdge, RelationshipMarkers } from "./RelationshipEdge";
 import { TableNode } from "./TableNode";
 
@@ -69,6 +71,9 @@ const ARIA_LABELS = {
   "edge.a11yDescription.default": "Relationship between two tables.",
   "minimap.ariaLabel": "Overview of the schema canvas",
 };
+
+/** Panning, zooming or dragging moves the tooltip's anchor away: close it. */
+const hideTooltip = () => tooltipStore.getState().hide();
 
 /** Screen pixels moved by one keyboard pan step (Ctrl/Cmd+Arrow). */
 export const PAN_STEP = 96;
@@ -351,6 +356,7 @@ function SchemaCanvasInner() {
       aria-label={hasTables ? undefined : "Empty schema canvas. Use Modeling Tools to add a table."}
     >
       <RelationshipMarkers />
+      <CanvasTooltip />
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -374,6 +380,8 @@ function SchemaCanvasInner() {
         elementsSelectable={false}
         onNodesChange={onNodesChange}
         onNodeDragStop={onNodeDragStop}
+        onMoveStart={hideTooltip}
+        onNodeDragStart={hideTooltip}
         onMoveEnd={onMoveEnd}
         onNodeClick={onNodeClick}
         onEdgeClick={onEdgeClick}

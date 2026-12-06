@@ -31,7 +31,7 @@ function renderActions(recent: Project | null) {
 describe("QuickActions", () => {
   it("New project, Import file and Open local file, without Continue when nothing is recent", async () => {
     const props = renderActions(null);
-    await userEvent.click(screen.getByRole("button", { name: /New project/ }));
+    await userEvent.click(screen.getByRole("button", { name: /New schema/ }));
     await userEvent.click(screen.getByRole("button", { name: /Import file/ }));
     await userEvent.click(screen.getByRole("button", { name: /Open local file/ }));
     expect(props.onNew).toHaveBeenCalled();

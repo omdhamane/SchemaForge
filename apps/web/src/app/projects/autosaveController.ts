@@ -122,7 +122,7 @@ export function createAutosave({
         set({ kind: "signedOut" });
         return;
       case "notFound":
-        set({ kind: "refused", message: "This project no longer exists." });
+        set({ kind: "refused", message: "This schema no longer exists." });
         return;
       case "unavailable": {
         const delay = RETRY_DELAYS_MS[Math.min(failures, RETRY_DELAYS_MS.length - 1)]!;

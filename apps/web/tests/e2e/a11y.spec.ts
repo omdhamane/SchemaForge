@@ -120,8 +120,10 @@ test("keyboard focus is always visible", async ({ page }) => {
   await page.keyboard.press("Home");
   await expectVisibleFocus(node(page, "customer"));
 
-  // Modeling Tools button.
+  // Modeling Tools: the panel's collapse button comes first, then the tools.
   await page.keyboard.press("Shift+F6");
+  await page.keyboard.press("Tab");
+  await expectVisibleFocus(tools(page).getByRole("button", { name: "Collapse Modeling Tools" }));
   await page.keyboard.press("Tab");
   await expectVisibleFocus(tools(page).getByRole("button", { name: "Table" }));
 

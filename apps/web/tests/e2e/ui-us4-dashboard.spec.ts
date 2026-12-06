@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./support/a11y";
 import { newProject, signUp, toDashboard } from "./support/accounts";
 
-const grid = (page: Page) => page.getByRole("list", { name: "Projects", exact: true });
+const grid = (page: Page) => page.getByRole("list", { name: "Schemas", exact: true });
 const cardNames = (page: Page) => grid(page).getByRole("link");
 const status = (page: Page) => page.locator('p[role="status"][aria-live="polite"]').first();
 
@@ -16,8 +16,8 @@ const NAMES = ["delta", "Alpha", "hotel", "charlie", "Echo", "bravo", "golf", "f
 test.describe("US4 dashboard @stack", () => {
   test("empty state, then the loading skeleton (AS5)", async ({ page }) => {
     await signUp(page);
-    await expect(page.getByRole("heading", { name: "No projects yet" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Create your first project" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No schemas yet" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Create your first schema" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Import a file" })).toBeVisible();
     await expectNoA11yViolations(page);
 
@@ -30,8 +30,8 @@ test.describe("US4 dashboard @stack", () => {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       await route.continue();
     });
-    await page.getByRole("tab", { name: "Projects" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Loading projects…" })).toBeAttached();
+    await page.getByRole("tab", { name: "Schemas" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Loading schemas…" })).toBeAttached();
     await expect(page.locator('[data-slot="skeleton"]').first()).toBeVisible();
     await expectNoA11yViolations(page);
   });
@@ -66,13 +66,13 @@ test.describe("US4 dashboard @stack", () => {
     await expect(page.getByLabel("Sort by")).toHaveValue("name");
 
     // Search filters the cards and announces the count.
-    await page.getByLabel("Search projects").fill("O");
+    await page.getByLabel("Search schemas").fill("O");
     const matching = NAMES.filter((n) => n.toLowerCase().includes("o"));
     await expect(cardNames(page)).toHaveCount(matching.length);
-    await expect(status(page)).toHaveText(`${matching.length} projects match`);
-    await page.getByLabel("Search projects").fill("zzz");
-    await expect(page.getByRole("heading", { name: 'No projects match "zzz"' })).toBeVisible();
-    await expect(status(page)).toHaveText("No projects match");
+    await expect(status(page)).toHaveText(`${matching.length} schemas match`);
+    await page.getByLabel("Search schemas").fill("zzz");
+    await expect(page.getByRole("heading", { name: 'No schemas match "zzz"' })).toBeVisible();
+    await expect(status(page)).toHaveText("No schemas match");
     await page.getByRole("button", { name: "Clear search" }).click();
     await expect(cardNames(page)).toHaveCount(8);
 
@@ -82,7 +82,7 @@ test.describe("US4 dashboard @stack", () => {
       await expect(page.getByRole("banner").getByTitle(name, { exact: true })).toBeVisible();
       await toDashboard(page, email);
     }
-    const recent = page.getByRole("list", { name: "Recent projects" }).getByRole("link");
+    const recent = page.getByRole("list", { name: "Recent schemas" }).getByRole("link");
     await expect(recent.nth(0)).toHaveText("golf");
     await expect(recent.nth(1)).toHaveText("Alpha");
     await expect(page.getByRole("link", { name: /^Continue golf/ })).toBeVisible();

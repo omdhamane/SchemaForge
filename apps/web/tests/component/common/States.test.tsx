@@ -17,21 +17,21 @@ describe("EmptyState", () => {
     render(
       <EmptyState
         icon={<FolderOpen />}
-        heading="No projects yet"
+        heading="No schemas yet"
         headingLevel={2}
         actions={[
-          { label: "New project", onClick: first },
+          { label: "New schema", onClick: first },
           { label: "Import file", onClick: second },
         ]}
       >
         A project keeps your model and its saved revisions.
       </EmptyState>,
     );
-    expect(screen.getByRole("heading", { level: 2, name: "No projects yet" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "No schemas yet" })).toBeInTheDocument();
     expect(
       screen.getByText("A project keeps your model and its saved revisions."),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "New project" }));
+    await userEvent.click(screen.getByRole("button", { name: "New schema" }));
     await userEvent.click(screen.getByRole("button", { name: "Import file" }));
     expect(first).toHaveBeenCalledOnce();
     expect(second).toHaveBeenCalledOnce();
@@ -60,8 +60,8 @@ describe("EmptyState", () => {
 
 describe("Skeleton", () => {
   it("is hidden from assistive technology and has one status message", () => {
-    render(<SkeletonCards count={3} label="Loading projects…" />);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading projects…");
+    render(<SkeletonCards count={3} label="Loading schemas…" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading schemas…");
     const blocks = document.querySelectorAll("[data-slot=skeleton]");
     expect(blocks.length).toBeGreaterThanOrEqual(3);
     for (const block of blocks) expect(block.closest("[aria-hidden=true]")).not.toBeNull();

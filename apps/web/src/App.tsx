@@ -120,7 +120,7 @@ const sqlImport = createImportSqlStore({
       ? { ok: true }
       : {
           ok: false,
-          message: result.kind === "refused" ? result.message : "The project couldn't be created.",
+          message: result.kind === "refused" ? result.message : "The schema couldn't be created.",
         };
   },
 });
@@ -269,23 +269,23 @@ function ProjectRoute({ projectId }: { projectId: string }) {
 
   if (current) return <EditorApp />;
   if (result === null) {
-    return <PageLoading label="Opening the project…" />;
+    return <PageLoading label="Opening the schema…" />;
   }
   const message =
     result.kind === "unreadable"
-      ? `This project can't be opened: ${result.message}`
+      ? `This schema can't be opened: ${result.message}`
       : result.kind === "unavailable"
         ? "SchemaForge can't be reached right now. Try again shortly."
-        : "This project doesn't exist, or it isn't yours.";
+        : "This schema doesn't exist, or it isn't yours.";
   return (
     <NotFoundPage
       title={
         result.kind === "notFound" || result.kind === "signedOut"
-          ? "Project not found"
-          : "Project can't be opened"
+          ? "Schema not found"
+          : "Schema can't be opened"
       }
       message={message}
-      linkLabel="Back to projects"
+      linkLabel="Back to schemas"
       onHome={() => navigate("/")}
     />
   );
@@ -304,7 +304,7 @@ const dashboardActions: DashboardActions = {
       ? { ok: true }
       : {
           ok: false,
-          message: result.kind === "refused" ? result.message : "The project couldn't be created.",
+          message: result.kind === "refused" ? result.message : "The schema couldn't be created.",
         };
   },
   openLocalFile() {

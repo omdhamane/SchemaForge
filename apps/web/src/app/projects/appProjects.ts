@@ -13,7 +13,7 @@ import { createAppProjectsApi } from "./projectsApi";
 import { createProjectsStore } from "./projectsStore";
 
 export const ARCHIVED_REASON =
-  "This project is archived and read-only. Restore it to the list to edit it.";
+  "This schema is archived and read-only. Restore it to the list to edit it.";
 
 export const appProjectsApi = createAppProjectsApi(appSession);
 

@@ -83,12 +83,14 @@ describe("the sort is kept per user", () => {
         dashboardSort: "size",
         extra: 1,
         propertiesSections: { keys: "closed", x: "open" },
+        collapsedPanels: ["properties", "nope", 3],
       }),
     );
     expect(readPreferences("u1")).toEqual({
       dashboardSort: "lastEdited",
       dashboardDirection: "desc",
       propertiesSections: { keys: "closed" },
+      collapsedPanels: ["properties"],
     });
   });
 });

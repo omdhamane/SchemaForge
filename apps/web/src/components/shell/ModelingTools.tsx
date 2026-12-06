@@ -10,6 +10,7 @@ import { commandRegistry, type CommandId } from "@/app/commands";
 import { ariaKeyShortcuts, detectPlatform, formatShortcut } from "@/app/shortcuts";
 import { useEditor } from "@/app/store";
 import { IconTile } from "@/components/common/IconTile";
+import { PanelToggle, useSidePanelCollapsed } from "./PanelToggle";
 
 const TOOLS: Array<{ command: CommandId; label: string; icon: ReactNode }> = [
   { command: "table.create", label: "Add Table", icon: <Table2 /> },
@@ -24,20 +25,36 @@ export function ModelingTools() {
   // Re-render on model and selection changes so "enabled" follows them.
   useEditor((s) => s.model);
   useEditor((s) => s.selection);
+  const collapsed = useSidePanelCollapsed("modelingTools");
   return (
     <aside
       data-region="modeling-tools"
+      data-collapsed={collapsed ? "" : undefined}
       tabIndex={-1}
       aria-labelledby="modeling-tools-heading"
-      className="flex w-16 shrink-0 flex-col gap-3 border-r border-sf-divider bg-surface p-3 focus:outline-none lg:w-tool-rail"
+      className={[
+        "flex shrink-0 flex-col gap-3 border-r border-sf-divider bg-surface focus:outline-none",
+        collapsed ? "w-12 items-center px-2 py-3" : "w-16 p-3 lg:w-tool-rail",
+      ].join(" ")}
     >
-      <h2
-        id="modeling-tools-heading"
-        className="sr-only text-caption font-semibold tracking-wide text-muted-foreground uppercase lg:not-sr-only"
-      >
-        Modeling Tools
-      </h2>
-      <ul className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <h2
+          id="modeling-tools-heading"
+          className={[
+            "min-w-0 flex-1 text-caption font-semibold tracking-wide text-muted-foreground uppercase",
+            collapsed ? "sr-only" : "sr-only lg:not-sr-only",
+          ].join(" ")}
+        >
+          Modeling Tools
+        </h2>
+        <PanelToggle
+          panel="modelingTools"
+          side="left"
+          label="Modeling Tools"
+          controls="modeling-tools-list"
+        />
+      </div>
+      <ul id="modeling-tools-list" hidden={collapsed} className="flex flex-col gap-2">
         {TOOLS.map(({ command, label, icon }) => {
           const descriptor = commandRegistry.get(command);
           const shortcut = descriptor?.shortcuts[0];

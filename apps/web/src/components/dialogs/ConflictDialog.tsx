@@ -1,5 +1,5 @@
 /**
- * "This project changed elsewhere" (feature 004, T078; FR-023, US3 AS3 – AS5,
+ * "This schema changed elsewhere" (feature 004, T078; FR-023, US3 AS3 – AS5,
  * contracts/editor-ui.md §4). Shown when a save was refused because another revision was saved
  * since the project was opened. "Save as copy" (the default) keeps the local model as a new
  * project; "Reload latest" asks once more before discarding it. Escape keeps the edits; autosave
@@ -49,7 +49,7 @@ export function ConflictDialog({
           }}
         >
           <AlertDialogHeader>
-            <AlertDialogTitle>This project changed elsewhere</AlertDialogTitle>
+            <AlertDialogTitle>This schema changed elsewhere</AlertDialogTitle>
             <AlertDialogDescription>
               Revision {latest} was saved after you opened it. Your changes are still here.
             </AlertDialogDescription>

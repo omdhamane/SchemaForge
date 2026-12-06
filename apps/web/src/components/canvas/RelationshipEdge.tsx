@@ -9,6 +9,7 @@
 import { memo } from "react";
 import { BaseEdge, type EdgeProps } from "@xyflow/react";
 import type { RelationshipFlowEdge } from "@/app/canvasSelectors";
+import { tooltipStore } from "@/app/canvasTooltip";
 import { edgePath } from "@/domain/export/geometry";
 
 export const MARKER_IDS = {
@@ -69,14 +70,25 @@ function RelationshipEdgeComponent(props: EdgeProps<RelationshipFlowEdge>) {
 
   return (
     // The accessible name is on React Flow's edge wrapper (edge.ariaLabel); this group carries the
-    // derived cardinality as data attributes and a hover tooltip.
+    // derived cardinality as data attributes, and shows the canvas tooltip on hover (placed at
+    // the pointer, since a relationship's bounding box can span the whole canvas).
     <g
       data-relationship=""
       data-fk-id={data.fk.id}
       data-cardinality={data.cardinality ?? "BROKEN"}
       data-optionality={data.parentOptionality ?? "BROKEN"}
+      onPointerEnter={(event) => {
+        if (event.buttons !== 0) return;
+        const { clientX: x, clientY: y } = event;
+        tooltipStore.getState().show({
+          kind: "relationship",
+          id: data.fk.id,
+          anchor: { left: x, top: y, right: x, bottom: y + 8 },
+          source: "pointer",
+        });
+      }}
+      onPointerLeave={() => tooltipStore.getState().hideSoon("pointer")}
     >
-      <title>{data.label}</title>
       <BaseEdge
         id={id}
         path={path}

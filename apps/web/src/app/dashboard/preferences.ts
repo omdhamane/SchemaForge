@@ -1,7 +1,7 @@
 /**
  * Per-user preferences (feature 006, T040 / T050; FR-028, FR-032, data-model §3), stored under
- * `schemaforge:v1:prefs:<userId>` (or `…:local` signed out): the dashboard sort and the open or
- * closed sections of the properties panel. Unknown fields are ignored; an unreadable value falls
+ * `schemaforge:v1:prefs:<userId>` (or `…:local` signed out): the dashboard sort, the open or
+ * closed sections of the properties panel, and the collapsed editor side panels. Unknown fields are ignored; an unreadable value falls
  * back to the defaults.
  */
 import type { Project } from "@/app/projects/projectsApi";
@@ -10,15 +10,19 @@ import { createUserStorage, type UserStorage } from "./userStorage";
 export type DashboardSort = "lastEdited" | "name" | "created";
 export type SortDirection = "asc" | "desc";
 export type SectionId = "columns" | "keys" | "indexes" | "relationships";
+export type SidePanelId = "modelingTools" | "properties";
 
 export interface Preferences {
   dashboardSort: DashboardSort;
   dashboardDirection: SortDirection;
   propertiesSections: Partial<Record<SectionId, "open" | "closed">>;
+  /** Side panels the user collapsed; absent = expanded. */
+  collapsedPanels: SidePanelId[];
 }
 
 const SORTS: readonly DashboardSort[] = ["lastEdited", "name", "created"];
 const SECTIONS: readonly SectionId[] = ["columns", "keys", "indexes", "relationships"];
+const PANELS: readonly SidePanelId[] = ["modelingTools", "properties"];
 
 /** The natural direction of a sort: newest first for dates, A to Z for names. */
 export const defaultDirection = (sort: DashboardSort): SortDirection =>
@@ -28,6 +32,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   dashboardSort: "lastEdited",
   dashboardDirection: "desc",
   propertiesSections: {},
+  collapsedPanels: [],
 };
 
 function parse(value: unknown): Preferences | null {
@@ -48,7 +53,14 @@ function parse(value: unknown): Preferences | null {
       if (state === "open" || state === "closed") sections[id] = state;
     }
   }
-  return { dashboardSort: sort, dashboardDirection: direction, propertiesSections: sections };
+  const rawPanels: unknown[] = Array.isArray(raw.collapsedPanels) ? raw.collapsedPanels : [];
+  const collapsedPanels = PANELS.filter((id) => rawPanels.includes(id));
+  return {
+    dashboardSort: sort,
+    dashboardDirection: direction,
+    propertiesSections: sections,
+    collapsedPanels,
+  };
 }
 
 export function readPreferences(

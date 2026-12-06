@@ -55,11 +55,11 @@ export function ArchivedBanner({ onRestore }: { onRestore(): void }) {
   return (
     <div
       role="region"
-      aria-label="Archived project"
+      aria-label="Archived schema"
       className="flex items-center gap-3 border-b border-border bg-muted px-4 py-2 text-sm text-foreground"
     >
       <Archive aria-hidden="true" className="size-4" />
-      <span>This project is archived and read-only.</span>
+      <span>This schema is archived and read-only.</span>
       <button
         type="button"
         onClick={onRestore}

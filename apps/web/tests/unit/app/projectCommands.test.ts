@@ -158,9 +158,9 @@ describe("commands", () => {
 
 describe("read-only archived project (T073)", () => {
   it("refuses model changes with the reason, keeps view changes", () => {
-    editor.getState().setReadOnly("This project is archived and read-only.");
+    editor.getState().setReadOnly("This schema is archived and read-only.");
     const result = editor.getState().dispatch(createTable());
-    expect(result).toMatchObject({ ok: false, reason: "This project is archived and read-only." });
+    expect(result).toMatchObject({ ok: false, reason: "This schema is archived and read-only." });
     expect(editor.getState().model.schema.tables).toEqual([]);
     editor.getState().setReadOnly(null);
     expect(editor.getState().dispatch(createTable()).ok).toBe(true);

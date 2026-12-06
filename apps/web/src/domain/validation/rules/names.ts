@@ -10,7 +10,12 @@ import { isBlankAscii } from "../../text";
 import type { Rule, RuleHit, TargetKind } from "../engine";
 
 const RESERVED: ReadonlySet<string> = new Set(reservedKeywords);
-const PLAIN_IDENTIFIER = /^[a-z_][a-z0-9_$]*$/;
+/**
+ * SF-V004 accepts letters of either case: a mixed-case name like "Customer" is quoted in the
+ * generated SQL so PostgreSQL keeps its case, which is what the modeler meant, so it is not
+ * worth a warning. Only special characters (and a leading digit) still warn.
+ */
+const PLAIN_IDENTIFIER_ANY_CASE = /^[A-Za-z_][A-Za-z0-9_$]*$/;
 
 interface NamedElement {
   targetKind: TargetKind;
@@ -136,10 +141,8 @@ export const V004: Rule = {
       if (RESERVED.has(e.name.toLowerCase())) {
         return [hit(e, `${e.label} name "${e.name}" is a reserved word and must be quoted`)];
       }
-      if (!PLAIN_IDENTIFIER.test(e.name)) {
-        return [
-          hit(e, `${e.label} name "${e.name}" needs quoting (use lowercase letters, digits, _)`),
-        ];
+      if (!PLAIN_IDENTIFIER_ANY_CASE.test(e.name)) {
+        return [hit(e, `${e.label} name "${e.name}" needs quoting (use letters, digits, _)`)];
       }
       return [];
     }),
