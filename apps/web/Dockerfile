@@ -35,7 +35,10 @@ FROM ${CADDY_IMAGE} AS runtime
 # CVE-2026-124709 (OpenSSL, HIGH): the pinned Caddy image ships libcrypto3/libssl3 3.5.9-r0; the fix
 # is 3.5.9-r2. Caddy itself doesn't link OpenSSL (Go TLS); the libraries come with the Alpine base.
 # Remove once the pinned Caddy image ships >= 3.5.9-r2.
-RUN apk add --no-cache --upgrade 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2'
+# CVE-2026-140044 (BusyBox, HIGH): the Alpine base's busybox, busybox-binsh and ssl_client
+# 1.37.0-r31; fixed in 1.37.0-r32 (Trivy, PR #24, 2026-12-07). Remove once Caddy's image ships it.
+RUN apk add --no-cache --upgrade 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' \
+      'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32'
 COPY --from=build /app/apps/web/dist /srv
 COPY apps/web/deploy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/security-headers.caddy /etc/caddy/security-headers.caddy
