@@ -34,7 +34,7 @@ export function Breadcrumb({
               }}
               className="inline-flex min-h-6 items-center rounded text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
             >
-              Projects
+              Schemas
             </a>
             <ChevronRight aria-hidden="true" className="size-3.5 text-muted-foreground" />
           </li>

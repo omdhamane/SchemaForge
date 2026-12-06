@@ -34,9 +34,9 @@ test.describe("US2 dashboard @stack", () => {
   }) => {
     await signUp(page);
     // Feature 006: the empty state is a heading and a sentence.
-    await expect(page.getByRole("heading", { name: "No projects yet" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No schemas yet" })).toBeVisible();
     await expect(page.getByText("Create one or import a file.")).toBeVisible();
-    for (const name of [/New project/, /Open local file/, /Import file/]) {
+    for (const name of [/New schema/, /Open local file/, /Import file/]) {
       await expect(page.getByRole("button", { name })).toBeVisible();
     }
     await expectNoA11yViolations(page);
@@ -57,12 +57,12 @@ test.describe("US2 dashboard @stack", () => {
     // Rename (AS3).
     await grid(page).getByRole("button", { name: "Actions for Shop" }).click();
     await actions(page, "Shop").getByRole("menuitem", { name: "Rename" }).click();
-    const rename = page.getByRole("dialog", { name: "Rename project" });
+    const rename = page.getByRole("dialog", { name: "Rename schema" });
     await expect(rename).toBeVisible();
     // The actions menu fades out; axe would otherwise see its half-transparent items.
     await expect(page.locator(`[role="menu"]`)).toHaveCount(0);
     await expectNoA11yViolations(page);
-    await rename.getByLabel("Project name").fill("Store");
+    await rename.getByLabel("Schema name").fill("Store");
     await rename.getByRole("button", { name: "Rename" }).click();
     await expect(grid(page).getByRole("link", { name: "Store", exact: true })).toBeVisible();
 
@@ -84,13 +84,13 @@ test.describe("US2 dashboard @stack", () => {
     await grid(page).getByRole("button", { name: "Actions for Store (copy)" }).click();
     await actions(page, "Store (copy)").getByRole("menuitem", { name: "Restore to list" }).click();
     await expect(grid(page).getByRole("link", { name: "Store (copy)" })).toHaveCount(0);
-    await page.getByRole("tab", { name: "Projects" }).click();
+    await page.getByRole("tab", { name: "Schemas" }).click();
     await expect(grid(page).getByRole("link", { name: "Store (copy)" })).toBeVisible();
 
     // Search ignores case (AS6).
-    await page.getByLabel("Search projects").fill("COPY");
+    await page.getByLabel("Search schemas").fill("COPY");
     await expect(grid(page).getByRole("link")).toHaveText(["Store (copy)"]);
-    await page.getByLabel("Search projects").fill("");
+    await page.getByLabel("Search schemas").fill("");
 
     // Open: the editor shows the saved model.
     await grid(page).getByRole("link", { name: "Store (copy)" }).click();
@@ -110,7 +110,7 @@ test.describe("US2 dashboard @stack", () => {
     await stageFile(page, "orders.schemaforge.json", MINIMAL);
     await page.getByRole("button", { name: /Import file/ }).click();
     const dialog = page.getByRole("dialog", { name: "Import file" });
-    await expect(dialog.getByLabel("Project name")).toHaveValue("orders");
+    await expect(dialog.getByLabel("Schema name")).toHaveValue("orders");
     await dialog.getByRole("button", { name: "Import" }).click();
     await expect(page).toHaveURL(/\/projects\//);
     await expect(
@@ -127,7 +127,7 @@ test.describe("US2 dashboard @stack", () => {
     // Exactly one project, "orders": counted in the project grid (feature 006 adds the header
     // links and the "Continue …" card to the page).
     await expect(
-      page.getByRole("list", { name: "Projects", exact: true }).getByRole("link"),
+      page.getByRole("list", { name: "Schemas", exact: true }).getByRole("link"),
     ).toHaveText(["orders"]);
   });
 });

@@ -3,6 +3,8 @@
  * for pointer users; the minimap is a non-interactive overview. The buttons are not Tab stops,
  * because the canvas is a single Tab stop (ui-commands.md, T095): keyboard users run the same
  * commands with their shortcuts (announced via aria-keyshortcuts) or the command palette.
+ * Feature 009 (FR-009): the minimap is 40 % smaller than React Flow's 200 × 150 default; React Flow
+ * reads its SVG size from `style.width` / `style.height`.
  */
 import { Maximize, Minus, Plus, ScanSearch } from "lucide-react";
 import type { ReactNode } from "react";
@@ -43,6 +45,9 @@ function ControlButton({
   );
 }
 
+/** 60 % of React Flow's default 200 × 150 (feature 009, FR-009). */
+export const MINIMAP_SIZE = { width: 120, height: 90 } as const;
+
 export function CanvasControls() {
   const run = (action: (c: NonNullable<ReturnType<typeof getCanvasController>>) => void) => () => {
     const controller = getCanvasController();
@@ -77,6 +82,7 @@ export function CanvasControls() {
         zoomable={false}
         nodeClassName="sf-minimap-node"
         nodeBorderRadius={4}
+        style={MINIMAP_SIZE}
         className="rounded-md border border-border"
       />
     </>

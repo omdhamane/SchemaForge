@@ -124,7 +124,7 @@ function NameForm({
       </DialogHeader>
       <div className="my-4">
         <label htmlFor={`${ids}-name`} className="block text-sm font-medium">
-          Project name
+          Schema name
         </label>
         <input
           id={`${ids}-name`}
@@ -215,7 +215,7 @@ export function Dashboard({
         setNotice(
           copy
             ? { message: `Created "${copy.name}"`, projectId: copy.id }
-            : { message: "The project couldn't be duplicated." },
+            : { message: "The schema couldn't be duplicated." },
         );
       });
   const cardActions: ProjectCardActions = {
@@ -231,7 +231,7 @@ export function Dashboard({
           setNotice({
             message: ok
               ? `Restored "${project.name}" to the list`
-              : "The project couldn't be restored.",
+              : "The schema couldn't be restored.",
           });
         }),
   };
@@ -258,14 +258,14 @@ export function Dashboard({
     </button>
   );
 
-  const plural = (n: number) => `${n} project${n === 1 ? "" : "s"}`;
+  const plural = (n: number) => `${n} schema${n === 1 ? "" : "s"}`;
   // FR-033: the search announces how many projects match.
   const countText =
     state.status !== "ready"
       ? ""
       : state.query.trim()
         ? list.length === 0
-          ? "No projects match"
+          ? "No schemas match"
           : `${plural(list.length)} match${list.length === 1 ? "es" : ""}`
         : plural(list.length);
 
@@ -275,12 +275,12 @@ export function Dashboard({
 
       <main className="mx-auto w-full max-w-310 flex-1 p-6">
         <h1 ref={heading} tabIndex={-1} className="text-display font-semibold focus:outline-none">
-          Projects
+          Schemas
         </h1>
         <p className="mt-1 text-title text-muted-foreground">How can we help you design?</p>
         <div className="mt-4 max-w-2xl">
           <label htmlFor={`${ids}-search`} className="block text-body-sm font-medium">
-            Search projects
+            Search schemas
           </label>
           <div className="relative mt-1">
             <Search
@@ -313,7 +313,7 @@ export function Dashboard({
             <h2 id={`${ids}-recent`} className="text-heading font-semibold">
               Recent
             </h2>
-            <ul aria-label="Recent projects" className={`mt-3 ${gridClass}`}>
+            <ul aria-label="Recent schemas" className={`mt-3 ${gridClass}`}>
               {recent.map((project) => (
                 <ProjectCard
                   key={project.id}
@@ -328,8 +328,8 @@ export function Dashboard({
         ) : null}
 
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
-          <div role="tablist" aria-label="Project views" className="flex gap-1">
-            {tab("active", "Projects")}
+          <div role="tablist" aria-label="Schema views" className="flex gap-1">
+            {tab("active", "Schemas")}
             {tab("archived", "Archived")}
           </div>
           <div className="flex items-end gap-2">
@@ -400,7 +400,7 @@ export function Dashboard({
         >
           {state.status === "error" ? (
             <div className="rounded-card border border-error bg-surface p-4 text-sm">
-              <p>Projects couldn&apos;t be loaded.</p>
+              <p>Schemas couldn&apos;t be loaded.</p>
               <button
                 type="button"
                 className={`${secondaryButton} mt-3`}
@@ -410,19 +410,19 @@ export function Dashboard({
               </button>
             </div>
           ) : state.status === "loading" ? (
-            <SkeletonCards count={6} label="Loading projects…" />
+            <SkeletonCards count={6} label="Loading schemas…" />
           ) : state.projects.length === 0 ? (
             state.view === "archived" ? (
               <EmptyState icon={<Archive />} heading="Nothing archived" headingLevel={2}>
-                Archived projects appear here. Nothing is ever deleted.
+                Archived schemas appear here. Nothing is ever deleted.
               </EmptyState>
             ) : (
               <EmptyState
                 icon={<FolderOpen />}
-                heading="No projects yet"
+                heading="No schemas yet"
                 headingLevel={2}
                 actions={[
-                  { label: "Create your first project", onClick: () => setDialog({ kind: "new" }) },
+                  { label: "Create your first schema", onClick: () => setDialog({ kind: "new" }) },
                   { label: "Import a file", onClick: startImport },
                 ]}
               >
@@ -432,7 +432,7 @@ export function Dashboard({
           ) : list.length === 0 ? (
             <EmptyState
               icon={<Search />}
-              heading={`No projects match "${state.query.trim()}"`}
+              heading={`No schemas match "${state.query.trim()}"`}
               headingLevel={2}
               actions={[{ label: "Clear search", onClick: () => projects.getState().setQuery("") }]}
             >
@@ -440,7 +440,7 @@ export function Dashboard({
             </EmptyState>
           ) : (
             <ul
-              aria-label={state.view === "archived" ? "Archived projects" : "Projects"}
+              aria-label={state.view === "archived" ? "Archived schemas" : "Schemas"}
               className={gridClass}
             >
               {list.map((project) => (
@@ -459,8 +459,8 @@ export function Dashboard({
 
       <NameDialog
         open={dialog.kind === "new"}
-        title="New project"
-        description="The project starts with an empty model and is saved on the server."
+        title="New schema"
+        description="The schema starts with an empty model and is saved on the server."
         initial=""
         confirmLabel="Create"
         onCancel={close}
@@ -473,7 +473,7 @@ export function Dashboard({
       <NameDialog
         open={dialog.kind === "import"}
         title="Import file"
-        description="The file becomes a new project saved on the server."
+        description="The file becomes a new schema saved on the server."
         initial={dialog.kind === "import" ? dialog.name : ""}
         confirmLabel="Import"
         onCancel={close}
@@ -486,7 +486,7 @@ export function Dashboard({
       />
       <NameDialog
         open={dialog.kind === "rename"}
-        title="Rename project"
+        title="Rename schema"
         description="Renaming doesn't create a new revision."
         initial={dialog.kind === "rename" ? dialog.project.name : ""}
         confirmLabel="Rename"
@@ -505,7 +505,7 @@ export function Dashboard({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Archive {dialog.kind === "archive" ? `"${dialog.project.name}"` : "project"}?
+              Archive {dialog.kind === "archive" ? `"${dialog.project.name}"` : "schema"}?
             </AlertDialogTitle>
             <AlertDialogDescription>
               It moves to Archived. You can restore it to the list at any time; nothing is deleted.
@@ -525,7 +525,7 @@ export function Dashboard({
                     setNotice({
                       message: ok
                         ? `Archived "${target.name}"`
-                        : "The project couldn't be archived.",
+                        : "The schema couldn't be archived.",
                     });
                   });
               }}

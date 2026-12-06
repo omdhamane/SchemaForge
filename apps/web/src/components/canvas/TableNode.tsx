@@ -7,12 +7,17 @@
  * Feature 006: names edit in place (double-click or F2; FR-016, FR-017), Enter in a column name
  * adds the next column (FR-018), PK/FK badges (contracts/layout.md §3), and a table menu (Rename,
  * Add column, Add relationship…, Move…, Delete table; Shift+F10 opens it).
+ *
+ * Feature 009: hovering the header or a column row, or keyboard focus on the table or a column
+ * row, opens the canvas tooltip (app/canvasTooltip.ts).
  */
 import { memo, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { useStore } from "zustand";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { KeyRound, MoreHorizontal } from "lucide-react";
 import type { TableFlowNode } from "@/app/canvasSelectors";
+import { CANVAS_TOOLTIP_ID, canvasTooltipStore, isKeyboardFocus } from "@/app/canvasTooltip";
 import { addColumnAfter, discardPendingColumn, discardPendingColumnSoon } from "@/app/columnEntry";
 import { commandRegistry, type CommandId } from "@/app/commands";
 import { useEditor, useEditorStoreApi } from "@/app/store";
@@ -61,6 +66,12 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
   const tableSelector = `[data-table-id="${table.id}"]`;
   const columnSelector = (id: string) => `[data-canvas-column-id="${id}"]`;
   const [menuOpen, setMenuOpen] = useState(false);
+  // The tooltip open for this table or one of its columns (feature 009), for aria-describedby.
+  const tooltip = canvasTooltipStore.getState();
+  const tooltipFor = useStore(canvasTooltipStore, (s) =>
+    s.target && (s.target.kind === "table" || s.target.kind === "column") ? s.target.id : null,
+  );
+  const describedBy = (id: string) => (tooltipFor === id ? CANVAS_TOOLTIP_ID : undefined);
   /** Runs a table command for this table (the menu's items; feature 006, FR-021, FR-041). */
   const runForTable = (command: CommandId) => {
     editor.getState().select({ kind: "table", id: table.id });
@@ -95,6 +106,15 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
       data-region-focus={tabStop ? "" : undefined}
       data-table-id={table.id}
       data-issue-highlight={severity ?? undefined}
+      aria-describedby={describedBy(table.id)}
+      onFocus={(event) => {
+        if (event.target === event.currentTarget && isKeyboardFocus(event.currentTarget)) {
+          tooltip.focus("table", table.id, event.currentTarget);
+        }
+      }}
+      onBlur={(event) => {
+        if (event.target === event.currentTarget) tooltip.blur(event.currentTarget);
+      }}
       onKeyDown={(event) => {
         // Shift+F10 or the context-menu key opens the table's menu (feature 006).
         if (event.target !== event.currentTarget) return;
@@ -141,6 +161,8 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
         <div className="flex items-center rounded-t-card bg-header text-header-foreground">
           <div
             className="min-w-0 flex-1 truncate px-3 py-2 text-sm font-semibold"
+            onPointerEnter={(event) => tooltip.hoverStart("table", table.id, event.currentTarget)}
+            onPointerLeave={() => tooltip.hoverEnd()}
             onDoubleClick={(event) => {
               event.stopPropagation();
               ui.getState().setInlineEdit({ kind: "table", id: table.id });
@@ -197,6 +219,22 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
                 data-canvas-column-id={column.id}
                 // Focusable by pointer, so F2 can rename the column in place (FR-017).
                 tabIndex={-1}
+                aria-describedby={describedBy(column.id)}
+                onPointerEnter={(event) =>
+                  tooltip.hoverStart("column", column.id, event.currentTarget)
+                }
+                onPointerLeave={() => tooltip.hoverEnd()}
+                onFocus={(event) => {
+                  if (
+                    event.target === event.currentTarget &&
+                    isKeyboardFocus(event.currentTarget)
+                  ) {
+                    tooltip.focus("column", column.id, event.currentTarget);
+                  }
+                }}
+                onBlur={(event) => {
+                  if (event.target === event.currentTarget) tooltip.blur(event.currentTarget);
+                }}
                 className="flex items-center gap-2 px-3 py-1 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
               >
                 <span className="flex w-4 justify-center" aria-hidden="true">

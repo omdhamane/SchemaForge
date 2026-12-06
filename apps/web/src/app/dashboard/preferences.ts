@@ -1,7 +1,7 @@
 /**
  * Per-user preferences (feature 006, T040 / T050; FR-028, FR-032, data-model §3), stored under
- * `schemaforge:v1:prefs:<userId>` (or `…:local` signed out): the dashboard sort and the open or
- * closed sections of the properties panel. Unknown fields are ignored; an unreadable value falls
+ * `schemaforge:v1:prefs:<userId>` (or `…:local` signed out): the dashboard sort, the open or
+ * closed sections of the properties panel, and the collapsed side panels (feature 009, FR-010). Unknown fields are ignored; an unreadable value falls
  * back to the defaults.
  */
 import type { Project } from "@/app/projects/projectsApi";
@@ -10,15 +10,20 @@ import { createUserStorage, type UserStorage } from "./userStorage";
 export type DashboardSort = "lastEdited" | "name" | "created";
 export type SortDirection = "asc" | "desc";
 export type SectionId = "columns" | "keys" | "indexes" | "relationships";
+export type PanelId = "modelingTools" | "properties";
+export type PanelState = "expanded" | "collapsed";
 
 export interface Preferences {
   dashboardSort: DashboardSort;
   dashboardDirection: SortDirection;
   propertiesSections: Partial<Record<SectionId, "open" | "closed">>;
+  /** Missing = expanded. */
+  panels: Partial<Record<PanelId, PanelState>>;
 }
 
 const SORTS: readonly DashboardSort[] = ["lastEdited", "name", "created"];
 const SECTIONS: readonly SectionId[] = ["columns", "keys", "indexes", "relationships"];
+const PANELS: readonly PanelId[] = ["modelingTools", "properties"];
 
 /** The natural direction of a sort: newest first for dates, A to Z for names. */
 export const defaultDirection = (sort: DashboardSort): SortDirection =>
@@ -28,6 +33,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   dashboardSort: "lastEdited",
   dashboardDirection: "desc",
   propertiesSections: {},
+  panels: {},
 };
 
 function parse(value: unknown): Preferences | null {
@@ -48,7 +54,20 @@ function parse(value: unknown): Preferences | null {
       if (state === "open" || state === "closed") sections[id] = state;
     }
   }
-  return { dashboardSort: sort, dashboardDirection: direction, propertiesSections: sections };
+  const panels: Preferences["panels"] = {};
+  const rawPanels = raw.panels;
+  if (typeof rawPanels === "object" && rawPanels !== null) {
+    for (const id of PANELS) {
+      const state = (rawPanels as Record<string, unknown>)[id];
+      if (state === "expanded" || state === "collapsed") panels[id] = state;
+    }
+  }
+  return {
+    dashboardSort: sort,
+    dashboardDirection: direction,
+    propertiesSections: sections,
+    panels,
+  };
 }
 
 export function readPreferences(

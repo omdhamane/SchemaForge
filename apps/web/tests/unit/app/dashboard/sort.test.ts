@@ -89,6 +89,7 @@ describe("the sort is kept per user", () => {
       dashboardSort: "lastEdited",
       dashboardDirection: "desc",
       propertiesSections: { keys: "closed" },
+      panels: {},
     });
   });
 });

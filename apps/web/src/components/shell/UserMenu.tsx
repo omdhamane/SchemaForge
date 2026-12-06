@@ -60,7 +60,7 @@ export function UserMenu({
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem onSelect={() => navigate("/")}>Projects</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate("/")}>Schemas</DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => {
             void session

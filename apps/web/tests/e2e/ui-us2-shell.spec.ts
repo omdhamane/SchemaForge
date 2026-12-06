@@ -32,9 +32,7 @@ test.describe("US2 consistent shell @stack", () => {
     await signUp(page);
     const dashboardHelp = await helpBox(page, "Help");
     await expect(
-      banner(page)
-        .getByRole("navigation", { name: "Main" })
-        .getByRole("link", { name: "Projects" }),
+      banner(page).getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Schemas" }),
     ).toHaveAttribute("aria-current", "page");
     await expectNoA11yViolations(page);
 
@@ -55,8 +53,8 @@ test.describe("US2 consistent shell @stack", () => {
     await expect(saveStatus(page)).toHaveText(/Saved/, { timeout: 10_000 });
     const crumb = banner(page).getByRole("navigation", { name: "Breadcrumb" });
     await expect(crumb.getByText("Shop")).toHaveAttribute("aria-current", "page");
-    await crumb.getByRole("link", { name: "Projects" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+    await crumb.getByRole("link", { name: "Schemas" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Schemas" })).toBeVisible();
   });
 
   test("the sandbox, Generate SQL and History are two activations from the dashboard (AS3)", async ({

@@ -71,7 +71,7 @@ export function createProjectsStore(api: ProjectsApi): ProjectsStore {
       }
       return {
         ok: false,
-        message: result.kind === "refused" ? result.message : "The project couldn't be renamed.",
+        message: result.kind === "refused" ? result.message : "The schema couldn't be renamed.",
       };
     },
 

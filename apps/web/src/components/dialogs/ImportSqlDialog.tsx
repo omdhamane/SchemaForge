@@ -206,7 +206,7 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
               {signedIn ? (
                 <div className="flex flex-col gap-1">
                   <label htmlFor={`${ids}-name`} className="text-body-sm font-medium">
-                    Project name
+                    Schema name
                   </label>
                   <input
                     id={`${ids}-name`}

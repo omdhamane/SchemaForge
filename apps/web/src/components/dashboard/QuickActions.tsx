@@ -72,7 +72,7 @@ export function QuickActions({
       <button type="button" onClick={onNew} className={cardClass}>
         <Content
           icon={<FilePlus2 />}
-          title="New project"
+          title="New schema"
           description="Start an empty model saved on the server."
         />
       </button>
@@ -80,7 +80,7 @@ export function QuickActions({
         <Content
           icon={<Upload />}
           title="Import file"
-          description="Save a local file as a new project."
+          description="Save a local file as a new schema."
         />
       </button>
       {onImportSql ? (
@@ -88,7 +88,7 @@ export function QuickActions({
           <Content
             icon={<DatabaseZap />}
             title="Import SQL"
-            description="Turn a PostgreSQL script into a project."
+            description="Turn a PostgreSQL script into a schema."
           />
         </button>
       ) : null}

@@ -29,7 +29,7 @@ test("sandbox: the perf model's result is shown within 15 s (median of 5)", asyn
   await page.getByLabel("Email").fill(`perf-${crypto.randomUUID()}@example.com`);
   await page.getByLabel("Password", { exact: true }).fill("a long and unusual passphrase");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Projects" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Schemas" })).toBeVisible();
   await importProject(page, "perf", "large-100t-1000c");
 
   const samples: number[] = [];

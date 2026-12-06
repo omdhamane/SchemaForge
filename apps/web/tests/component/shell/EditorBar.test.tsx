@@ -38,7 +38,7 @@ describe("EditorBar", () => {
   it("server project: Projects / <name>, the name marked as the current page", () => {
     renderBar({ server: true });
     const crumb = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(within(crumb).getByRole("link", { name: "Projects" })).toBeInTheDocument();
+    expect(within(crumb).getByRole("link", { name: "Schemas" })).toBeInTheDocument();
     expect(within(crumb).getByTitle("Shop")).toHaveAttribute("aria-current", "page");
   });
 
@@ -52,7 +52,7 @@ describe("EditorBar", () => {
   it("local model: the file name and no server actions", () => {
     renderBar({ server: false, signedIn: false });
     const crumb = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(within(crumb).queryByRole("link", { name: "Projects" })).toBeNull();
+    expect(within(crumb).queryByRole("link", { name: "Schemas" })).toBeNull();
     expect(within(crumb).getByTitle("shop.schemaforge.json")).toHaveAttribute(
       "aria-current",
       "page",
@@ -70,7 +70,7 @@ describe("EditorBar", () => {
 
   it("Projects leaves through onProjects, which asks about unsaved changes first", async () => {
     const { onProjects } = renderBar({ server: false });
-    await userEvent.click(screen.getByRole("link", { name: "Projects" }));
+    await userEvent.click(screen.getByRole("link", { name: "Schemas" }));
     expect(onProjects).toHaveBeenCalledOnce();
   });
 
