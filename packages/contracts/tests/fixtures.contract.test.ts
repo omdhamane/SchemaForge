@@ -64,16 +64,21 @@ describe("canonical-schema.v1 structural validation", () => {
 
 describe("semantic fixture expectations", () => {
   describe.each(jsonFiles("semantic"))("semantic/%s", (name) => {
-    it("has a NAME.expected.json shaped [{ code, targetId }]", () => {
+    it("has a NAME.expected.json shaped [{ code, targetId, columnId? }]", () => {
       const expectedPath = join(FIXTURES, "semantic", name.replace(/\.json$/, ".expected.json"));
       expect(existsSync(expectedPath), `missing ${expectedPath}`).toBe(true);
       const expected: unknown = JSON.parse(readFileSync(expectedPath, "utf8"));
       expect(Array.isArray(expected)).toBe(true);
       for (const entry of expected as unknown[]) {
-        expect(entry).toEqual({
+        // Feature 010: data issues also name the cell's column (a string, or null for a row).
+        const { columnId, ...rest } = entry as { columnId?: unknown };
+        expect(rest).toEqual({
           code: expect.stringMatching(/^SF-V\d{3}$/),
           targetId: expect.any(String),
         });
+        if ("columnId" in (entry as object)) {
+          expect(columnId === null || typeof columnId === "string").toBe(true);
+        }
       }
     });
   });

@@ -1,0 +1,333 @@
+{
+  "tables": [
+    {
+      "schema": "public",
+      "name": "customer",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "name",
+          "position": 2,
+          "type": "character varying(40)",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "email",
+          "position": 3,
+          "type": "character varying(60)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "customer_email_key",
+          "kind": "unique",
+          "columns": [
+            "email"
+          ],
+          "definition": "UNIQUE (email)",
+          "references": null
+        },
+        {
+          "name": "customer_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "customer_email_key",
+          "columns": [
+            "email"
+          ],
+          "unique": true,
+          "method": "btree"
+        },
+        {
+          "name": "customer_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ],
+      "rows": {
+        "columns": [
+          "id",
+          "name",
+          "email"
+        ],
+        "values": [
+          [
+            "1",
+            "O\u0027Brien",
+            "ob@example.com"
+          ],
+          [
+            "2",
+            "\u0027); DROP TABLE customer; --",
+            null
+          ],
+          [
+            "3",
+            "Zo\u00EB \uD83D\uDE00",
+            null
+          ]
+        ],
+        "total": 3
+      }
+    },
+    {
+      "schema": "public",
+      "name": "purchase",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "bigint",
+          "nullable": false,
+          "default": null,
+          "identity": "byDefault"
+        },
+        {
+          "name": "customer_id",
+          "position": 2,
+          "type": "integer",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "total",
+          "position": 3,
+          "type": "numeric(10,2)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "placed_at",
+          "position": 4,
+          "type": "timestamp with time zone",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "paid",
+          "position": 5,
+          "type": "boolean",
+          "nullable": false,
+          "default": "false",
+          "identity": null
+        },
+        {
+          "name": "note",
+          "position": 6,
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "purchase_customer_id_fkey",
+          "kind": "foreignKey",
+          "columns": [
+            "customer_id"
+          ],
+          "definition": "FOREIGN KEY (customer_id) REFERENCES customer(id)",
+          "references": {
+            "table": "customer",
+            "columns": [
+              "id"
+            ],
+            "onDelete": "noAction",
+            "onUpdate": "noAction"
+          }
+        },
+        {
+          "name": "purchase_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "purchase_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ],
+      "rows": {
+        "columns": [
+          "id",
+          "customer_id",
+          "total",
+          "placed_at",
+          "paid",
+          "note"
+        ],
+        "values": [
+          [
+            "10",
+            "1",
+            "12.50",
+            "2026-12-08 09:00:00\u002B00",
+            "true",
+            "back\\slash and \u0027quotes\u0027"
+          ],
+          [
+            "1",
+            "2",
+            null,
+            null,
+            "false",
+            "line one\nline two"
+          ]
+        ],
+        "total": 2
+      }
+    },
+    {
+      "schema": "public",
+      "name": "value_kinds",
+      "columns": [
+        {
+          "name": "id",
+          "position": 1,
+          "type": "uuid",
+          "nullable": false,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "day",
+          "position": 2,
+          "type": "date",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "at",
+          "position": 3,
+          "type": "time without time zone",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "span",
+          "position": 4,
+          "type": "interval",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "doc",
+          "position": 5,
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "raw",
+          "position": 6,
+          "type": "bytea",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "ratio",
+          "position": 7,
+          "type": "double precision",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        },
+        {
+          "name": "code",
+          "position": 8,
+          "type": "character(3)",
+          "nullable": true,
+          "default": null,
+          "identity": null
+        }
+      ],
+      "constraints": [
+        {
+          "name": "value_kinds_pkey",
+          "kind": "primaryKey",
+          "columns": [
+            "id"
+          ],
+          "definition": "PRIMARY KEY (id)",
+          "references": null
+        }
+      ],
+      "indexes": [
+        {
+          "name": "value_kinds_pkey",
+          "columns": [
+            "id"
+          ],
+          "unique": true,
+          "method": "btree"
+        }
+      ],
+      "rows": {
+        "columns": [
+          "id",
+          "day",
+          "at",
+          "span",
+          "doc",
+          "raw",
+          "ratio",
+          "code"
+        ],
+        "values": [
+          [
+            "0b7e2b0a-58a4-4d1c-9a5e-2f0c7f1d3a11",
+            "2026-02-28",
+            "23:59:59.5",
+            "1 year 2 mons 3 days 04:05:06.5",
+            "{\u0022a\u0022: [1, 2], \u0022b\u0022: null}",
+            "\\x00ff10",
+            "-15000000000",
+            "ab"
+          ]
+        ],
+        "total": 1
+      }
+    }
+  ]
+}
