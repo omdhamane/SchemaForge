@@ -1,0 +1,12 @@
+[
+  {
+    "code": "SF-V108",
+    "columnId": "col_01JDA000000000000000000099",
+    "targetId": "row_01JDA000000000000000000061"
+  },
+  {
+    "code": "SF-V108",
+    "columnId": null,
+    "targetId": "row_01JDA000000000000000000062"
+  }
+]

@@ -7,11 +7,11 @@
  */
 import { monotonicFactory } from "ulid";
 
-export const ID_KINDS = ["tbl", "col", "pk", "uq", "idx", "fk"] as const;
+export const ID_KINDS = ["tbl", "col", "pk", "uq", "idx", "fk", "row"] as const;
 export type IdKind = (typeof ID_KINDS)[number];
 
 /** Matches any element ID (same pattern as canonical-schema.v1). */
-export const ID_PATTERN = /^(tbl|col|pk|uq|idx|fk)_[0-9A-HJKMNP-TV-Z]{26}$/;
+export const ID_PATTERN = /^(tbl|col|pk|uq|idx|fk|row)_[0-9A-HJKMNP-TV-Z]{26}$/;
 
 const ULID_BODY = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 

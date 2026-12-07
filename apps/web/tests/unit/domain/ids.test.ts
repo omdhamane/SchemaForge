@@ -15,11 +15,11 @@ function seeded(seed: number): () => number {
 }
 
 describe("createIdFactory", () => {
-  it("produces IDs matching ^(tbl|col|pk|uq|idx|fk)_<26 Crockford chars>$ for every kind", () => {
+  it("produces IDs matching ^(tbl|col|pk|uq|idx|fk|row)_<26 Crockford chars>$ for every kind", () => {
     const ids = createIdFactory({ now: () => 1_700_000_000_000, random: seeded(1) });
     for (const kind of ID_KINDS) {
       const id = ids.newId(kind);
-      expect(id).toMatch(/^(tbl|col|pk|uq|idx|fk)_[0-9A-HJKMNP-TV-Z]{26}$/);
+      expect(id).toMatch(/^(tbl|col|pk|uq|idx|fk|row)_[0-9A-HJKMNP-TV-Z]{26}$/);
       expect(id).toMatch(ID_PATTERN);
       expect(id.startsWith(`${kind}_`)).toBe(true);
       expect(isIdOfKind(id, kind)).toBe(true);

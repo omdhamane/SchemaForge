@@ -192,6 +192,9 @@ function TableNodeComponent({ data }: NodeProps<TableFlowNode>) {
               <DropdownMenuItem onSelect={() => runForTable("relationship.createFrom")}>
                 Add relationship…
               </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => runForTable("data.edit")}>
+                Edit data…
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => runForTable("table.moveDialog")}>
                 Move…
               </DropdownMenuItem>

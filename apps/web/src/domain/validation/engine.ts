@@ -9,7 +9,10 @@ import type { Model } from "../model";
 
 export type Severity = "error" | "warning";
 export type TargetKind =
-  "table" | "column" | "primaryKey" | "uniqueConstraint" | "index" | "foreignKey";
+  "table" | "column" | "primaryKey" | "uniqueConstraint" | "index" | "foreignKey" | "row";
+
+/** Target kinds of schema elements (everything but a data row, feature 010). */
+export type SchemaTargetKind = Exclude<TargetKind, "row">;
 
 export interface Issue {
   /** Stable code, e.g. "SF-V010". */
@@ -19,6 +22,8 @@ export interface Issue {
   targetId: string;
   /** Table the target belongs to (child table for foreign keys); null if none applies. */
   tableId: string | null;
+  /** Feature 010: the cell's column for a data issue (target kind "row"); absent otherwise. */
+  columnId?: string | null;
   /** Human-readable message (not part of the cross-engine contract). */
   message: string;
 }
@@ -59,7 +64,8 @@ export function compareIssues(a: Issue, b: Issue): number {
     SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] ||
     compareStrings(a.tableId ?? "", b.tableId ?? "") ||
     compareStrings(a.code, b.code) ||
-    compareStrings(a.targetId, b.targetId)
+    compareStrings(a.targetId, b.targetId) ||
+    compareStrings(a.columnId ?? "", b.columnId ?? "")
   );
 }
 

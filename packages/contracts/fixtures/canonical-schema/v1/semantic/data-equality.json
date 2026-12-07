@@ -1,0 +1,229 @@
+{
+  "data": {
+    "tables": {
+      "tbl_01JDA000000000000000000004": {
+        "rows": [
+          {
+            "id": "row_01JDA000000000000000000071",
+            "values": {
+              "col_01JDA000000000000000000070": "1",
+              "col_01JDA000000000000000000071": "1.0",
+              "col_01JDA000000000000000000072": "0B7E2B0A-58A4-4D1C-9A5E-2F0C7F1D3A11",
+              "col_01JDA000000000000000000073": "2026-01-01 10:00:00+01:00",
+              "col_01JDA000000000000000000074": "10:00",
+              "col_01JDA000000000000000000075": "P1M",
+              "col_01JDA000000000000000000076": "TRUE",
+              "col_01JDA000000000000000000077": "0.1",
+              "col_01JDA000000000000000000078": "\\xAB"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000072",
+            "values": {
+              "col_01JDA000000000000000000070": "2",
+              "col_01JDA000000000000000000071": "1",
+              "col_01JDA000000000000000000072": "0b7e2b0a-58a4-4d1c-9a5e-2f0c7f1d3a11",
+              "col_01JDA000000000000000000073": "2026-01-01T09:00Z",
+              "col_01JDA000000000000000000074": "10:00:00.000",
+              "col_01JDA000000000000000000075": "P30D",
+              "col_01JDA000000000000000000076": "true",
+              "col_01JDA000000000000000000077": "0.100000001",
+              "col_01JDA000000000000000000078": "\\xab"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JDA000000000000000000004": {
+        "x": 96,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "integer",
+            "default": null,
+            "id": "col_01JDA000000000000000000070",
+            "identity": false,
+            "length": null,
+            "name": "k",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "numeric",
+            "default": null,
+            "id": "col_01JDA000000000000000000071",
+            "identity": false,
+            "length": null,
+            "name": "n",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "uuid",
+            "default": null,
+            "id": "col_01JDA000000000000000000072",
+            "identity": false,
+            "length": null,
+            "name": "u",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "timestamptz",
+            "default": null,
+            "id": "col_01JDA000000000000000000073",
+            "identity": false,
+            "length": null,
+            "name": "ts",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "time",
+            "default": null,
+            "id": "col_01JDA000000000000000000074",
+            "identity": false,
+            "length": null,
+            "name": "t",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "interval",
+            "default": null,
+            "id": "col_01JDA000000000000000000075",
+            "identity": false,
+            "length": null,
+            "name": "iv",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "boolean",
+            "default": null,
+            "id": "col_01JDA000000000000000000076",
+            "identity": false,
+            "length": null,
+            "name": "b",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "real",
+            "default": null,
+            "id": "col_01JDA000000000000000000077",
+            "identity": false,
+            "length": null,
+            "name": "r",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "bytea",
+            "default": null,
+            "id": "col_01JDA000000000000000000078",
+            "identity": false,
+            "length": null,
+            "name": "bin",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JDA000000000000000000004",
+        "indexes": [],
+        "name": "eq",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JDA000000000000000000070"
+          ],
+          "id": "pk_01JDA000000000000000000004",
+          "name": null
+        },
+        "uniqueConstraints": [
+          {
+            "columnIds": [
+              "col_01JDA000000000000000000071"
+            ],
+            "id": "uq_01JDA000000000000000000040",
+            "name": null
+          },
+          {
+            "columnIds": [
+              "col_01JDA000000000000000000072"
+            ],
+            "id": "uq_01JDA000000000000000000041",
+            "name": null
+          },
+          {
+            "columnIds": [
+              "col_01JDA000000000000000000073"
+            ],
+            "id": "uq_01JDA000000000000000000042",
+            "name": null
+          },
+          {
+            "columnIds": [
+              "col_01JDA000000000000000000074"
+            ],
+            "id": "uq_01JDA000000000000000000043",
+            "name": null
+          },
+          {
+            "columnIds": [
+              "col_01JDA000000000000000000075"
+            ],
+            "id": "uq_01JDA000000000000000000044",
+            "name": null
+          },
+          {
+            "columnIds": [
+              "col_01JDA000000000000000000076"
+            ],
+            "id": "uq_01JDA000000000000000000045",
+            "name": null
+          },
+          {
+            "columnIds": [
+              "col_01JDA000000000000000000077"
+            ],
+            "id": "uq_01JDA000000000000000000046",
+            "name": null
+          },
+          {
+            "columnIds": [
+              "col_01JDA000000000000000000078"
+            ],
+            "id": "uq_01JDA000000000000000000047",
+            "name": null
+          }
+        ]
+      }
+    ]
+  }
+}

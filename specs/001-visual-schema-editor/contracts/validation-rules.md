@@ -86,6 +86,23 @@ Anything else (casts `::`, operators, other functions, unquoted words) → V040.
 V090/V091 cannot arise through editor commands; they protect against hand-edited or third-party
 files. When V090 is raised on an element, other rules on that element are skipped.
 
+## Data (feature 010)
+
+Target kind `row` (`targetId` the row ID) with `columnId` for a cell. Details, the accepted value
+grammar per type and the equality rules: `specs/010-table-data/contracts/data-checks.md`.
+
+| Code | Sev | Target | Rule | Spec |
+|---|---|---|---|---|
+| SF-V100 | error | cell | NULL (or not set without default/identity) in a NOT NULL column | 010 FR-020 |
+| SF-V101 | error | cell | Value invalid for the column's type, out of range, or containing U+0000 | 010 FR-021 |
+| SF-V102 | error | cell | Text longer than the column's length | 010 FR-022 |
+| SF-V103 | error | cell | Number outside the column's precision or scale | 010 FR-023 |
+| SF-V104 | error | row | Primary key equal to an earlier row's | 010 FR-024 |
+| SF-V105 | error | row | Unique constraint or unique index values equal to an earlier row's | 010 FR-024 |
+| SF-V106 | error | row | Foreign key values with no matching parent row | 010 FR-025 |
+| SF-V107 | error | row | Rows referencing each other in a cycle | 010 FR-026 |
+| SF-V108 | error | row/cell | Data for a table or column that doesn't exist | 010 FR-027 |
+
 ## Severity semantics
 
 - **error**: model is not valid for DDL generation (feature 003 will refuse it).

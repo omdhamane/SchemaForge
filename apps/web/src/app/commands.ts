@@ -21,6 +21,9 @@ export const COMMAND_IDS = [
   "model.importSql",
   // Feature 008: Export image (File menu, palette, Ctrl/Cmd+Alt+E).
   "export.image",
+  // Feature 010: the data grid and the sandbox check of the rows.
+  "data.edit",
+  "data.checkInSandbox",
   // Feature 004 (T077, T086, T088).
   "model.saveToFile",
   "project.history",

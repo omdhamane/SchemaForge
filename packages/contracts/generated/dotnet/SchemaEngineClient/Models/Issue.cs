@@ -20,6 +20,14 @@ namespace SchemaForge.Contracts.SchemaEngineClient.Models
 #else
         public string Code { get; set; }
 #endif
+        /// <summary>Feature 010. For data issues (targetKind row): the cell&apos;s column, or null for a whole-row issue. Absent for schema issues.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? ColumnId { get; set; }
+#nullable restore
+#else
+        public string ColumnId { get; set; }
+#endif
         /// <summary>The message property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -67,6 +75,7 @@ namespace SchemaForge.Contracts.SchemaEngineClient.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "code", n => { Code = n.GetStringValue(); } },
+                { "columnId", n => { ColumnId = n.GetStringValue(); } },
                 { "message", n => { Message = n.GetStringValue(); } },
                 { "severity", n => { Severity = n.GetEnumValue<global::SchemaForge.Contracts.SchemaEngineClient.Models.Issue_severity>(); } },
                 { "tableId", n => { TableId = n.GetStringValue(); } },
@@ -82,6 +91,7 @@ namespace SchemaForge.Contracts.SchemaEngineClient.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteStringValue("code", Code);
+            writer.WriteStringValue("columnId", ColumnId);
             writer.WriteStringValue("message", Message);
             writer.WriteEnumValue<global::SchemaForge.Contracts.SchemaEngineClient.Models.Issue_severity>("severity", Severity);
             writer.WriteStringValue("tableId", TableId);

@@ -4,6 +4,9 @@
  * while it is queued or running, and the Result, Log, Script and History tabs. Also the
  * unsaved-changes question before a run, and the refusal dialogs.
  */
+import { dataGridStore } from "@/app/data/store";
+import { placeOfRow, rowIdForLine } from "@/app/data/scriptRows";
+import { useEditor } from "@/app/store";
 import { CircleAlert, Info, MessageSquare } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useStore } from "zustand";
@@ -190,6 +193,7 @@ function ResultTable({ table }: { table: Table }) {
       <summary className={`cursor-pointer font-medium ${focusRing}`}>
         Table {table.name}, {table.columns.length}{" "}
         {table.columns.length === 1 ? "column" : "columns"}
+        {table.rows ? `, ${table.rows.total} ${table.rows.total === 1 ? "row" : "rows"}` : ""}
       </summary>
       <ObjectTable
         caption={`Columns of ${table.name}`}
@@ -219,6 +223,18 @@ function ResultTable({ table }: { table: Table }) {
         head={["Name", "Columns", "Unique"]}
         rows={table.indexes.map((i) => [i.name, i.columns.join(", "), i.unique ? "yes" : "no"])}
       />
+      {table.rows ? (
+        // Feature 010 (FR-041, FR-042): the rows PostgreSQL stored.
+        <ObjectTable
+          caption={`Stored rows of ${table.name}${
+            table.rows.total > table.rows.values.length
+              ? ` (showing ${table.rows.values.length} of ${table.rows.total})`
+              : ` (${table.rows.total} ${table.rows.total === 1 ? "row" : "rows"})`
+          }`}
+          head={table.rows.columns}
+          rows={table.rows.values.map((row) => row.map((value) => value ?? "NULL"))}
+        />
+      ) : null}
     </details>
   );
 }
@@ -550,6 +566,14 @@ function RunBody({
     if (next === "history") void runs.getState().loadHistory(run.projectId);
   };
   const firstError = run.log.findIndex((entry) => entry.kind === "error");
+  // Feature 010 (FR-042): an error in an INSERT names its row; the script tells which one.
+  const errorLine = firstError >= 0 ? run.log[firstError]!.line : undefined;
+  useEffect(() => {
+    if (run.status === "failed" && errorLine) void runs.getState().loadScript();
+  }, [run.status, errorLine, runs]);
+  const model = useEditor((s) => s.model);
+  const rowId = script && errorLine ? rowIdForLine(script, errorLine) : null;
+  const place = rowId ? placeOfRow(model, rowId) : null;
 
   return (
     <>
@@ -575,6 +599,23 @@ function RunBody({
           >
             {run.log[firstError]!.message}
           </button>
+          {run.log[firstError]!.detail ? (
+            <span className="block text-muted-foreground">{run.log[firstError]!.detail}</span>
+          ) : null}
+          {place ? (
+            <span className="mt-1 flex flex-wrap items-center gap-2">
+              <span>
+                In row {place.row} of table {place.tableName}.
+              </span>
+              <button
+                type="button"
+                className={`min-h-6 rounded border border-input px-2 text-ink hover:bg-muted ${focusRing}`}
+                onClick={() => dataGridStore.getState().open(place.tableId, { rowId: rowId! })}
+              >
+                Go to row
+              </button>
+            </span>
+          ) : null}
         </p>
       )}
       {refusal && <p className="text-sm text-error">{refusalText(refusal).message}</p>}

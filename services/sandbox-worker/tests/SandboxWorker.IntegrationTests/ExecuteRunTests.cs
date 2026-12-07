@@ -213,19 +213,39 @@ internal static class ResultJson
 {
     public static readonly JsonSerializerOptions Options = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    public static object Table(IntrospectedTable table) => new
-    {
-        schema = table.Schema,
-        name = table.Name,
-        columns = table.Columns.Select(c => new { name = c.Name, position = c.Position, type = c.Type, nullable = c.Nullable, @default = c.Default, identity = c.Identity }),
-        constraints = table.Constraints.Select(c => new
+    /// <summary>A table as in the golden result fixtures; <c>rows</c> only when it has rows (feature 010).</summary>
+    public static object Table(IntrospectedTable table) => table.Rows is { } rows
+        ? new
+        {
+            schema = table.Schema,
+            name = table.Name,
+            columns = Columns(table),
+            constraints = Constraints(table),
+            indexes = Indexes(table),
+            rows = new { columns = rows.Columns, values = rows.Values, total = rows.Total },
+        }
+        : new
+        {
+            schema = table.Schema,
+            name = table.Name,
+            columns = Columns(table),
+            constraints = Constraints(table),
+            indexes = Indexes(table),
+        };
+
+    private static object Columns(IntrospectedTable table) =>
+        table.Columns.Select(c => new { name = c.Name, position = c.Position, type = c.Type, nullable = c.Nullable, @default = c.Default, identity = c.Identity });
+
+    private static object Constraints(IntrospectedTable table) =>
+        table.Constraints.Select(c => new
         {
             name = c.Name,
             kind = c.Kind,
             columns = c.Columns,
             definition = c.Definition,
             references = c.References is { } r ? new { table = r.Table, columns = r.Columns, onDelete = r.OnDelete, onUpdate = r.OnUpdate } : null,
-        }),
-        indexes = table.Indexes.Select(i => new { name = i.Name, columns = i.Columns, unique = i.Unique, method = i.Method }),
-    };
+        });
+
+    private static object Indexes(IntrospectedTable table) =>
+        table.Indexes.Select(i => new { name = i.Name, columns = i.Columns, unique = i.Unique, method = i.Method });
 }

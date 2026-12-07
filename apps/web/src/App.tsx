@@ -55,6 +55,7 @@ import { renderPng } from "@/app/export/png";
 import { createExportStore } from "@/app/export/store";
 import { readCanvasView } from "@/app/export/view";
 import { ExportImageDialog } from "@/components/dialogs/ExportImageDialog";
+import { DataGridDialog } from "@/components/data/DataGridDialog";
 import { createWorkerLayoutClient } from "@/app/layoutClient";
 import { serialize } from "@/domain/serialization/serialize";
 import { NotFoundPage } from "@/components/pages/NotFoundPage";
@@ -223,6 +224,7 @@ function EditorApp() {
       />
       <MoveTableDialog />
       <ExportImageDialog store={imageExport} />
+      <DataGridDialog />
       <ConflictDialog
         autosave={appAutosave}
         onSaveAsCopy={async () => {

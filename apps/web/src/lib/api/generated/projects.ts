@@ -270,6 +270,24 @@ export interface components {
             y: number;
             zoomPercent: number;
         };
+        /** RowId */
+        RowId: string;
+        /**
+         * CellValue
+         * @description A value in PostgreSQL's input form, or null for NULL (feature 010). A column without a key in `values` is not set: its default or identity applies.
+         */
+        CellValue: string | null;
+        /** Row */
+        Row: {
+            id: components["schemas"]["RowId"];
+            values: {
+                [key: string]: components["schemas"]["CellValue"];
+            };
+        };
+        /** TableData */
+        TableData: {
+            rows: components["schemas"]["Row"][];
+        };
         /** Schema */
         Schema: {
             tables: components["schemas"]["Table"][];
@@ -286,6 +304,15 @@ export interface components {
             viewport: components["schemas"]["Viewport"];
         };
         /**
+         * Data
+         * @description Table rows (feature 010, additive). Written only when a table has rows; semantic rules SF-V100 - SF-V108.
+         */
+        Data: {
+            tables: {
+                [key: string]: components["schemas"]["TableData"];
+            };
+        };
+        /**
          * Model
          * @description SchemaForge canonical model file, format version 1 (PostgreSQL). Normative summary: specs/001-visual-schema-editor/contracts/canonical-schema-v1.md. Structural rules only; semantic rules (references, uniqueness, type applicability) are in contracts/validation-rules.md so work-in-progress files still open.
          */
@@ -296,6 +323,7 @@ export interface components {
             dialect: "postgresql";
             schema: components["schemas"]["Schema"];
             layout: components["schemas"]["Layout"];
+            data?: components["schemas"]["Data"];
             $defs: {
                 /** TableId */
                 TableId: string;
@@ -411,6 +439,33 @@ export interface components {
                         [key: string]: components["schemas"]["TablePosition"];
                     };
                     viewport: components["schemas"]["Viewport"];
+                };
+                /** RowId */
+                RowId: string;
+                /**
+                 * CellValue
+                 * @description A value in PostgreSQL's input form, or null for NULL (feature 010). A column without a key in `values` is not set: its default or identity applies.
+                 */
+                CellValue: string | null;
+                /** Row */
+                Row: {
+                    id: components["schemas"]["RowId"];
+                    values: {
+                        [key: string]: components["schemas"]["CellValue"];
+                    };
+                };
+                /** TableData */
+                TableData: {
+                    rows: components["schemas"]["Row"][];
+                };
+                /**
+                 * Data
+                 * @description Table rows (feature 010, additive). Written only when a table has rows; semantic rules SF-V100 - SF-V108.
+                 */
+                Data: {
+                    tables: {
+                        [key: string]: components["schemas"]["TableData"];
+                    };
                 };
             };
         };

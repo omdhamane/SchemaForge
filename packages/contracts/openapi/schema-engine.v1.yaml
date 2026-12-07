@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SchemaForge schema engine API
-  version: 1.2.0
+  version: 1.3.0
   description: >
     Validate a canonical model and generate PostgreSQL 17 DDL. Served by the API gateway on the
     published port; the schema engine serves the same paths on the internal network and requires
@@ -218,9 +218,14 @@ components:
         severity: { type: string, enum: [error, warning] }
         targetKind:
           type: string
-          enum: [table, column, primaryKey, uniqueConstraint, index, foreignKey]
+          enum: [table, column, primaryKey, uniqueConstraint, index, foreignKey, row]
         targetId: { type: string }
         tableId: { type: [string, "null"] }
+        columnId:
+          description: >
+            Feature 010. For data issues (targetKind row): the cell's column, or null for a
+            whole-row issue. Absent for schema issues.
+          type: [string, "null"]
         message: { type: string }
     Summary:
       type: object

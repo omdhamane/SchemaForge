@@ -16,6 +16,8 @@ import { FEATURE_CONTRACTS_DIR, FIXTURES_DIR } from "../support/paths";
 interface Expected {
   code: string;
   targetId: string;
+  /** Feature 010: the cell's column for data issues. */
+  columnId?: string | null;
 }
 
 function fixtures(folder: string): string[] {
@@ -27,7 +29,7 @@ function fixtures(folder: string): string[] {
 }
 
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
-const key = (e: Expected) => `${e.code} ${e.targetId}`;
+const key = (e: Expected) => `${e.code} ${e.targetId} ${e.columnId ?? ""}`;
 
 const engine = createDefaultValidationEngine();
 
@@ -46,7 +48,9 @@ describe("semantic fixtures produce exactly the expected issues", () => {
     const expected = readJson<Expected[]>(
       join(FIXTURES_DIR, "semantic", name.replace(/\.json$/, ".expected.json")),
     );
-    const actual = engine.validate(model).map(({ code, targetId }) => ({ code, targetId }));
+    const actual = engine
+      .validate(model)
+      .map(({ code, targetId, columnId }) => ({ code, targetId, columnId }));
     expect(actual.map(key).sort()).toEqual(expected.map(key).sort());
   });
 });

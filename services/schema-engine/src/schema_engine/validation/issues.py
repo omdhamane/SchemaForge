@@ -4,7 +4,9 @@ from dataclasses import dataclass
 from typing import Literal
 
 Severity = Literal["error", "warning"]
-TargetKind = Literal["table", "column", "primaryKey", "uniqueConstraint", "index", "foreignKey"]
+TargetKind = Literal[
+    "table", "column", "primaryKey", "uniqueConstraint", "index", "foreignKey", "row"
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,6 +17,8 @@ class RuleHit:
     target_id: str
     table_id: str | None
     message: str
+    #: Feature 010: the cell's column for data issues (target kind "row"), else None.
+    column_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,3 +31,5 @@ class Issue:
     target_id: str
     table_id: str | None
     message: str
+    #: Feature 010: the cell's column for data issues, else None.
+    column_id: str | None = None

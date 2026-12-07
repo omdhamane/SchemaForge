@@ -2,6 +2,7 @@
  * Properties of the selected table (T051, FR-010–FR-013, FR-020–FR-024, FR-061): name with inline
  * duplicate-name error, X/Y position, columns, keys, indexes, and delete.
  */
+import { dataGridStore } from "@/app/data/store";
 import { Plus, Trash2 } from "lucide-react";
 import { useEditor } from "@/app/store";
 import { domIds } from "@/app/ui";
@@ -27,6 +28,8 @@ export function TableProperties({ table }: { table: Table }) {
   const tableSeverity = useIssueHighlightLookup()(table.id);
   const dispatch = useEditor((s) => s.dispatch);
   const position = useEditor((s) => s.model.layout.tables[table.id]) ?? { x: 0, y: 0 };
+  // Feature 010: the table's rows (FR-010).
+  const rowCount = useEditor((s) => s.model.data?.tables[table.id]?.rows.length ?? 0);
 
   return (
     <div className="flex flex-col gap-5">
@@ -63,6 +66,13 @@ export function TableProperties({ table }: { table: Table }) {
             }}
           />
         </div>
+        <button
+          type="button"
+          onClick={() => dataGridStore.getState().open(table.id)}
+          className={`${buttonClass} border-border text-ink hover:bg-muted`}
+        >
+          Edit data ({rowCount === 1 ? "1 row" : `${rowCount.toLocaleString("en-US")} rows`})
+        </button>
         <button
           type="button"
           onClick={() => actions.requestDeleteTable(table.id)}

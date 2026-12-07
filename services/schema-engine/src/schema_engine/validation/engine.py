@@ -9,6 +9,7 @@ from schema_engine.model.canonical import Model
 from schema_engine.validation.issues import Issue, RuleHit
 from schema_engine.validation.rules.common import Rule
 from schema_engine.validation.rules.constraints import CONSTRAINT_RULES
+from schema_engine.validation.rules.data import DATA_RULES
 from schema_engine.validation.rules.defaults import DEFAULT_RULES
 from schema_engine.validation.rules.foreign_keys import FOREIGN_KEY_RULES
 from schema_engine.validation.rules.integrity import GATING_CODE, INTEGRITY_RULES
@@ -25,17 +26,19 @@ ALL_RULES: list[Rule] = [
     *CONSTRAINT_RULES,
     *FOREIGN_KEY_RULES,
     *INTEGRITY_RULES,
+    *DATA_RULES,
 ]
 
 _SEVERITY_ORDER = {"error": 0, "warning": 1}
 
 
-def _sort_key(issue: Issue) -> tuple[int, bytes, bytes, bytes]:
+def _sort_key(issue: Issue) -> tuple[int, bytes, bytes, bytes, bytes]:
     return (
         _SEVERITY_ORDER[issue.severity],
         code_unit_key(issue.table_id or ""),
         code_unit_key(issue.code),
         code_unit_key(issue.target_id),
+        code_unit_key(issue.column_id or ""),
     )
 
 
@@ -60,5 +63,11 @@ def validate(model: Model, rules: list[Rule] | None = None) -> list[Issue]:
 
 def _issue(rule: Rule, hit: RuleHit) -> Issue:
     return Issue(
-        rule.code, rule.severity, hit.target_kind, hit.target_id, hit.table_id, hit.message
+        rule.code,
+        rule.severity,
+        hit.target_kind,
+        hit.target_id,
+        hit.table_id,
+        hit.message,
+        hit.column_id,
     )

@@ -17,9 +17,13 @@ class _Frozen(BaseModel):
 class IssueOut(_Frozen):
     code: str
     severity: Literal["error", "warning"]
-    targetKind: Literal["table", "column", "primaryKey", "uniqueConstraint", "index", "foreignKey"]  # noqa: N815
+    targetKind: Literal[  # noqa: N815
+        "table", "column", "primaryKey", "uniqueConstraint", "index", "foreignKey", "row"
+    ]
     targetId: str  # noqa: N815
     tableId: str | None  # noqa: N815
+    #: Feature 010: the cell's column for data issues; left out (None) otherwise.
+    columnId: str | None = None  # noqa: N815
     message: str
 
     @classmethod
@@ -30,6 +34,7 @@ class IssueOut(_Frozen):
             targetKind=issue.target_kind,
             targetId=issue.target_id,
             tableId=issue.table_id,
+            columnId=issue.column_id,
             message=issue.message,
         )
 

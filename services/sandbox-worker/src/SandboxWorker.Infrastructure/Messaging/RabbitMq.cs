@@ -40,7 +40,31 @@ public sealed record RabbitMqSettings(string Host, int Port, string User, string
 /// </summary>
 public sealed class RabbitMqRunEvents(IChannel channel, TimeProvider clock) : IRunEvents
 {
-    private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.Never };
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.Never,
+        TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver { Modifiers = { OmitAbsentRows } },
+    };
+
+    /// <summary>
+    /// Feature 010: a table without rows has no <c>rows</c> key (sandbox-rows.md), so results of
+    /// models without data are unchanged; every other null keeps being written.
+    /// </summary>
+    private static void OmitAbsentRows(System.Text.Json.Serialization.Metadata.JsonTypeInfo info)
+    {
+        if (info.Type != typeof(ResultTable))
+        {
+            return;
+        }
+
+        foreach (var property in info.Properties)
+        {
+            if (property.Name == "rows")
+            {
+                property.ShouldSerialize = static (_, value) => value is not null;
+            }
+        }
+    }
 
     public Task StartedAsync(Job job, DateTimeOffset startedAt, CancellationToken cancellationToken) =>
         PublishAsync("RunStarted", job, StartedMessage(job, startedAt, clock.GetUtcNow()), cancellationToken);
@@ -113,6 +137,15 @@ public sealed class RabbitMqRunEvents(IChannel channel, TimeProvider clock) : IR
                         References = c.References is { } r ? new ResultReference { Table = r.Table, Columns = r.Columns, OnDelete = r.OnDelete, OnUpdate = r.OnUpdate } : null,
                     })],
                     Indexes = [.. table.Indexes.Select(i => new ResultIndex { Name = i.Name, Columns = i.Columns, Unique = i.Unique, Method = i.Method })],
+                    // Feature 010: NULL values stay JSON null (the generated type has non-null strings).
+                    Rows = table.Rows is { } rows
+                        ? new ResultRows
+                        {
+                            Columns = rows.Columns,
+                            Values = [.. rows.Values.Select(row => (IReadOnlyList<string>)[.. row.Select(value => value!)])],
+                            Total = rows.Total,
+                        }
+                        : null,
                 })],
             },
         };

@@ -133,6 +133,19 @@ public sealed record ResultIndex
     public required string Method { get; init; }
 }
 
+/// <summary>Feature 010 (ADR-0016): up to 100 stored rows, values as text cut at 200 characters, and the table's row count. Absent for a table without rows.</summary>
+public sealed record ResultRows
+{
+    [JsonPropertyName("columns")]
+    public required IReadOnlyList<string> Columns { get; init; }
+
+    [JsonPropertyName("values")]
+    public required IReadOnlyList<IReadOnlyList<string>> Values { get; init; }
+
+    [JsonPropertyName("total")]
+    public required int Total { get; init; }
+}
+
 public sealed record ResultTable
 {
     [JsonPropertyName("schema")]
@@ -149,6 +162,10 @@ public sealed record ResultTable
 
     [JsonPropertyName("indexes")]
     public required IReadOnlyList<ResultIndex> Indexes { get; init; }
+
+    /// <summary>Feature 010 (ADR-0016): up to 100 stored rows, values as text cut at 200 characters, and the table's row count. Absent for a table without rows.</summary>
+    [JsonPropertyName("rows")]
+    public ResultRows? Rows { get; init; }
 }
 
 /// <summary>The database objects after a succeeded run (FR-021), ordered by schema, table and name.</summary>

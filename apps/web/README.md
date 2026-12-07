@@ -93,6 +93,25 @@ PNG, drawn in the browser; nothing is sent anywhere and the CSP is unchanged.
 The export draws from the model with the canvas's geometry (`src/domain/export/geometry.ts`,
 shared with the relationship edges), not from the page, so it doesn't depend on what is rendered.
 
+## Table data (feature 010)
+
+Table menu → Edit data… (also the Properties panel's "Edit data (n rows)" and the command palette)
+opens a grid of the table's rows, saved with the model (at most 1,000 rows per table).
+
+- **Keys**: arrows, Home/End, Ctrl+Home/End move; typing, Enter or F2 edits; Enter/Tab commit and
+  move; Escape cancels; Delete sets NULL; Ctrl+Delete deletes the row; Ctrl+Enter adds one after
+  it; Ctrl+V pastes tab-separated cells from a spreadsheet (an empty cell becomes NULL). Undo and
+  redo cover every change.
+- **Cells**: a value, `NULL`, or `default` (not set: the column's default or identity applies).
+  Booleans offer true/false, dates a date field, json a multi-line field.
+- **Checks** (`SF-V100` – `SF-V108`, the same in the schema engine): NULL in NOT NULL, invalid
+  values, too long, out of precision, duplicate primary/unique keys, foreign keys without a parent
+  row, rows referencing each other in a cycle. Problem cells are marked; the Valid badge counts
+  them. Grammar per type: `specs/010-table-data/contracts/data-checks.md`.
+- **SQL**: Generate SQL ends with one INSERT per row, parents first; values are escaped literals.
+- **Sandbox**: "Check data in sandbox" (server projects) runs the saved revision with its rows and
+  lists the stored rows; a PostgreSQL error names the row it came from ("Go to row").
+
 ## Editing and navigation (feature 006)
 
 `Ctrl` is `⌘` on macOS. Every action is also in the command palette (`Ctrl+K`).

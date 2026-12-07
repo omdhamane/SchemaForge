@@ -5,6 +5,7 @@
  * `json.dumps(obj, sort_keys=True, indent=2, ensure_ascii=False) + "\n"`.
  */
 import { GRID } from "../layout/placement";
+import type { Row } from "contracts";
 import type { Model, Table } from "../model";
 
 const byId = <T extends { id: string }>(a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -66,6 +67,20 @@ export function serialize(model: Model): string {
       },
     },
   };
+  // Feature 010: rows only when a table has some (files without rows are unchanged). Rows of a
+  // table missing from the schema are kept, so the file still shows them (SF-V108).
+  const dataTables: NonNullable<Model["data"]>["tables"] = {};
+  for (const [tableId, tableData] of Object.entries(model.data?.tables ?? {})) {
+    if (tableData && tableData.rows.length > 0) {
+      dataTables[tableId] = {
+        rows: tableData.rows.map((row) => ({ id: row.id, values: { ...row.values } })) as [
+          Row,
+          ...Row[],
+        ],
+      };
+    }
+  }
+  if (Object.keys(dataTables).length > 0) normalized.data = { tables: dataTables };
 
   return `${JSON.stringify(sortKeysDeep(normalized), null, 2)}\n`;
 }

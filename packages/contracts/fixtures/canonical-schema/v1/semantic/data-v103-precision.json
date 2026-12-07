@@ -1,0 +1,159 @@
+{
+  "data": {
+    "tables": {
+      "tbl_01JDA000000000000000000001": {
+        "rows": [
+          {
+            "id": "row_01JDA000000000000000000001",
+            "values": {
+              "col_01JDA000000000000000000001": "1",
+              "col_01JDA000000000000000000002": "a",
+              "col_01JDA000000000000000000003": "999.99"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000002",
+            "values": {
+              "col_01JDA000000000000000000001": "2",
+              "col_01JDA000000000000000000002": "b",
+              "col_01JDA000000000000000000003": "1000"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000003",
+            "values": {
+              "col_01JDA000000000000000000001": "3",
+              "col_01JDA000000000000000000002": "c",
+              "col_01JDA000000000000000000003": "1.234"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000004",
+            "values": {
+              "col_01JDA000000000000000000001": "4",
+              "col_01JDA000000000000000000002": "d",
+              "col_01JDA000000000000000000003": "1.230"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000005",
+            "values": {
+              "col_01JDA000000000000000000001": "5",
+              "col_01JDA000000000000000000002": "e",
+              "col_01JDA000000000000000000003": "NaN"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JDA000000000000000000001": {
+        "x": 96,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "integer",
+            "default": null,
+            "id": "col_01JDA000000000000000000001",
+            "identity": false,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "varchar",
+            "default": null,
+            "id": "col_01JDA000000000000000000002",
+            "identity": false,
+            "length": 5,
+            "name": "name",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "numeric",
+            "default": null,
+            "id": "col_01JDA000000000000000000003",
+            "identity": false,
+            "length": null,
+            "name": "score",
+            "nullable": true,
+            "precision": 5,
+            "scale": 2
+          },
+          {
+            "dataType": "text",
+            "default": null,
+            "id": "col_01JDA000000000000000000004",
+            "identity": false,
+            "length": null,
+            "name": "email",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "date",
+            "default": "now()",
+            "id": "col_01JDA000000000000000000005",
+            "identity": false,
+            "length": null,
+            "name": "created",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JDA000000000000000000006",
+            "identity": true,
+            "length": null,
+            "name": "seq",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JDA000000000000000000001",
+        "indexes": [],
+        "name": "person",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JDA000000000000000000001"
+          ],
+          "id": "pk_01JDA000000000000000000001",
+          "name": null
+        },
+        "uniqueConstraints": [
+          {
+            "columnIds": [
+              "col_01JDA000000000000000000004"
+            ],
+            "id": "uq_01JDA000000000000000000010",
+            "name": null
+          }
+        ]
+      }
+    ]
+  }
+}
