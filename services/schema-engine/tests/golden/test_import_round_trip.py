@@ -6,6 +6,10 @@ Element order is compared the way the script fixes it: tables by name, unique co
 indexes in ascending ID order of the fixture (the generator's order), foreign keys by their
 columns. Defaults are compared in their canonical spelling, and an identity column's default is
 ignored, because the generator writes neither differently (feature 003 FR-018, FR-019).
+
+Feature 010: a script with rows ends with INSERT statements, which SQL import skips (one SF-I001
+each; data import is out of scope). The schema round-trips, and regenerating gives the golden
+script without its rows.
 """
 
 from pathlib import Path
@@ -90,19 +94,26 @@ def normalized(model: Model) -> dict[str, Any]:
     return {"tables": out_tables, "foreignKeys": fks}
 
 
-def _import(script: str) -> Model:
+def _import(script: str, rows: int = 0) -> Model:
     result = import_sql(script.encode())
-    assert result.report == []
+    assert [item["code"] for item in result.report] == ["SF-I001"] * rows
     return Model.model_validate(result.document)
+
+
+def _rows(model: Model) -> int:
+    return 0 if model.data is None else sum(len(t.rows) for t in model.data.tables.values())
 
 
 @pytest.mark.parametrize("script", SCRIPTS, ids=lambda p: p.stem)
 def test_golden_script_round_trips(script: Path) -> None:
     text = script.read_text(encoding="utf-8")
     fixture = parse_document((FX / "valid" / f"{script.stem}.json").read_bytes())
-    imported = _import(text)
+    imported = _import(text, _rows(fixture))
     assert normalized(imported) == normalized(fixture)
-    assert render(imported, build_plan(imported)) == text
+    schema_only = fixture.model_copy(update={"data": None})
+    assert render(imported, build_plan(imported)) == render(schema_only, build_plan(schema_only))
+    if fixture.data is None:
+        assert render(imported, build_plan(imported)) == text
 
 
 def test_perf_model_round_trips() -> None:
@@ -114,4 +125,4 @@ def test_perf_model_round_trips() -> None:
 
 
 def test_every_golden_script_is_covered() -> None:
-    assert len(SCRIPTS) == 15
+    assert len(SCRIPTS) == 16

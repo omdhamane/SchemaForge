@@ -67,3 +67,12 @@ joined to the gateway's trace and tagged `schemaforge.correlation_id`.
 `services/schema-engine/Dockerfile` (build context: the repository root): uv installs the locked
 dependencies into a virtual environment; the runtime image has no pip, runs as uid 10001 and
 publishes no port in the stack. The engine has no database and therefore no migrations.
+
+## Table data (feature 010)
+
+Models may carry rows (`data`, canonical schema v1). Validation adds the data checks `SF-V100` –
+`SF-V108` (`validation/rules/data.py`, value grammar and equality in `validation/values.py`), and
+Generate SQL appends one INSERT per row in dependency order (`sqlgen/data.py`): values as string
+literals with `'` doubled, `-- Row <row ID>` comments, never user text as SQL (ADR-0016). Golden
+data scripts: `fixtures/sql/v1/valid/data-basic.sql`; scripts PostgreSQL must reject with a given
+SQLSTATE: `fixtures/sql/data-violations/v1` (applied in CI by `infra/sql/verify-goldens.mjs`).

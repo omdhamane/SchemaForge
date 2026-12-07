@@ -1,0 +1,218 @@
+{
+  "data": {
+    "tables": {
+      "tbl_01JDA000000000000000000002": {
+        "rows": [
+          {
+            "id": "row_01JDA000000000000000000031",
+            "values": {
+              "col_01JDA000000000000000000031": "ab",
+              "col_01JDA000000000000000000032": "1"
+            }
+          }
+        ]
+      },
+      "tbl_01JDA000000000000000000003": {
+        "rows": [
+          {
+            "id": "row_01JDA000000000000000000041",
+            "values": {
+              "col_01JDA000000000000000000041": "1",
+              "col_01JDA000000000000000000042": "ab  ",
+              "col_01JDA000000000000000000043": "1"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000042",
+            "values": {
+              "col_01JDA000000000000000000041": "2",
+              "col_01JDA000000000000000000042": "ab",
+              "col_01JDA000000000000000000043": "2"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000043",
+            "values": {
+              "col_01JDA000000000000000000041": "3",
+              "col_01JDA000000000000000000042": null,
+              "col_01JDA000000000000000000043": "9"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000044",
+            "values": {
+              "col_01JDA000000000000000000041": "4",
+              "col_01JDA000000000000000000044": "1"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000045",
+            "values": {
+              "col_01JDA000000000000000000041": "5",
+              "col_01JDA000000000000000000044": "99"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000046",
+            "values": {
+              "col_01JDA000000000000000000041": "6",
+              "col_01JDA000000000000000000044": "6"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JDA000000000000000000002": {
+        "x": 96,
+        "y": 64
+      },
+      "tbl_01JDA000000000000000000003": {
+        "x": 416,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [
+      {
+        "childColumnIds": [
+          "col_01JDA000000000000000000042",
+          "col_01JDA000000000000000000043"
+        ],
+        "childTableId": "tbl_01JDA000000000000000000003",
+        "id": "fk_01JDA000000000000000000001",
+        "name": null,
+        "onDelete": "NO ACTION",
+        "onUpdate": "NO ACTION",
+        "parentColumnIds": [
+          "col_01JDA000000000000000000031",
+          "col_01JDA000000000000000000032"
+        ],
+        "parentTableId": "tbl_01JDA000000000000000000002"
+      },
+      {
+        "childColumnIds": [
+          "col_01JDA000000000000000000044"
+        ],
+        "childTableId": "tbl_01JDA000000000000000000003",
+        "id": "fk_01JDA000000000000000000002",
+        "name": null,
+        "onDelete": "NO ACTION",
+        "onUpdate": "NO ACTION",
+        "parentColumnIds": [
+          "col_01JDA000000000000000000041"
+        ],
+        "parentTableId": "tbl_01JDA000000000000000000003"
+      }
+    ],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "char",
+            "default": null,
+            "id": "col_01JDA000000000000000000031",
+            "identity": false,
+            "length": 4,
+            "name": "code",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "integer",
+            "default": null,
+            "id": "col_01JDA000000000000000000032",
+            "identity": false,
+            "length": null,
+            "name": "region",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JDA000000000000000000002",
+        "indexes": [],
+        "name": "team",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JDA000000000000000000031",
+            "col_01JDA000000000000000000032"
+          ],
+          "id": "pk_01JDA000000000000000000002",
+          "name": null
+        },
+        "uniqueConstraints": []
+      },
+      {
+        "columns": [
+          {
+            "dataType": "integer",
+            "default": null,
+            "id": "col_01JDA000000000000000000041",
+            "identity": false,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "char",
+            "default": null,
+            "id": "col_01JDA000000000000000000042",
+            "identity": false,
+            "length": 4,
+            "name": "team_code",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "integer",
+            "default": null,
+            "id": "col_01JDA000000000000000000043",
+            "identity": false,
+            "length": null,
+            "name": "team_region",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "integer",
+            "default": null,
+            "id": "col_01JDA000000000000000000044",
+            "identity": false,
+            "length": null,
+            "name": "mentor_id",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JDA000000000000000000003",
+        "indexes": [],
+        "name": "member",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JDA000000000000000000041"
+          ],
+          "id": "pk_01JDA000000000000000000003",
+          "name": null
+        },
+        "uniqueConstraints": []
+      }
+    ]
+  }
+}

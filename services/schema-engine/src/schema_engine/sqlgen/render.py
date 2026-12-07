@@ -7,6 +7,7 @@ would escape the closing quote.
 """
 
 from schema_engine.model.canonical import Column, ForeignKey, Model, ReferentialAction, Table
+from schema_engine.sqlgen.data import insert_statements
 from schema_engine.sqlgen.plan import Plan
 from schema_engine.sqlgen.quote import quote_ident
 from schema_engine.validation.datatypes import accepts_length, accepts_precision_scale
@@ -118,5 +119,7 @@ def render(model: Model, plan: Plan) -> str:
             f"ALTER TABLE {quote_ident(tables[fk.childTableId].name)} "
             f"ADD CONSTRAINT {quote_ident(plan.names[fk.id])} {_fk_clause(fk, tables, columns)};\n"
         )
+    # Feature 010: the rows, after every table, index and foreign key (sql-inserts.md).
+    statements.extend(insert_statements(model, plan))
     blocks = [HEADER, _TRANSACTION_START, *statements, "COMMIT;\n"]
     return "\n".join(blocks)

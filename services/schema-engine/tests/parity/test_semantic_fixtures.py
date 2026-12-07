@@ -1,8 +1,8 @@
 """Validation parity with the editor (T023, FR-030, SC-003).
 
 Same assertions as apps/web/tests/contract/semantic-fixtures.test.ts: the sorted list of
-`code targetId` pairs (duplicates count) equals the fixture's expectation, and every error-free
-fixture produces no issues.
+`code targetId columnId` triples (duplicates count; `columnId` only for data issues, feature 010)
+equals the fixture's expectation, and every error-free fixture produces no issues.
 """
 
 import re
@@ -18,8 +18,8 @@ VALID = fixture_files("valid")
 READER = fixture_files("reader")
 
 
-def _pairs(items: list[tuple[str, str]]) -> list[str]:
-    return sorted(f"{code} {target}" for code, target in items)
+def _pairs(items: list[tuple[str, str, str | None]]) -> list[str]:
+    return sorted(f"{code} {target} {column or ''}" for code, target, column in items)
 
 
 def test_there_are_semantic_fixtures() -> None:
@@ -30,8 +30,10 @@ def test_there_are_semantic_fixtures() -> None:
 def test_semantic_fixture_issues_match(name: str) -> None:
     model = parse_document((FX / "semantic" / name).read_bytes())
     expected = read_json(FX / "semantic" / name.replace(".json", ".expected.json"))
-    actual = [(i.code, i.target_id) for i in validate(model)]
-    assert _pairs(actual) == _pairs([(e["code"], e["targetId"]) for e in expected])
+    actual = [(i.code, i.target_id, i.column_id) for i in validate(model)]
+    assert _pairs(actual) == _pairs(
+        [(e["code"], e["targetId"], e.get("columnId")) for e in expected]
+    )
 
 
 @pytest.mark.parametrize(

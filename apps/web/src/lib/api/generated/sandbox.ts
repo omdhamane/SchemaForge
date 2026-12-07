@@ -103,9 +103,11 @@ export interface components {
             /** @enum {string} */
             severity: "error" | "warning";
             /** @enum {string} */
-            targetKind: "table" | "column" | "primaryKey" | "uniqueConstraint" | "index" | "foreignKey";
+            targetKind: "table" | "column" | "primaryKey" | "uniqueConstraint" | "index" | "foreignKey" | "row";
             targetId: string;
             tableId: string | null;
+            /** @description Feature 010. For data issues (targetKind row): the cell's column, or null for a whole-row issue. Absent for schema issues. */
+            columnId?: string | null;
             message: string;
         };
         Run: components["schemas"]["RunFields"];
@@ -182,6 +184,12 @@ export interface components {
                     unique: boolean;
                     method: string;
                 }[];
+                /** @description Feature 010 (ADR-0016): up to 100 stored rows (values as text, cut at 200 characters) and the table's row count. Absent for a table without rows. */
+                rows?: {
+                    columns: string[];
+                    values: (string | null)[][];
+                    total: number;
+                };
             }[];
         };
         Error: {

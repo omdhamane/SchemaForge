@@ -5,7 +5,7 @@
 "use strict";
 export const validate = validate20;
 export default validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://schemaforge.dev/contracts/canonical-schema/v1","title":"Model","description":"SchemaForge canonical model file, format version 1 (PostgreSQL). Normative summary: specs/001-visual-schema-editor/contracts/canonical-schema-v1.md. Structural rules only; semantic rules (references, uniqueness, type applicability) are in contracts/validation-rules.md so work-in-progress files still open.","type":"object","additionalProperties":false,"required":["formatVersion","dialect","schema","layout"],"properties":{"formatVersion":{"const":1},"dialect":{"const":"postgresql"},"schema":{"$ref":"#/$defs/Schema"},"layout":{"$ref":"#/$defs/Layout"}},"$defs":{"TableId":{"title":"TableId","type":"string","pattern":"^tbl_[0-9A-HJKMNP-TV-Z]{26}$"},"ColumnId":{"title":"ColumnId","type":"string","pattern":"^col_[0-9A-HJKMNP-TV-Z]{26}$"},"PrimaryKeyId":{"title":"PrimaryKeyId","type":"string","pattern":"^pk_[0-9A-HJKMNP-TV-Z]{26}$"},"UniqueConstraintId":{"title":"UniqueConstraintId","type":"string","pattern":"^uq_[0-9A-HJKMNP-TV-Z]{26}$"},"IndexId":{"title":"IndexId","type":"string","pattern":"^idx_[0-9A-HJKMNP-TV-Z]{26}$"},"ForeignKeyId":{"title":"ForeignKeyId","type":"string","pattern":"^fk_[0-9A-HJKMNP-TV-Z]{26}$"},"ColumnIdList":{"title":"ColumnIdList","type":"array","minItems":1,"items":{"$ref":"#/$defs/ColumnId"}},"ObjectName":{"title":"ObjectName","description":"Table or column name as entered. Empty and over-63-byte names are semantic errors (SF-V002, SF-V003), not structural ones.","type":"string","maxLength":200},"OptionalName":{"title":"OptionalName","description":"Constraint, index, or foreign-key name. null means a derived default name (contracts/naming.md).","type":["string","null"],"maxLength":200},"DataType":{"title":"DataType","type":"string","enum":["smallint","integer","bigint","numeric","decimal","real","double precision","boolean","char","varchar","text","date","time","timestamp","timestamptz","interval","uuid","json","jsonb","bytea"]},"ReferentialAction":{"title":"ReferentialAction","type":"string","enum":["NO ACTION","RESTRICT","CASCADE","SET NULL","SET DEFAULT"]},"Column":{"title":"Column","type":"object","additionalProperties":false,"required":["id","name","dataType","length","precision","scale","nullable","default","identity"],"properties":{"id":{"$ref":"#/$defs/ColumnId"},"name":{"$ref":"#/$defs/ObjectName"},"dataType":{"$ref":"#/$defs/DataType"},"length":{"type":["integer","null"],"minimum":1,"maximum":10485760},"precision":{"type":["integer","null"],"minimum":1,"maximum":1000},"scale":{"type":["integer","null"],"minimum":0,"maximum":1000},"nullable":{"type":"boolean"},"default":{"description":"Default value exactly as entered. Classified against the default grammar, never evaluated (SF-V040, SF-V041).","type":["string","null"],"maxLength":1000},"identity":{"type":"boolean"}}},"PrimaryKey":{"title":"PrimaryKey","type":"object","additionalProperties":false,"required":["id","name","columnIds"],"properties":{"id":{"$ref":"#/$defs/PrimaryKeyId"},"name":{"$ref":"#/$defs/OptionalName"},"columnIds":{"$ref":"#/$defs/ColumnIdList"}}},"UniqueConstraint":{"title":"UniqueConstraint","type":"object","additionalProperties":false,"required":["id","name","columnIds"],"properties":{"id":{"$ref":"#/$defs/UniqueConstraintId"},"name":{"$ref":"#/$defs/OptionalName"},"columnIds":{"$ref":"#/$defs/ColumnIdList"}}},"Index":{"title":"Index","description":"B-tree index over an ordered column list (FR-034, FR-035).","type":"object","additionalProperties":false,"required":["id","name","columnIds","unique"],"properties":{"id":{"$ref":"#/$defs/IndexId"},"name":{"$ref":"#/$defs/OptionalName"},"columnIds":{"$ref":"#/$defs/ColumnIdList"},"unique":{"type":"boolean"}}},"Table":{"title":"Table","type":"object","additionalProperties":false,"required":["id","name","columns","primaryKey","uniqueConstraints","indexes"],"properties":{"id":{"$ref":"#/$defs/TableId"},"name":{"$ref":"#/$defs/ObjectName"},"columns":{"type":"array","items":{"$ref":"#/$defs/Column"}},"primaryKey":{"anyOf":[{"$ref":"#/$defs/PrimaryKey"},{"type":"null"}]},"uniqueConstraints":{"type":"array","items":{"$ref":"#/$defs/UniqueConstraint"}},"indexes":{"type":"array","items":{"$ref":"#/$defs/Index"}}}},"ForeignKey":{"title":"ForeignKey","type":"object","additionalProperties":false,"required":["id","name","childTableId","childColumnIds","parentTableId","parentColumnIds","onDelete","onUpdate"],"properties":{"id":{"$ref":"#/$defs/ForeignKeyId"},"name":{"$ref":"#/$defs/OptionalName"},"childTableId":{"$ref":"#/$defs/TableId"},"childColumnIds":{"$ref":"#/$defs/ColumnIdList"},"parentTableId":{"$ref":"#/$defs/TableId"},"parentColumnIds":{"$ref":"#/$defs/ColumnIdList"},"onDelete":{"$ref":"#/$defs/ReferentialAction"},"onUpdate":{"$ref":"#/$defs/ReferentialAction"}}},"Schema":{"title":"Schema","type":"object","additionalProperties":false,"required":["tables","foreignKeys"],"properties":{"tables":{"type":"array","items":{"$ref":"#/$defs/Table"}},"foreignKeys":{"type":"array","items":{"$ref":"#/$defs/ForeignKey"}}}},"TablePosition":{"title":"TablePosition","type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer"},"y":{"type":"integer"}}},"Viewport":{"title":"Viewport","type":"object","additionalProperties":false,"required":["x","y","zoomPercent"],"properties":{"x":{"type":"integer"},"y":{"type":"integer"},"zoomPercent":{"type":"integer","minimum":10,"maximum":400}}},"Layout":{"title":"Layout","description":"Canvas positions and view state only; carries no schema meaning (FR-063).","type":"object","additionalProperties":false,"required":["tables","viewport"],"properties":{"tables":{"type":"object","propertyNames":{"$ref":"#/$defs/TableId"},"additionalProperties":{"$ref":"#/$defs/TablePosition"}},"viewport":{"$ref":"#/$defs/Viewport"}}}}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://schemaforge.dev/contracts/canonical-schema/v1","title":"Model","description":"SchemaForge canonical model file, format version 1 (PostgreSQL). Normative summary: specs/001-visual-schema-editor/contracts/canonical-schema-v1.md. Structural rules only; semantic rules (references, uniqueness, type applicability) are in contracts/validation-rules.md so work-in-progress files still open.","type":"object","additionalProperties":false,"required":["formatVersion","dialect","schema","layout"],"properties":{"formatVersion":{"const":1},"dialect":{"const":"postgresql"},"schema":{"$ref":"#/$defs/Schema"},"layout":{"$ref":"#/$defs/Layout"},"data":{"$ref":"#/$defs/Data"}},"$defs":{"TableId":{"title":"TableId","type":"string","pattern":"^tbl_[0-9A-HJKMNP-TV-Z]{26}$"},"ColumnId":{"title":"ColumnId","type":"string","pattern":"^col_[0-9A-HJKMNP-TV-Z]{26}$"},"PrimaryKeyId":{"title":"PrimaryKeyId","type":"string","pattern":"^pk_[0-9A-HJKMNP-TV-Z]{26}$"},"UniqueConstraintId":{"title":"UniqueConstraintId","type":"string","pattern":"^uq_[0-9A-HJKMNP-TV-Z]{26}$"},"IndexId":{"title":"IndexId","type":"string","pattern":"^idx_[0-9A-HJKMNP-TV-Z]{26}$"},"ForeignKeyId":{"title":"ForeignKeyId","type":"string","pattern":"^fk_[0-9A-HJKMNP-TV-Z]{26}$"},"ColumnIdList":{"title":"ColumnIdList","type":"array","minItems":1,"items":{"$ref":"#/$defs/ColumnId"}},"ObjectName":{"title":"ObjectName","description":"Table or column name as entered. Empty and over-63-byte names are semantic errors (SF-V002, SF-V003), not structural ones.","type":"string","maxLength":200},"OptionalName":{"title":"OptionalName","description":"Constraint, index, or foreign-key name. null means a derived default name (contracts/naming.md).","type":["string","null"],"maxLength":200},"DataType":{"title":"DataType","type":"string","enum":["smallint","integer","bigint","numeric","decimal","real","double precision","boolean","char","varchar","text","date","time","timestamp","timestamptz","interval","uuid","json","jsonb","bytea"]},"ReferentialAction":{"title":"ReferentialAction","type":"string","enum":["NO ACTION","RESTRICT","CASCADE","SET NULL","SET DEFAULT"]},"Column":{"title":"Column","type":"object","additionalProperties":false,"required":["id","name","dataType","length","precision","scale","nullable","default","identity"],"properties":{"id":{"$ref":"#/$defs/ColumnId"},"name":{"$ref":"#/$defs/ObjectName"},"dataType":{"$ref":"#/$defs/DataType"},"length":{"type":["integer","null"],"minimum":1,"maximum":10485760},"precision":{"type":["integer","null"],"minimum":1,"maximum":1000},"scale":{"type":["integer","null"],"minimum":0,"maximum":1000},"nullable":{"type":"boolean"},"default":{"description":"Default value exactly as entered. Classified against the default grammar, never evaluated (SF-V040, SF-V041).","type":["string","null"],"maxLength":1000},"identity":{"type":"boolean"}}},"PrimaryKey":{"title":"PrimaryKey","type":"object","additionalProperties":false,"required":["id","name","columnIds"],"properties":{"id":{"$ref":"#/$defs/PrimaryKeyId"},"name":{"$ref":"#/$defs/OptionalName"},"columnIds":{"$ref":"#/$defs/ColumnIdList"}}},"UniqueConstraint":{"title":"UniqueConstraint","type":"object","additionalProperties":false,"required":["id","name","columnIds"],"properties":{"id":{"$ref":"#/$defs/UniqueConstraintId"},"name":{"$ref":"#/$defs/OptionalName"},"columnIds":{"$ref":"#/$defs/ColumnIdList"}}},"Index":{"title":"Index","description":"B-tree index over an ordered column list (FR-034, FR-035).","type":"object","additionalProperties":false,"required":["id","name","columnIds","unique"],"properties":{"id":{"$ref":"#/$defs/IndexId"},"name":{"$ref":"#/$defs/OptionalName"},"columnIds":{"$ref":"#/$defs/ColumnIdList"},"unique":{"type":"boolean"}}},"Table":{"title":"Table","type":"object","additionalProperties":false,"required":["id","name","columns","primaryKey","uniqueConstraints","indexes"],"properties":{"id":{"$ref":"#/$defs/TableId"},"name":{"$ref":"#/$defs/ObjectName"},"columns":{"type":"array","items":{"$ref":"#/$defs/Column"}},"primaryKey":{"anyOf":[{"$ref":"#/$defs/PrimaryKey"},{"type":"null"}]},"uniqueConstraints":{"type":"array","items":{"$ref":"#/$defs/UniqueConstraint"}},"indexes":{"type":"array","items":{"$ref":"#/$defs/Index"}}}},"ForeignKey":{"title":"ForeignKey","type":"object","additionalProperties":false,"required":["id","name","childTableId","childColumnIds","parentTableId","parentColumnIds","onDelete","onUpdate"],"properties":{"id":{"$ref":"#/$defs/ForeignKeyId"},"name":{"$ref":"#/$defs/OptionalName"},"childTableId":{"$ref":"#/$defs/TableId"},"childColumnIds":{"$ref":"#/$defs/ColumnIdList"},"parentTableId":{"$ref":"#/$defs/TableId"},"parentColumnIds":{"$ref":"#/$defs/ColumnIdList"},"onDelete":{"$ref":"#/$defs/ReferentialAction"},"onUpdate":{"$ref":"#/$defs/ReferentialAction"}}},"Schema":{"title":"Schema","type":"object","additionalProperties":false,"required":["tables","foreignKeys"],"properties":{"tables":{"type":"array","items":{"$ref":"#/$defs/Table"}},"foreignKeys":{"type":"array","items":{"$ref":"#/$defs/ForeignKey"}}}},"TablePosition":{"title":"TablePosition","type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer"},"y":{"type":"integer"}}},"Viewport":{"title":"Viewport","type":"object","additionalProperties":false,"required":["x","y","zoomPercent"],"properties":{"x":{"type":"integer"},"y":{"type":"integer"},"zoomPercent":{"type":"integer","minimum":10,"maximum":400}}},"Layout":{"title":"Layout","description":"Canvas positions and view state only; carries no schema meaning (FR-063).","type":"object","additionalProperties":false,"required":["tables","viewport"],"properties":{"tables":{"type":"object","propertyNames":{"$ref":"#/$defs/TableId"},"additionalProperties":{"$ref":"#/$defs/TablePosition"}},"viewport":{"$ref":"#/$defs/Viewport"}}},"RowId":{"title":"RowId","type":"string","pattern":"^row_[0-9A-HJKMNP-TV-Z]{26}$"},"CellValue":{"title":"CellValue","description":"A value in PostgreSQL's input form, or null for NULL (feature 010). A column without a key in `values` is not set: its default or identity applies.","type":["string","null"],"maxLength":10000},"Row":{"title":"Row","type":"object","additionalProperties":false,"required":["id","values"],"properties":{"id":{"$ref":"#/$defs/RowId"},"values":{"type":"object","propertyNames":{"$ref":"#/$defs/ColumnId"},"additionalProperties":{"$ref":"#/$defs/CellValue"}}}},"TableData":{"title":"TableData","type":"object","additionalProperties":false,"required":["rows"],"properties":{"rows":{"type":"array","minItems":1,"maxItems":1000,"items":{"$ref":"#/$defs/Row"}}}},"Data":{"title":"Data","description":"Table rows (feature 010, additive). Written only when a table has rows; semantic rules SF-V100 - SF-V108.","type":"object","additionalProperties":false,"required":["tables"],"properties":{"tables":{"type":"object","propertyNames":{"$ref":"#/$defs/TableId"},"additionalProperties":{"$ref":"#/$defs/TableData"}}}}}};
 const schema32 = {"title":"Schema","type":"object","additionalProperties":false,"required":["tables","foreignKeys"],"properties":{"tables":{"type":"array","items":{"$ref":"#/$defs/Table"}},"foreignKeys":{"type":"array","items":{"$ref":"#/$defs/ForeignKey"}}}};
 const schema33 = {"title":"Table","type":"object","additionalProperties":false,"required":["id","name","columns","primaryKey","uniqueConstraints","indexes"],"properties":{"id":{"$ref":"#/$defs/TableId"},"name":{"$ref":"#/$defs/ObjectName"},"columns":{"type":"array","items":{"$ref":"#/$defs/Column"}},"primaryKey":{"anyOf":[{"$ref":"#/$defs/PrimaryKey"},{"type":"null"}]},"uniqueConstraints":{"type":"array","items":{"$ref":"#/$defs/UniqueConstraint"}},"indexes":{"type":"array","items":{"$ref":"#/$defs/Index"}}}};
 const schema34 = {"title":"TableId","type":"string","pattern":"^tbl_[0-9A-HJKMNP-TV-Z]{26}$"};
@@ -1802,6 +1802,372 @@ return errors === 0;
 }
 validate41.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
+const schema62 = {"title":"Data","description":"Table rows (feature 010, additive). Written only when a table has rows; semantic rules SF-V100 - SF-V108.","type":"object","additionalProperties":false,"required":["tables"],"properties":{"tables":{"type":"object","propertyNames":{"$ref":"#/$defs/TableId"},"additionalProperties":{"$ref":"#/$defs/TableData"}}}};
+const schema64 = {"title":"TableData","type":"object","additionalProperties":false,"required":["rows"],"properties":{"rows":{"type":"array","minItems":1,"maxItems":1000,"items":{"$ref":"#/$defs/Row"}}}};
+const schema65 = {"title":"Row","type":"object","additionalProperties":false,"required":["id","values"],"properties":{"id":{"$ref":"#/$defs/RowId"},"values":{"type":"object","propertyNames":{"$ref":"#/$defs/ColumnId"},"additionalProperties":{"$ref":"#/$defs/CellValue"}}}};
+const schema66 = {"title":"RowId","type":"string","pattern":"^row_[0-9A-HJKMNP-TV-Z]{26}$"};
+const schema68 = {"title":"CellValue","description":"A value in PostgreSQL's input form, or null for NULL (feature 010). A column without a key in `values` is not set: its default or identity applies.","type":["string","null"],"maxLength":10000};
+const pattern15 = new RegExp("^row_[0-9A-HJKMNP-TV-Z]{26}$", "u");
+
+function validate45(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate45.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.id === undefined){
+const err0 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+if(data.values === undefined){
+const err1 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "values"},message:"must have required property '"+"values"+"'"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+for(const key0 in data){
+if(!((key0 === "id") || (key0 === "values"))){
+const err2 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+}
+if(data.id !== undefined){
+let data0 = data.id;
+if(typeof data0 === "string"){
+if(!pattern15.test(data0)){
+const err3 = {instancePath:instancePath+"/id",schemaPath:"#/$defs/RowId/pattern",keyword:"pattern",params:{pattern: "^row_[0-9A-HJKMNP-TV-Z]{26}$"},message:"must match pattern \""+"^row_[0-9A-HJKMNP-TV-Z]{26}$"+"\""};
+if(vErrors === null){
+vErrors = [err3];
+}
+else {
+vErrors.push(err3);
+}
+errors++;
+}
+}
+else {
+const err4 = {instancePath:instancePath+"/id",schemaPath:"#/$defs/RowId/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err4];
+}
+else {
+vErrors.push(err4);
+}
+errors++;
+}
+}
+if(data.values !== undefined){
+let data1 = data.values;
+if(data1 && typeof data1 == "object" && !Array.isArray(data1)){
+for(const key1 in data1){
+const _errs7 = errors;
+if(typeof key1 === "string"){
+if(!pattern5.test(key1)){
+const err5 = {instancePath:instancePath+"/values",schemaPath:"#/$defs/ColumnId/pattern",keyword:"pattern",params:{pattern: "^col_[0-9A-HJKMNP-TV-Z]{26}$"},message:"must match pattern \""+"^col_[0-9A-HJKMNP-TV-Z]{26}$"+"\"",propertyName:key1};
+if(vErrors === null){
+vErrors = [err5];
+}
+else {
+vErrors.push(err5);
+}
+errors++;
+}
+}
+else {
+const err6 = {instancePath:instancePath+"/values",schemaPath:"#/$defs/ColumnId/type",keyword:"type",params:{type: "string"},message:"must be string",propertyName:key1};
+if(vErrors === null){
+vErrors = [err6];
+}
+else {
+vErrors.push(err6);
+}
+errors++;
+}
+var valid2 = _errs7 === errors;
+if(!valid2){
+const err7 = {instancePath:instancePath+"/values",schemaPath:"#/properties/values/propertyNames",keyword:"propertyNames",params:{propertyName: key1},message:"property name must be valid"};
+if(vErrors === null){
+vErrors = [err7];
+}
+else {
+vErrors.push(err7);
+}
+errors++;
+}
+}
+for(const key2 in data1){
+let data2 = data1[key2];
+if((typeof data2 !== "string") && (data2 !== null)){
+const err8 = {instancePath:instancePath+"/values/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/$defs/CellValue/type",keyword:"type",params:{type: schema68.type},message:"must be string,null"};
+if(vErrors === null){
+vErrors = [err8];
+}
+else {
+vErrors.push(err8);
+}
+errors++;
+}
+if(typeof data2 === "string"){
+if(func1(data2) > 10000){
+const err9 = {instancePath:instancePath+"/values/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/$defs/CellValue/maxLength",keyword:"maxLength",params:{limit: 10000},message:"must NOT have more than 10000 characters"};
+if(vErrors === null){
+vErrors = [err9];
+}
+else {
+vErrors.push(err9);
+}
+errors++;
+}
+}
+}
+}
+else {
+const err10 = {instancePath:instancePath+"/values",schemaPath:"#/properties/values/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err10];
+}
+else {
+vErrors.push(err10);
+}
+errors++;
+}
+}
+}
+else {
+const err11 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err11];
+}
+else {
+vErrors.push(err11);
+}
+errors++;
+}
+validate45.errors = vErrors;
+return errors === 0;
+}
+validate45.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+
+
+function validate44(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate44.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.rows === undefined){
+const err0 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "rows"},message:"must have required property '"+"rows"+"'"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+for(const key0 in data){
+if(!(key0 === "rows")){
+const err1 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+}
+if(data.rows !== undefined){
+let data0 = data.rows;
+if(Array.isArray(data0)){
+if(data0.length > 1000){
+const err2 = {instancePath:instancePath+"/rows",schemaPath:"#/properties/rows/maxItems",keyword:"maxItems",params:{limit: 1000},message:"must NOT have more than 1000 items"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+if(data0.length < 1){
+const err3 = {instancePath:instancePath+"/rows",schemaPath:"#/properties/rows/minItems",keyword:"minItems",params:{limit: 1},message:"must NOT have fewer than 1 items"};
+if(vErrors === null){
+vErrors = [err3];
+}
+else {
+vErrors.push(err3);
+}
+errors++;
+}
+const len0 = data0.length;
+for(let i0=0; i0<len0; i0++){
+if(!(validate45(data0[i0], {instancePath:instancePath+"/rows/" + i0,parentData:data0,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate45.errors : vErrors.concat(validate45.errors);
+errors = vErrors.length;
+}
+}
+}
+else {
+const err4 = {instancePath:instancePath+"/rows",schemaPath:"#/properties/rows/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err4];
+}
+else {
+vErrors.push(err4);
+}
+errors++;
+}
+}
+}
+else {
+const err5 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err5];
+}
+else {
+vErrors.push(err5);
+}
+errors++;
+}
+validate44.errors = vErrors;
+return errors === 0;
+}
+validate44.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+
+
+function validate43(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate43.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.tables === undefined){
+const err0 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "tables"},message:"must have required property '"+"tables"+"'"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+for(const key0 in data){
+if(!(key0 === "tables")){
+const err1 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+}
+if(data.tables !== undefined){
+let data0 = data.tables;
+if(data0 && typeof data0 == "object" && !Array.isArray(data0)){
+for(const key1 in data0){
+const _errs4 = errors;
+if(typeof key1 === "string"){
+if(!pattern4.test(key1)){
+const err2 = {instancePath:instancePath+"/tables",schemaPath:"#/$defs/TableId/pattern",keyword:"pattern",params:{pattern: "^tbl_[0-9A-HJKMNP-TV-Z]{26}$"},message:"must match pattern \""+"^tbl_[0-9A-HJKMNP-TV-Z]{26}$"+"\"",propertyName:key1};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+}
+else {
+const err3 = {instancePath:instancePath+"/tables",schemaPath:"#/$defs/TableId/type",keyword:"type",params:{type: "string"},message:"must be string",propertyName:key1};
+if(vErrors === null){
+vErrors = [err3];
+}
+else {
+vErrors.push(err3);
+}
+errors++;
+}
+var valid1 = _errs4 === errors;
+if(!valid1){
+const err4 = {instancePath:instancePath+"/tables",schemaPath:"#/properties/tables/propertyNames",keyword:"propertyNames",params:{propertyName: key1},message:"property name must be valid"};
+if(vErrors === null){
+vErrors = [err4];
+}
+else {
+vErrors.push(err4);
+}
+errors++;
+}
+}
+for(const key2 in data0){
+if(!(validate44(data0[key2], {instancePath:instancePath+"/tables/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"),parentData:data0,parentDataProperty:key2,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate44.errors : vErrors.concat(validate44.errors);
+errors = vErrors.length;
+}
+}
+}
+else {
+const err5 = {instancePath:instancePath+"/tables",schemaPath:"#/properties/tables/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err5];
+}
+else {
+vErrors.push(err5);
+}
+errors++;
+}
+}
+}
+else {
+const err6 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err6];
+}
+else {
+vErrors.push(err6);
+}
+errors++;
+}
+validate43.errors = vErrors;
+return errors === 0;
+}
+validate43.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+
 
 function validate20(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://schemaforge.dev/contracts/canonical-schema/v1" */;
@@ -1856,7 +2222,7 @@ vErrors.push(err3);
 errors++;
 }
 for(const key0 in data){
-if(!((((key0 === "formatVersion") || (key0 === "dialect")) || (key0 === "schema")) || (key0 === "layout"))){
+if(!(((((key0 === "formatVersion") || (key0 === "dialect")) || (key0 === "schema")) || (key0 === "layout")) || (key0 === "data"))){
 const err4 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err4];
@@ -1900,6 +2266,12 @@ errors = vErrors.length;
 if(data.layout !== undefined){
 if(!(validate41(data.layout, {instancePath:instancePath+"/layout",parentData:data,parentDataProperty:"layout",rootData,dynamicAnchors}))){
 vErrors = vErrors === null ? validate41.errors : vErrors.concat(validate41.errors);
+errors = vErrors.length;
+}
+}
+if(data.data !== undefined){
+if(!(validate43(data.data, {instancePath:instancePath+"/data",parentData:data,parentDataProperty:"data",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate43.errors : vErrors.concat(validate43.errors);
 errors = vErrors.length;
 }
 }

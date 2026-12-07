@@ -1,0 +1,356 @@
+{
+  "data": {
+    "tables": {
+      "tbl_01JDA000000000000000000001": {
+        "rows": [
+          {
+            "id": "row_01JDA000000000000000000001",
+            "values": {
+              "col_01JDA000000000000000000001": "1",
+              "col_01JDA000000000000000000002": "O'Brien",
+              "col_01JDA000000000000000000003": "ob@example.com"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000002",
+            "values": {
+              "col_01JDA000000000000000000001": "2",
+              "col_01JDA000000000000000000002": "'); DROP TABLE customer; --",
+              "col_01JDA000000000000000000003": null
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000003",
+            "values": {
+              "col_01JDA000000000000000000001": "3",
+              "col_01JDA000000000000000000002": "Zoë 😀"
+            }
+          }
+        ]
+      },
+      "tbl_01JDA000000000000000000002": {
+        "rows": [
+          {
+            "id": "row_01JDA000000000000000000011",
+            "values": {
+              "col_01JDA000000000000000000011": "10",
+              "col_01JDA000000000000000000012": "1",
+              "col_01JDA000000000000000000013": "12.50",
+              "col_01JDA000000000000000000014": "2026-12-08 10:00:00+01:00",
+              "col_01JDA000000000000000000015": "true",
+              "col_01JDA000000000000000000016": "back\\slash and 'quotes'"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000012",
+            "values": {
+              "col_01JDA000000000000000000012": "2",
+              "col_01JDA000000000000000000013": null,
+              "col_01JDA000000000000000000016": "line one\nline two"
+            }
+          }
+        ]
+      },
+      "tbl_01JDA000000000000000000003": {
+        "rows": [
+          {
+            "id": "row_01JDA000000000000000000021",
+            "values": {
+              "col_01JDA000000000000000000021": "0b7e2b0a-58a4-4d1c-9a5e-2f0c7f1d3a11",
+              "col_01JDA000000000000000000022": "2026-02-28",
+              "col_01JDA000000000000000000023": "23:59:59.5",
+              "col_01JDA000000000000000000024": "P1Y2M3DT4H5M6.5S",
+              "col_01JDA000000000000000000025": "{\"a\": [1, 2], \"b\": null}",
+              "col_01JDA000000000000000000026": "\\x00ff10",
+              "col_01JDA000000000000000000027": "-1.5e10",
+              "col_01JDA000000000000000000028": "ab"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JDA000000000000000000001": {
+        "x": 416,
+        "y": 64
+      },
+      "tbl_01JDA000000000000000000002": {
+        "x": 96,
+        "y": 64
+      },
+      "tbl_01JDA000000000000000000003": {
+        "x": 736,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [
+      {
+        "childColumnIds": [
+          "col_01JDA000000000000000000012"
+        ],
+        "childTableId": "tbl_01JDA000000000000000000002",
+        "id": "fk_01JDA000000000000000000001",
+        "name": null,
+        "onDelete": "NO ACTION",
+        "onUpdate": "NO ACTION",
+        "parentColumnIds": [
+          "col_01JDA000000000000000000001"
+        ],
+        "parentTableId": "tbl_01JDA000000000000000000001"
+      }
+    ],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "integer",
+            "default": null,
+            "id": "col_01JDA000000000000000000001",
+            "identity": false,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "varchar",
+            "default": null,
+            "id": "col_01JDA000000000000000000002",
+            "identity": false,
+            "length": 40,
+            "name": "name",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "varchar",
+            "default": null,
+            "id": "col_01JDA000000000000000000003",
+            "identity": false,
+            "length": 60,
+            "name": "email",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JDA000000000000000000001",
+        "indexes": [],
+        "name": "customer",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JDA000000000000000000001"
+          ],
+          "id": "pk_01JDA000000000000000000001",
+          "name": null
+        },
+        "uniqueConstraints": [
+          {
+            "columnIds": [
+              "col_01JDA000000000000000000003"
+            ],
+            "id": "uq_01JDA000000000000000000010",
+            "name": null
+          }
+        ]
+      },
+      {
+        "columns": [
+          {
+            "dataType": "bigint",
+            "default": null,
+            "id": "col_01JDA000000000000000000011",
+            "identity": true,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "integer",
+            "default": null,
+            "id": "col_01JDA000000000000000000012",
+            "identity": false,
+            "length": null,
+            "name": "customer_id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "numeric",
+            "default": null,
+            "id": "col_01JDA000000000000000000013",
+            "identity": false,
+            "length": null,
+            "name": "total",
+            "nullable": true,
+            "precision": 10,
+            "scale": 2
+          },
+          {
+            "dataType": "timestamptz",
+            "default": null,
+            "id": "col_01JDA000000000000000000014",
+            "identity": false,
+            "length": null,
+            "name": "placed_at",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "boolean",
+            "default": "false",
+            "id": "col_01JDA000000000000000000015",
+            "identity": false,
+            "length": null,
+            "name": "paid",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "text",
+            "default": null,
+            "id": "col_01JDA000000000000000000016",
+            "identity": false,
+            "length": null,
+            "name": "note",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JDA000000000000000000002",
+        "indexes": [],
+        "name": "purchase",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JDA000000000000000000011"
+          ],
+          "id": "pk_01JDA000000000000000000002",
+          "name": null
+        },
+        "uniqueConstraints": []
+      },
+      {
+        "columns": [
+          {
+            "dataType": "uuid",
+            "default": null,
+            "id": "col_01JDA000000000000000000021",
+            "identity": false,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "date",
+            "default": null,
+            "id": "col_01JDA000000000000000000022",
+            "identity": false,
+            "length": null,
+            "name": "day",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "time",
+            "default": null,
+            "id": "col_01JDA000000000000000000023",
+            "identity": false,
+            "length": null,
+            "name": "at",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "interval",
+            "default": null,
+            "id": "col_01JDA000000000000000000024",
+            "identity": false,
+            "length": null,
+            "name": "span",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "jsonb",
+            "default": null,
+            "id": "col_01JDA000000000000000000025",
+            "identity": false,
+            "length": null,
+            "name": "doc",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "bytea",
+            "default": null,
+            "id": "col_01JDA000000000000000000026",
+            "identity": false,
+            "length": null,
+            "name": "raw",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "double precision",
+            "default": null,
+            "id": "col_01JDA000000000000000000027",
+            "identity": false,
+            "length": null,
+            "name": "ratio",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "char",
+            "default": null,
+            "id": "col_01JDA000000000000000000028",
+            "identity": false,
+            "length": 3,
+            "name": "code",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JDA000000000000000000003",
+        "indexes": [],
+        "name": "value_kinds",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JDA000000000000000000021"
+          ],
+          "id": "pk_01JDA000000000000000000003",
+          "name": null
+        },
+        "uniqueConstraints": []
+      }
+    ]
+  }
+}

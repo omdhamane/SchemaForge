@@ -1,0 +1,125 @@
+{
+  "data": {
+    "tables": {
+      "tbl_01JDA000000000000000000003": {
+        "rows": [
+          {
+            "id": "row_01JDA000000000000000000051",
+            "values": {
+              "col_01JDA000000000000000000041": "1",
+              "col_01JDA000000000000000000044": "2"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000052",
+            "values": {
+              "col_01JDA000000000000000000041": "2",
+              "col_01JDA000000000000000000044": "1"
+            }
+          },
+          {
+            "id": "row_01JDA000000000000000000053",
+            "values": {
+              "col_01JDA000000000000000000041": "3",
+              "col_01JDA000000000000000000044": "1"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "dialect": "postgresql",
+  "formatVersion": 1,
+  "layout": {
+    "tables": {
+      "tbl_01JDA000000000000000000003": {
+        "x": 96,
+        "y": 64
+      }
+    },
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  },
+  "schema": {
+    "foreignKeys": [
+      {
+        "childColumnIds": [
+          "col_01JDA000000000000000000044"
+        ],
+        "childTableId": "tbl_01JDA000000000000000000003",
+        "id": "fk_01JDA000000000000000000002",
+        "name": null,
+        "onDelete": "NO ACTION",
+        "onUpdate": "NO ACTION",
+        "parentColumnIds": [
+          "col_01JDA000000000000000000041"
+        ],
+        "parentTableId": "tbl_01JDA000000000000000000003"
+      }
+    ],
+    "tables": [
+      {
+        "columns": [
+          {
+            "dataType": "integer",
+            "default": null,
+            "id": "col_01JDA000000000000000000041",
+            "identity": false,
+            "length": null,
+            "name": "id",
+            "nullable": false,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "char",
+            "default": null,
+            "id": "col_01JDA000000000000000000042",
+            "identity": false,
+            "length": 4,
+            "name": "team_code",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "integer",
+            "default": null,
+            "id": "col_01JDA000000000000000000043",
+            "identity": false,
+            "length": null,
+            "name": "team_region",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          },
+          {
+            "dataType": "integer",
+            "default": null,
+            "id": "col_01JDA000000000000000000044",
+            "identity": false,
+            "length": null,
+            "name": "mentor_id",
+            "nullable": true,
+            "precision": null,
+            "scale": null
+          }
+        ],
+        "id": "tbl_01JDA000000000000000000003",
+        "indexes": [],
+        "name": "member",
+        "primaryKey": {
+          "columnIds": [
+            "col_01JDA000000000000000000041"
+          ],
+          "id": "pk_01JDA000000000000000000003",
+          "name": null
+        },
+        "uniqueConstraints": []
+      }
+    ]
+  }
+}

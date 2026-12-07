@@ -84,6 +84,18 @@ export type ForeignKeyId = string;
  * via the `definition` "ReferentialAction".
  */
 export type ReferentialAction = "NO ACTION" | "RESTRICT" | "CASCADE" | "SET NULL" | "SET DEFAULT";
+/**
+ * This interface was referenced by `Model`'s JSON-Schema
+ * via the `definition` "RowId".
+ */
+export type RowId = string;
+/**
+ * A value in PostgreSQL's input form, or null for NULL (feature 010). A column without a key in `values` is not set: its default or identity applies.
+ *
+ * This interface was referenced by `Model`'s JSON-Schema
+ * via the `definition` "CellValue".
+ */
+export type CellValue = string | null;
 
 /**
  * SchemaForge canonical model file, format version 1 (PostgreSQL). Normative summary: specs/001-visual-schema-editor/contracts/canonical-schema-v1.md. Structural rules only; semantic rules (references, uniqueness, type applicability) are in contracts/validation-rules.md so work-in-progress files still open.
@@ -93,6 +105,7 @@ export interface Model {
   dialect: "postgresql";
   schema: Schema;
   layout: Layout;
+  data?: Data;
 }
 /**
  * This interface was referenced by `Model`'s JSON-Schema
@@ -204,4 +217,36 @@ export interface Viewport {
   x: number;
   y: number;
   zoomPercent: number;
+}
+/**
+ * Table rows (feature 010, additive). Written only when a table has rows; semantic rules SF-V100 - SF-V108.
+ *
+ * This interface was referenced by `Model`'s JSON-Schema
+ * via the `definition` "Data".
+ */
+export interface Data {
+  tables: {
+    [k: string]: TableData | undefined;
+  };
+}
+/**
+ * This interface was referenced by `Model`'s JSON-Schema
+ * via the `definition` "TableData".
+ */
+export interface TableData {
+  /**
+   * @minItems 1
+   * @maxItems 1000
+   */
+  rows: [Row, ...Row[]];
+}
+/**
+ * This interface was referenced by `Model`'s JSON-Schema
+ * via the `definition` "Row".
+ */
+export interface Row {
+  id: RowId;
+  values: {
+    [k: string]: CellValue | undefined;
+  };
 }

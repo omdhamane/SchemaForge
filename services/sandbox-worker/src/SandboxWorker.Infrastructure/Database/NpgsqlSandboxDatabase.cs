@@ -175,7 +175,43 @@ public sealed partial class NpgsqlSandboxDatabase(SandboxDbSettings settings, Ti
         ArgumentNullException.ThrowIfNull(run);
         await using var connection = new NpgsqlConnection(settings.RunConnectionString(run));
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        return await Catalog.ReadAsync(connection, cancellationToken).ConfigureAwait(false);
+        var tables = await Catalog.ReadAsync(connection, cancellationToken).ConfigureAwait(false);
+        // Feature 010 (ADR-0016): the stored rows of each table, as the run role, in its own run
+        // database. Identifiers come from the catalog and are quoted; nothing user-typed is SQL.
+        var withRows = new List<IntrospectedTable>(tables.Count);
+        foreach (var table in tables)
+        {
+            withRows.Add(table with { Rows = await ReadRowsAsync(connection, table, cancellationToken).ConfigureAwait(false) });
+        }
+        return withRows;
+    }
+
+    private static async Task<IntrospectedRows?> ReadRowsAsync(NpgsqlConnection connection, IntrospectedTable table, CancellationToken cancellationToken)
+    {
+        var name = $"{StoredRows.Quote(table.Schema)}.{StoredRows.Quote(table.Name)}";
+        var total = await ScalarAsync<long>(connection, $"SELECT count(*) FROM {name}", cancellationToken).ConfigureAwait(false);
+        if (total == 0 || table.Columns.Count == 0)
+        {
+            return null;
+        }
+
+        var columns = table.Columns.OrderBy(c => c.Position).Select(c => c.Name).ToList();
+        var select = string.Join(", ", columns.Select(c => $"{StoredRows.Quote(c)}::text"));
+        var values = new List<IReadOnlyList<string?>>();
+        await using (var command = new NpgsqlCommand($"SELECT {select} FROM {name} ORDER BY ctid LIMIT {StoredRows.Limit}", connection))
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+        {
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var row = new string?[columns.Count];
+                for (var i = 0; i < columns.Count; i++)
+                {
+                    row[i] = StoredRows.Cut(reader.IsDBNull(i) ? null : reader.GetString(i));
+                }
+                values.Add(row);
+            }
+        }
+        return new IntrospectedRows(columns, values, (int)Math.Min(total, int.MaxValue));
     }
 
     public async Task TeardownAsync(string runName, CancellationToken cancellationToken)

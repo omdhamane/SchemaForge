@@ -137,6 +137,36 @@
                 }
               }
             }
+          },
+          "rows": {
+            "title": "ResultRows",
+            "description": "Feature 010 (ADR-0016): up to 100 stored rows, values as text cut at 200 characters, and the table's row count. Absent for a table without rows.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["columns", "values", "total"],
+            "properties": {
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "values": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": ["string", "null"],
+                    "maxLength": 201
+                  }
+                }
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
           }
         }
       }

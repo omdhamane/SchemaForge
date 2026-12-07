@@ -8,12 +8,38 @@ public sealed record IntrospectedConstraint(string Name, string Kind, IReadOnlyL
 
 public sealed record IntrospectedIndex(string Name, IReadOnlyList<string> Columns, bool Unique, string Method);
 
+/// <summary>
+/// Feature 010 (ADR-0016; specs/010-table-data/contracts/sandbox-rows.md): up to
+/// <see cref="StoredRows.Limit"/> stored rows of a table, values as text cut at
+/// <see cref="StoredRows.MaxValueLength"/> characters, and the table's row count.
+/// </summary>
+public sealed record IntrospectedRows(IReadOnlyList<string> Columns, IReadOnlyList<IReadOnlyList<string?>> Values, int Total);
+
 public sealed record IntrospectedTable(
     string Schema,
     string Name,
     IReadOnlyList<IntrospectedColumn> Columns,
     IReadOnlyList<IntrospectedConstraint> Constraints,
-    IReadOnlyList<IntrospectedIndex> Indexes);
+    IReadOnlyList<IntrospectedIndex> Indexes,
+    IntrospectedRows? Rows = null);
+
+/// <summary>Limits of the stored-row read-back (feature 010).</summary>
+public static class StoredRows
+{
+    public const int Limit = 100;
+    public const int MaxValueLength = 200;
+
+    /// <summary>A value as returned: NULL stays null; longer text is cut and ends with "…".</summary>
+    public static string? Cut(string? value) =>
+        value is null || value.Length <= MaxValueLength ? value : string.Concat(value.AsSpan(0, MaxValueLength), "…");
+
+    /// <summary>A double-quoted identifier (embedded quotes doubled).</summary>
+    public static string Quote(string identifier)
+    {
+        ArgumentNullException.ThrowIfNull(identifier);
+        return "\"" + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+    }
+}
 
 /// <summary>
 /// The result of a succeeded run (FR-021; contracts/execution.md §4): mapping of catalog codes and a

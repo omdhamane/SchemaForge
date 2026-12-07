@@ -32,5 +32,9 @@ namespace SchemaForge.Contracts.SchemaEngineClient.Models
         #pragma warning disable CS1591
         ForeignKey,
         #pragma warning restore CS1591
+        [EnumMember(Value = "row")]
+        #pragma warning disable CS1591
+        Row,
+        #pragma warning restore CS1591
     }
 }

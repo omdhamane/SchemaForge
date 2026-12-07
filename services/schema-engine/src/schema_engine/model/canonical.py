@@ -207,6 +207,41 @@ class Layout(BaseModel):
     viewport: Viewport
 
 
+type CellValue = Annotated[
+    str | None,
+    Field(
+        description="A value in PostgreSQL's input form, or null for NULL (feature 010). A column without a key in `values` is not set: its default or identity applies.",
+        max_length=10000,
+        title="CellValue",
+    ),
+]
+
+
+class Row(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+    )
+    id: Annotated[str, Field(pattern="^row_[0-9A-HJKMNP-TV-Z]{26}$", title="RowId")]
+    values: dict[ColumnId, CellValue]
+
+
+class TableData(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+    )
+    rows: Annotated[list[Row], Field(max_length=1000, min_length=1)]
+
+
+class Data(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+    )
+    tables: dict[TableId, TableData]
+
+
 class Model(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -216,3 +251,4 @@ class Model(BaseModel):
     dialect: Literal["postgresql"]
     schema_: Annotated[Schema, Field(alias="schema")]
     layout: Layout
+    data: Data | None = None

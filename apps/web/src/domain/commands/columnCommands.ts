@@ -1,4 +1,5 @@
 /** Column commands (T043, FR-020–FR-023, Edge Cases). */
+import { withoutColumnData } from "./dataCommands";
 import { defineCommand } from "./core";
 import { NAME_IN_USE, nextDefaultName, ok, reject, sameName, updateTable } from "./helpers";
 import { acceptsLength, acceptsPrecisionScale, isIntegerType, type DataType } from "../dataTypes";
@@ -223,11 +224,13 @@ export function deleteColumn(columnId: string) {
       indexes: t.indexes.flatMap((i) => without(i, columnId) ?? []),
     }));
     if (!next) return reject(COLUMN_NOT_FOUND);
+    // Feature 010 (FR-003): its values go with it, in the same undo step.
+    const withoutData = withoutColumnData(next, found.table.id, columnId);
     return ok({
-      ...next,
+      ...withoutData,
       schema: {
-        ...next.schema,
-        foreignKeys: next.schema.foreignKeys.filter(
+        ...withoutData.schema,
+        foreignKeys: withoutData.schema.foreignKeys.filter(
           (fk) => !fk.childColumnIds.includes(columnId) && !fk.parentColumnIds.includes(columnId),
         ),
       },

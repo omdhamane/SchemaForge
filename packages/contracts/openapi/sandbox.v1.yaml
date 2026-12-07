@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SchemaForge sandbox API
-  version: 1.0.0
+  version: 1.1.0
   description: >
     Sandbox runs of a saved project revision (feature 005, FR-001 – FR-034). Every operation
     requires a valid access token; the owner is always the token's subject. Another user's project
@@ -329,6 +329,20 @@ components:
                     columns: { type: array, items: { type: string } }
                     unique: { type: boolean }
                     method: { type: string }
+              rows:
+                description: >
+                  Feature 010 (ADR-0016): up to 100 stored rows (values as text, cut at 200
+                  characters) and the table's row count. Absent for a table without rows.
+                type: object
+                additionalProperties: false
+                required: [columns, values, total]
+                properties:
+                  columns: { type: array, items: { type: string } }
+                  values:
+                    type: array
+                    maxItems: 100
+                    items: { type: array, items: { type: [string, "null"], maxLength: 201 } }
+                  total: { type: integer, minimum: 0 }
     Error:
       type: object
       additionalProperties: false

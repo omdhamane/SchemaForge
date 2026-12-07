@@ -1,4 +1,5 @@
 /** Table commands (T042, FR-010–FR-013). */
+import { withoutTableData } from "./dataCommands";
 import { defineCommand } from "./core";
 import { NAME_IN_USE, nextDefaultName, ok, reject, sameName } from "./helpers";
 import { findFreePosition } from "../layout/placement";
@@ -73,8 +74,9 @@ export function deleteTable(tableId: string) {
   return defineCommand("table.delete", (model) => {
     if (!findTable(model, tableId)) return reject("Table not found");
     const { [tableId]: _removed, ...positions } = model.layout.tables;
+    // Feature 010 (FR-003): its rows go with it, in the same undo step.
     return ok({
-      ...model,
+      ...withoutTableData(model, tableId),
       schema: {
         tables: model.schema.tables.filter((t) => t.id !== tableId),
         foreignKeys: model.schema.foreignKeys.filter(

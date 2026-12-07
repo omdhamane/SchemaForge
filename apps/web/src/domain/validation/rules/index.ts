@@ -5,6 +5,7 @@
 import { createValidationEngine, type Rule, type ValidationEngine } from "../engine";
 import { COLUMN_RULES } from "./columns";
 import { CONSTRAINT_RULES } from "./constraints";
+import { DATA_RULES } from "./data";
 import { FOREIGN_KEY_RULES } from "./foreignKeys";
 import { INTEGRITY_RULES } from "./integrity";
 import { NAME_RULES } from "./names";
@@ -17,6 +18,7 @@ export const ALL_RULES: readonly Rule[] = [
   ...CONSTRAINT_RULES,
   ...FOREIGN_KEY_RULES,
   ...INTEGRITY_RULES,
+  ...DATA_RULES,
 ];
 
 /** The engine used by the editor, with every implemented rule registered. */

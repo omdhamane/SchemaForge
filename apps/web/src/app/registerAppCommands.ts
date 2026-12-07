@@ -2,7 +2,8 @@
  * Registers every editor command (T098, FR-090): each essential action is a command, so it is
  * reachable from the command palette and, where listed, a shortcut (contracts/ui-commands.md).
  */
-import { registerCanvasActions } from "./registerCanvasActions";
+import { dataGridStore } from "./data/store";
+import { actionTableId, registerCanvasActions } from "./registerCanvasActions";
 import { registerCanvasKeyboardCommands } from "./canvasKeyboard";
 import type { CommandRegistry } from "./commands";
 import { registerCoreCommands } from "./registerCoreCommands";
@@ -72,6 +73,38 @@ export function registerAppCommands({
       shortcuts: [],
       scope: "global",
       run: () => sqlImport?.open(),
+    }),
+    // Feature 010 (FR-010, FR-043): the data grid for the selected or focused table, and the
+    // sandbox check of the saved revision's rows (server projects only).
+    registry.register({
+      id: "data.edit",
+      title: "Edit data…",
+      shortcuts: [],
+      scope: "global",
+      isEnabled: () => actionTableId(editor) !== null,
+      run: () => {
+        const tableId = actionTableId(editor);
+        if (tableId) dataGridStore.getState().open(tableId);
+      },
+    }),
+    registry.register({
+      id: "data.checkInSandbox",
+      title: "Check data in sandbox",
+      shortcuts: [],
+      scope: "global",
+      isEnabled: () => sandbox !== undefined && source.getState().source.kind === "server",
+      run: () => {
+        if (!sandbox || source.getState().source.kind !== "server") {
+          ui.getState().openAlert({
+            title: "Check data in sandbox",
+            message:
+              "The sandbox runs a saved project. Sign in and save the model as a project first.",
+          });
+          return;
+        }
+        dataGridStore.getState().close();
+        sandbox.request();
+      },
     }),
     registry.register({
       id: "export.image",

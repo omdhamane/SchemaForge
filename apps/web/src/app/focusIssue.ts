@@ -3,6 +3,7 @@
  * canvas tab stop, ask the canvas to center that table, highlight the target, and focus the
  * matching Properties field once it has rendered.
  */
+import { dataGridStore } from "./data/store";
 import type { EditorStore } from "./store";
 import { domIds, type UiStore } from "./ui";
 import type { Issue, TargetKind } from "@/domain/validation/engine";
@@ -22,6 +23,9 @@ export function issueFieldId(kind: TargetKind, id: string): string {
       return `index-name-${id}`;
     case "foreignKey":
       return `fk-on-delete-${id}`;
+    case "row":
+      // Feature 010: the data grid focuses the cell itself (dataGridStore.open).
+      return `data-row-${id}`;
   }
 }
 
@@ -30,6 +34,16 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 export function createFocusIssue(editor: EditorStore, ui: UiStore) {
   return async function focusIssue(issue: Issue): Promise<void> {
     const state = editor.getState();
+    if (issue.targetKind === "row") {
+      // Feature 010: a data issue opens the table's rows at the cell.
+      if (issue.tableId) {
+        dataGridStore.getState().open(issue.tableId, {
+          rowId: issue.targetId,
+          columnId: issue.columnId ?? null,
+        });
+      }
+      return;
+    }
     state.select({ kind: issue.targetKind, id: issue.targetId });
     ui.getState().setIssueHighlight({
       targetKind: issue.targetKind,
