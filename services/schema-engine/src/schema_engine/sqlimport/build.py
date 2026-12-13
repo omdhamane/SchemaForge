@@ -6,6 +6,7 @@ may come before the table they refer to. Element IDs are created in script order
 orders by ID), and a constraint or index name equal to its derived name is stored as `null`.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -46,9 +47,11 @@ class _Pending:
 
 
 class _Builder:
-    def __init__(self, report: Report, ids: IdFactory) -> None:
+    def __init__(self, report: Report, ids: IdFactory, fold: bool = False) -> None:
         self.report = report
         self.ids = ids
+        # SQL Server names match without regard to case (its default collation); feature 012.
+        self.key: Callable[[str], str] = str.casefold if fold else str
         self.tables: dict[str, _Table] = {}
         self.order: list[_Table] = []
         self.pending: list[_Pending] = []
@@ -59,8 +62,8 @@ class _Builder:
 
     def create_table(self, statement: CreateTable) -> None:
         name = statement.name
-        if name.name in self.tables:
-            first = self.tables[name.name].line
+        if self.key(name.name) in self.tables:
+            first = self.tables[self.key(name.name)].line
             self.report.add(
                 Code.DUPLICATE_TABLE,
                 name.token.line,
@@ -79,7 +82,7 @@ class _Builder:
             "indexes": [],
         }
         table = _Table(data, name.token.line)
-        self.tables[name.name] = table
+        self.tables[self.key(name.name)] = table
         self.order.append(table)
         for column in statement.columns:
             self.column(table, column)
@@ -92,7 +95,7 @@ class _Builder:
     def column(self, table: _Table, column: ColumnDef) -> None:
         name = column.name
         element = f"column {table.data['name']}.{name.name}"
-        if name.name in table.columns:
+        if self.key(name.name) in table.columns:
             self.report.add(
                 Code.DUPLICATE_NAME,
                 name.token.line,
@@ -156,7 +159,7 @@ class _Builder:
         default: str | None = None
         if column.default is not None:
             token = column.default_token or name.token
-            if identity or default_form(column.default) is None:
+            if identity or not column.default_supported or default_form(column.default) is None:
                 self.report.add(
                     Code.DEFAULT_DROPPED,
                     token.line,
@@ -179,7 +182,7 @@ class _Builder:
             "default": default,
             "identity": identity,
         }
-        table.columns[name.name] = data
+        table.columns[self.key(name.name)] = data
         table.data["columns"].append(data)
 
     def queue_constraint(self, table: Ref, constraint: Constraint) -> None:
@@ -207,7 +210,7 @@ class _Builder:
     def resolve_columns(self, table: _Table, refs: list[Ref], element: str) -> list[str] | None:
         ids: list[str] = []
         for ref in refs:
-            column = table.columns.get(ref.name)
+            column = table.columns.get(self.key(ref.name))
             if column is None:
                 self.missing(
                     ref,
@@ -220,7 +223,7 @@ class _Builder:
         return ids
 
     def table_of(self, ref: Ref, element: str) -> _Table | None:
-        table = self.tables.get(ref.name)
+        table = self.tables.get(self.key(ref.name))
         if table is None:
             self.missing(
                 ref,
@@ -383,8 +386,11 @@ class _Builder:
                 return
 
 
-def build(parsed: list[Parsed], report: Report, ids: IdFactory) -> dict[str, Any]:
-    builder = _Builder(report, ids)
+def build(
+    parsed: list[Parsed], report: Report, ids: IdFactory, *, fold: bool = False
+) -> dict[str, Any]:
+    """`fold`: match table and column names without regard to case (SQL Server)."""
+    builder = _Builder(report, ids, fold)
     for statement in parsed:
         if isinstance(statement, CreateTable):
             builder.create_table(statement)

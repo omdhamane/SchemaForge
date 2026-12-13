@@ -1,0 +1,887 @@
+{
+  "document": {
+    "formatVersion": 1,
+    "dialect": "postgresql",
+    "schema": {
+      "tables": [
+        {
+          "id": "tbl_01M9Q6MX0000000000000004K7",
+          "name": "Customer",
+          "columns": [
+            {
+              "id": "col_01M9Q6MX0000000000000004K8",
+              "name": "CustomerId",
+              "dataType": "integer",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": true
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004K9",
+              "name": "Email",
+              "dataType": "varchar",
+              "length": 256,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KA",
+              "name": "FullName",
+              "dataType": "varchar",
+              "length": 100,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KB",
+              "name": "Notes",
+              "dataType": "text",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": true,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KC",
+              "name": "CountryCode",
+              "dataType": "char",
+              "length": 2,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KD",
+              "name": "IsActive",
+              "dataType": "boolean",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": "true",
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KE",
+              "name": "ExternalKey",
+              "dataType": "uuid",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": "gen_random_uuid()",
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KF",
+              "name": "CreatedAt",
+              "dataType": "timestamp",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": "now()",
+              "identity": false
+            }
+          ],
+          "primaryKey": {
+            "id": "pk_01M9Q6MX0000000000000004KG",
+            "name": "PK_Customer",
+            "columnIds": ["col_01M9Q6MX0000000000000004K8"]
+          },
+          "uniqueConstraints": [],
+          "indexes": [
+            {
+              "id": "idx_01M9Q6MX0000000000000004MR",
+              "name": "IX_Customer_Email",
+              "columnIds": ["col_01M9Q6MX0000000000000004K9"],
+              "unique": true
+            }
+          ]
+        },
+        {
+          "id": "tbl_01M9Q6MX0000000000000004KH",
+          "name": "Product",
+          "columns": [
+            {
+              "id": "col_01M9Q6MX0000000000000004KJ",
+              "name": "ProductId",
+              "dataType": "integer",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": true
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KK",
+              "name": "Sku",
+              "dataType": "varchar",
+              "length": 32,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KM",
+              "name": "Name",
+              "dataType": "varchar",
+              "length": 200,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KN",
+              "name": "Description",
+              "dataType": "text",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": true,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KP",
+              "name": "Price",
+              "dataType": "numeric",
+              "length": null,
+              "precision": 19,
+              "scale": 4,
+              "nullable": false,
+              "default": "0",
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KQ",
+              "name": "Weight",
+              "dataType": "decimal",
+              "length": null,
+              "precision": 9,
+              "scale": 3,
+              "nullable": true,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KR",
+              "name": "Stock",
+              "dataType": "smallint",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": "0",
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KS",
+              "name": "Rating",
+              "dataType": "smallint",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": true,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KT",
+              "name": "Image",
+              "dataType": "bytea",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": true,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004KV",
+              "name": "Spec",
+              "dataType": "text",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": true,
+              "default": null,
+              "identity": false
+            }
+          ],
+          "primaryKey": {
+            "id": "pk_01M9Q6MX0000000000000004KW",
+            "name": "PK_Product",
+            "columnIds": ["col_01M9Q6MX0000000000000004KJ"]
+          },
+          "uniqueConstraints": [
+            {
+              "id": "uq_01M9Q6MX0000000000000004KX",
+              "name": "UQ_Product_Sku",
+              "columnIds": ["col_01M9Q6MX0000000000000004KK"]
+            }
+          ],
+          "indexes": []
+        },
+        {
+          "id": "tbl_01M9Q6MX0000000000000004KY",
+          "name": "Order",
+          "columns": [
+            {
+              "id": "col_01M9Q6MX0000000000000004KZ",
+              "name": "OrderId",
+              "dataType": "bigint",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": true
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004M0",
+              "name": "CustomerId",
+              "dataType": "integer",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004M1",
+              "name": "OrderDate",
+              "dataType": "timestamp",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": "now()",
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004M2",
+              "name": "ShippedAt",
+              "dataType": "timestamptz",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": true,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004M3",
+              "name": "Status",
+              "dataType": "varchar",
+              "length": 20,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": "'pending'",
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004M4",
+              "name": "Total",
+              "dataType": "decimal",
+              "length": null,
+              "precision": 18,
+              "scale": 2,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            }
+          ],
+          "primaryKey": {
+            "id": "pk_01M9Q6MX0000000000000004M5",
+            "name": "PK_Order",
+            "columnIds": ["col_01M9Q6MX0000000000000004KZ"]
+          },
+          "uniqueConstraints": [],
+          "indexes": [
+            {
+              "id": "idx_01M9Q6MX0000000000000004MS",
+              "name": "IX_Order_CustomerId_OrderDate",
+              "columnIds": ["col_01M9Q6MX0000000000000004M0", "col_01M9Q6MX0000000000000004M1"],
+              "unique": false
+            }
+          ]
+        },
+        {
+          "id": "tbl_01M9Q6MX0000000000000004M6",
+          "name": "Order Line",
+          "columns": [
+            {
+              "id": "col_01M9Q6MX0000000000000004M7",
+              "name": "OrderId",
+              "dataType": "bigint",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004M8",
+              "name": "LineNo",
+              "dataType": "smallint",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004M9",
+              "name": "ProductId",
+              "dataType": "integer",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004MA",
+              "name": "Quantity",
+              "dataType": "integer",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004MB",
+              "name": "UnitPrice",
+              "dataType": "numeric",
+              "length": null,
+              "precision": 19,
+              "scale": 4,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            }
+          ],
+          "primaryKey": {
+            "id": "pk_01M9Q6MX0000000000000004MC",
+            "name": "PK_Order_Line",
+            "columnIds": ["col_01M9Q6MX0000000000000004M7", "col_01M9Q6MX0000000000000004M8"]
+          },
+          "uniqueConstraints": [],
+          "indexes": []
+        },
+        {
+          "id": "tbl_01M9Q6MX0000000000000004MD",
+          "name": "Review",
+          "columns": [
+            {
+              "id": "col_01M9Q6MX0000000000000004ME",
+              "name": "ReviewId",
+              "dataType": "integer",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": true
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004MF",
+              "name": "ProductId",
+              "dataType": "integer",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004MG",
+              "name": "CustomerId",
+              "dataType": "integer",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": true,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004MH",
+              "name": "Stars",
+              "dataType": "smallint",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004MJ",
+              "name": "Body",
+              "dataType": "text",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": true,
+              "default": null,
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004MK",
+              "name": "PostedAt",
+              "dataType": "timestamp",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": "now()",
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004MM",
+              "name": "Status",
+              "dataType": "varchar",
+              "length": 10,
+              "precision": null,
+              "scale": null,
+              "nullable": false,
+              "default": "'new'",
+              "identity": false
+            },
+            {
+              "id": "col_01M9Q6MX0000000000000004MN",
+              "name": "ExpiresAt",
+              "dataType": "timestamp",
+              "length": null,
+              "precision": null,
+              "scale": null,
+              "nullable": true,
+              "default": null,
+              "identity": false
+            }
+          ],
+          "primaryKey": {
+            "id": "pk_01M9Q6MX0000000000000004MP",
+            "name": null,
+            "columnIds": ["col_01M9Q6MX0000000000000004ME"]
+          },
+          "uniqueConstraints": [],
+          "indexes": []
+        }
+      ],
+      "foreignKeys": [
+        {
+          "id": "fk_01M9Q6MX0000000000000004MQ",
+          "name": null,
+          "childTableId": "tbl_01M9Q6MX0000000000000004MD",
+          "childColumnIds": ["col_01M9Q6MX0000000000000004MF"],
+          "parentTableId": "tbl_01M9Q6MX0000000000000004KH",
+          "parentColumnIds": ["col_01M9Q6MX0000000000000004KJ"],
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION"
+        },
+        {
+          "id": "fk_01M9Q6MX0000000000000004MT",
+          "name": "FK_Order_Customer",
+          "childTableId": "tbl_01M9Q6MX0000000000000004KY",
+          "childColumnIds": ["col_01M9Q6MX0000000000000004M0"],
+          "parentTableId": "tbl_01M9Q6MX0000000000000004K7",
+          "parentColumnIds": ["col_01M9Q6MX0000000000000004K8"],
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION"
+        },
+        {
+          "id": "fk_01M9Q6MX0000000000000004MV",
+          "name": "FK_Order_Line_Order",
+          "childTableId": "tbl_01M9Q6MX0000000000000004M6",
+          "childColumnIds": ["col_01M9Q6MX0000000000000004M7"],
+          "parentTableId": "tbl_01M9Q6MX0000000000000004KY",
+          "parentColumnIds": ["col_01M9Q6MX0000000000000004KZ"],
+          "onDelete": "CASCADE",
+          "onUpdate": "NO ACTION"
+        },
+        {
+          "id": "fk_01M9Q6MX0000000000000004MW",
+          "name": "FK_Order_Line_Product",
+          "childTableId": "tbl_01M9Q6MX0000000000000004M6",
+          "childColumnIds": ["col_01M9Q6MX0000000000000004M9"],
+          "parentTableId": "tbl_01M9Q6MX0000000000000004KH",
+          "parentColumnIds": ["col_01M9Q6MX0000000000000004KJ"],
+          "onDelete": "NO ACTION",
+          "onUpdate": "NO ACTION"
+        },
+        {
+          "id": "fk_01M9Q6MX0000000000000004MX",
+          "name": "FK_Review_Customer",
+          "childTableId": "tbl_01M9Q6MX0000000000000004MD",
+          "childColumnIds": ["col_01M9Q6MX0000000000000004MG"],
+          "parentTableId": "tbl_01M9Q6MX0000000000000004K7",
+          "parentColumnIds": ["col_01M9Q6MX0000000000000004K8"],
+          "onDelete": "SET NULL",
+          "onUpdate": "NO ACTION"
+        }
+      ]
+    },
+    "layout": {
+      "tables": {},
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoomPercent": 100
+      }
+    }
+  },
+  "summary": {
+    "tables": 5,
+    "columns": 37,
+    "primaryKeys": 5,
+    "uniqueConstraints": 1,
+    "indexes": 2,
+    "relationships": 5,
+    "statements": 30,
+    "skipped": 37,
+    "changed": 3,
+    "errors": 0
+  },
+  "report": [
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 1,
+      "message": "`USE [Shop]` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 4,
+      "message": "`SET ANSI_NULLS ON` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 6,
+      "message": "`SET QUOTED_IDENTIFIER ON` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 20,
+      "message": "`WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLO…` isn't imported.",
+      "column": 2,
+      "element": "table Customer"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 20,
+      "message": "`ON [PRIMARY]` isn't imported.",
+      "column": 157,
+      "element": "table Customer"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 21,
+      "message": "`ON [PRIMARY]` isn't imported.",
+      "column": 3,
+      "element": "table Customer"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 21,
+      "message": "`TEXTIMAGE_ON [PRIMARY]` isn't imported.",
+      "column": 16,
+      "element": "table Customer"
+    },
+    {
+      "code": "SF-I003",
+      "severity": "changed",
+      "line": 34,
+      "message": "Column Product.Spec has type `[xml]`; imported as text.",
+      "column": 2,
+      "element": "column Product.Spec"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 38,
+      "message": "`WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLO…` isn't imported.",
+      "column": 2,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 38,
+      "message": "`ON [PRIMARY]` isn't imported.",
+      "column": 122,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 42,
+      "message": "`WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLO…` isn't imported.",
+      "column": 2,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 42,
+      "message": "`ON [PRIMARY]` isn't imported.",
+      "column": 122,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 43,
+      "message": "`ON [PRIMARY]` isn't imported.",
+      "column": 3,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 43,
+      "message": "`TEXTIMAGE_ON [PRIMARY]` isn't imported.",
+      "column": 16,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I014",
+      "severity": "changed",
+      "line": 47,
+      "message": "Column Order.OrderId: identity options `(1000,1)` removed.",
+      "column": 2,
+      "element": "column Order.OrderId"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 56,
+      "message": "`WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLO…` isn't imported.",
+      "column": 2,
+      "element": "table Order"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 56,
+      "message": "`ON [PRIMARY]` isn't imported.",
+      "column": 122,
+      "element": "table Order"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 57,
+      "message": "`ON [PRIMARY]` isn't imported.",
+      "column": 3,
+      "element": "table Order"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 66,
+      "message": "The computed column `[LineTotal] AS ([Quantity]*[UnitPrice])` isn't imported.",
+      "column": 2,
+      "element": "column Order Line.LineTotal"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 71,
+      "message": "`WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLO…` isn't imported.",
+      "column": 2,
+      "element": "table Order Line"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 71,
+      "message": "`ON [PRIMARY]` isn't imported.",
+      "column": 122,
+      "element": "table Order Line"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 72,
+      "message": "`ON [PRIMARY]` isn't imported.",
+      "column": 3,
+      "element": "table Order Line"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 79,
+      "message": "`CHECK ([Stars] BETWEEN 1 AND 5)` isn't imported.",
+      "column": 29,
+      "element": "column Review.Stars"
+    },
+    {
+      "code": "SF-I005",
+      "severity": "changed",
+      "line": 83,
+      "message": "Default `(dateadd(day,(30),getdate()))` of column Review.ExpiresAt isn't supported; removed.",
+      "column": 42,
+      "element": "column Review.ExpiresAt"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 90,
+      "message": "`WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNO…` isn't imported.",
+      "column": 2,
+      "element": "index IX_Customer_Email"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 90,
+      "message": "`ON [PRIMARY]` isn't imported.",
+      "column": 179,
+      "element": "index IX_Customer_Email"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 96,
+      "message": "`DESC` isn't imported.",
+      "column": 14,
+      "element": "index IX_Order_CustomerId_OrderDate"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 98,
+      "message": "`INCLUDE([Total])` isn't imported.",
+      "column": 1,
+      "element": "index IX_Order_CustomerId_OrderDate"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 98,
+      "message": "`WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP…` isn't imported.",
+      "column": 18,
+      "element": "index IX_Order_CustomerId_OrderDate"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 98,
+      "message": "`ON [PRIMARY]` isn't imported.",
+      "column": 173,
+      "element": "index IX_Order_CustomerId_OrderDate"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 100,
+      "message": "The condition `WHERE ([ShippedAt] IS NULL)` isn't imported.",
+      "column": 71,
+      "element": "index IX_Order_Open"
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 119,
+      "message": "`ALTER TABLE [dbo].[Order] CHECK CONSTRAINT [FK_Order_Customer]` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 125,
+      "message": "`ALTER TABLE [dbo].[Order Line] CHECK CONSTRAINT [FK_Order_Line_Order]` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 127,
+      "message": "`WITH NOCHECK` isn't imported.",
+      "column": 33,
+      "element": "table Order Line"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 134,
+      "message": "`CONSTRAINT [CK_Product_Price] CHECK (([Price]>=(0)))` isn't imported.",
+      "column": 46,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 137,
+      "message": "`CREATE VIEW [dbo].[OpenOrders]` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 142,
+      "message": "`CREATE PROCEDURE [dbo].[GetCustomerOrders]` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 151,
+      "message": "`CREATE TRIGGER [dbo].[trg_Order_Status]` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 158,
+      "message": "`ALTER TABLE [dbo].[Order] ENABLE TRIGGER [trg_Order_Status]` isn't imported.",
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 160,
+      "message": "`GRANT SELECT ON [dbo].[OpenOrders] TO [reporting]` isn't imported.",
+      "column": 1
+    }
+  ],
+  "dialect": "sqlserver"
+}

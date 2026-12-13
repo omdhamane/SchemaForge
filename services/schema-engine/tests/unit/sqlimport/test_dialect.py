@@ -1,6 +1,7 @@
 """Bug fix (feature 007): a SQL Server (T-SQL) script used to import as "0 objects" with one
 "`USE` isn't imported" item. Now `GO` separates statements, the dialect is recognized (SF-I015),
-and every statement is listed as skipped with its line."""
+and every statement is listed as skipped with its line. Since feature 012 this is what happens
+when the user chooses PostgreSQL for a T-SQL script."""
 
 from typing import Any
 
@@ -39,7 +40,9 @@ def statements(sql: str) -> int:
 
 
 def run(sql: str) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, int]]:
-    result = import_sql(sql.encode())
+    # PostgreSQL chosen explicitly: a T-SQL script keeps the feature 007 behaviour (feature 012
+    # reads it with the SQL Server rules under "auto"; see test_tsql.py).
+    result = import_sql(sql.encode(), dialect="postgresql")
     return result.document, result.report, result.summary
 
 

@@ -10,7 +10,9 @@ import {
   MAX_SQL_BYTES,
   type ImportResult,
   type ImportSummary,
+  type ReadDialect,
   type ReportItem,
+  type SqlDialect,
 } from "./requestImport";
 
 export type ImportStatus = "idle" | "reading" | "ready" | "refused" | "unavailable" | "creating";
@@ -19,6 +21,9 @@ export interface ImportSqlState {
   open: boolean;
   step: "script" | "review";
   text: string;
+  /** Feature 012: the dialect to read with ("auto" detects SQL Server), and the one used. */
+  dialect: SqlDialect;
+  readAs: ReadDialect | null;
   sourceName: string | null;
   status: ImportStatus;
   error: string | null;
@@ -33,6 +38,7 @@ export interface ImportSqlState {
   openDialog(): void;
   close(): void;
   setText(text: string): void;
+  setDialect(dialect: SqlDialect): void;
   setProjectName(name: string): void;
   chooseFile(file: { name: string; size: number; text(): Promise<string> }): Promise<void>;
   read(): Promise<void>;
@@ -43,7 +49,7 @@ export interface ImportSqlState {
 export type ImportSqlStore = StoreApi<ImportSqlState>;
 
 export interface ImportSqlDeps {
-  request(sql: string): Promise<ImportResult>;
+  request(sql: string, dialect: SqlDialect): Promise<ImportResult>;
   /** Table positions for the model (the editor's auto-layout). */
   layout(model: Model): Promise<Record<string, { x: number; y: number }>>;
   signedIn(): boolean;
@@ -60,6 +66,8 @@ const initial = {
   open: false,
   step: "script" as const,
   text: "",
+  dialect: "auto" as SqlDialect,
+  readAs: null,
   sourceName: null,
   status: "idle" as const,
   error: null,
@@ -79,6 +87,7 @@ export function createImportSqlStore(deps: ImportSqlDeps): ImportSqlStore {
     openDialog: () => set({ ...initial, open: true }),
     close: () => set({ open: false, status: "idle" }),
     setText: (text) => set({ text, error: null, status: "idle" }),
+    setDialect: (dialect) => set({ dialect, error: null, status: "idle" }),
     setProjectName: (projectName) => set({ projectName, projectError: null }),
 
     async chooseFile(file) {
@@ -98,13 +107,13 @@ export function createImportSqlStore(deps: ImportSqlDeps): ImportSqlStore {
     },
 
     async read() {
-      const { text } = get();
+      const { text, dialect } = get();
       if (utf8Bytes(text) > MAX_SQL_BYTES) {
         set({ status: "refused", error: "The script is larger than 1 MB." });
         return;
       }
       set({ status: "reading", error: null });
-      const result = await deps.request(text);
+      const result = await deps.request(text, dialect);
       if (result.kind === "refused") {
         set({ status: "refused", error: result.message });
         return;
@@ -124,6 +133,7 @@ export function createImportSqlStore(deps: ImportSqlDeps): ImportSqlStore {
         summary,
         report,
         model,
+        readAs: result.readAs ?? "postgresql",
         announcement:
           `Read ${summary.statements} statement${summary.statements === 1 ? "" : "s"}: ` +
           `${summary.tables} table${summary.tables === 1 ? "" : "s"}, ` +

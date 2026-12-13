@@ -73,18 +73,26 @@ paths:
   /api/v1/import-sql:
     post:
       operationId: importSql
-      summary: Read a PostgreSQL script and return the model it defines, with a report.
+      summary: Read a PostgreSQL or SQL Server script and return the model it defines, with a report.
       description: >
-        Feature 007. The script is read as text and never executed. Statements and clauses the
-        model can't represent are listed in the report with their line numbers (codes
-        SF-I001 - SF-I015); nothing is dropped silently. A SQL Server (T-SQL) script is
-        recognized (SF-I015) and every statement is listed as skipped. Limits: 1,048,576
+        Features 007 and 012. The script is read as text and never executed. Statements and
+        clauses the model can't represent are listed in the report with their line numbers (codes
+        SF-I001 - SF-I015); nothing is dropped silently. With `dialect=auto` (the default) a
+        SQL Server (T-SQL) script is read with the SQL Server rules; with `dialect=postgresql` it
+        is recognized (SF-I015) and every statement is listed as skipped. Limits: 1,048,576
         bytes, 10,000 statements, 3 seconds of parse time.
       parameters:
         - $ref: "#/components/parameters/RequestId"
+        - name: dialect
+          in: query
+          required: false
+          description: >
+            The rules to read the script with: `auto` (detect SQL Server, otherwise PostgreSQL),
+            `postgresql` or `sqlserver`. Another value is refused (422, SQL_REFUSED).
+          schema: { type: string, enum: [auto, postgresql, sqlserver], default: auto }
       requestBody:
         required: true
-        description: The PostgreSQL 17 script, UTF-8, at most 1,048,576 bytes.
+        description: The PostgreSQL 17 or SQL Server script, UTF-8, at most 1,048,576 bytes.
         content:
           text/plain:
             schema: { type: string }
@@ -257,7 +265,7 @@ components:
     ImportResult:
       type: object
       additionalProperties: false
-      required: [document, summary, report]
+      required: [document, summary, report, dialect]
       properties:
         document:
           description: A canonical model document (format version 1) without table positions.
@@ -267,6 +275,10 @@ components:
           type: array
           maxItems: 20000
           items: { $ref: "#/components/schemas/ImportReportItem" }
+        dialect:
+          description: The rules the script was read with (feature 012).
+          type: string
+          enum: [postgresql, sqlserver]
     ImportSummary:
       type: object
       additionalProperties: false

@@ -7,7 +7,7 @@ import { expectNoA11yViolations } from "./support/a11y";
 import { installFsAccessFake } from "./support/fsAccessFake";
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Import SQL" });
-const script = (page: Page) => dialog(page).getByRole("textbox", { name: "PostgreSQL script" });
+const script = (page: Page) => dialog(page).getByRole("textbox", { name: "SQL script" });
 
 async function open(page: Page) {
   await page.getByRole("banner").getByRole("button", { name: "File menu" }).click();
@@ -24,7 +24,7 @@ test.describe("SQL import limits", () => {
 
   test("a file over 1 MB is refused before reading", async ({ page }) => {
     let called = false;
-    await page.route("**/api/v1/import-sql", (route) => {
+    await page.route("**/api/v1/import-sql**", (route) => {
       called = true;
       return route.abort();
     });
@@ -43,7 +43,7 @@ test.describe("SQL import limits", () => {
   });
 
   test("the engine's refusal is shown with the limit, and the text is kept", async ({ page }) => {
-    await page.route("**/api/v1/import-sql", (route) =>
+    await page.route("**/api/v1/import-sql**", (route) =>
       route.fulfill({
         status: 422,
         contentType: "application/json",
@@ -64,7 +64,7 @@ test.describe("SQL import limits", () => {
   });
 
   test("unavailable: the editor says so and keeps working", async ({ page }) => {
-    await page.route("**/api/v1/import-sql", (route) =>
+    await page.route("**/api/v1/import-sql**", (route) =>
       route.fulfill({
         status: 503,
         contentType: "application/json",

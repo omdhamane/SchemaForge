@@ -23,7 +23,7 @@ const GOLDEN = readFileSync(
   "utf8",
 );
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Import SQL" });
-const script = (page: Page) => dialog(page).getByRole("textbox", { name: "PostgreSQL script" });
+const script = (page: Page) => dialog(page).getByRole("textbox", { name: "SQL script" });
 
 test.describe("SQL import @stack", () => {
   test("SchemaForge's own SQL comes back unchanged (US4)", async ({ page }) => {

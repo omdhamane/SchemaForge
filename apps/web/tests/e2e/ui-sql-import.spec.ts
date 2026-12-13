@@ -25,17 +25,25 @@ const SQL_SERVER_SQL = readFileSync(
   "utf8",
 );
 const SQL_SERVER = readFileSync(here("./fixtures/sql-import/sql-server.result.json"), "utf8");
+// Feature 012: the realistic SSMS script and what the engine returns for it (auto-detected).
+const SHOP_SQL = readFileSync(
+  here("../../../../packages/contracts/fixtures/sql-import/v1/dialect/sql-server-shop.sql"),
+  "utf8",
+);
+const SHOP = readFileSync(here("./fixtures/sql-import/sql-server-shop.result.json"), "utf8");
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 
 const canvas = (page: Page) => page.getByRole("main", { name: "Schema canvas" });
 const nodes = (page: Page) => canvas(page).locator("[data-table-id]");
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Import SQL" });
-const script = (page: Page) => dialog(page).getByRole("textbox", { name: "PostgreSQL script" });
+const script = (page: Page) => dialog(page).getByRole("textbox", { name: "SQL script" });
+const dialectSelect = (page: Page) => dialog(page).getByRole("combobox", { name: "Dialect" });
 
-async function stubEngine(page: Page, body: string) {
+async function stubEngine(page: Page, body: string, urls: string[] = []) {
   const requests: string[] = [];
-  await page.route("**/api/v1/import-sql", async (route) => {
+  await page.route("**/api/v1/import-sql**", async (route) => {
     requests.push(route.request().postData() ?? "");
+    urls.push(route.request().url());
     await route.fulfill({ status: 200, contentType: "application/json", body });
   });
   return requests;
@@ -158,6 +166,8 @@ test("keyboard only: from the palette to the canvas (FR-061)", async ({ page }) 
   await page.keyboard.press("Enter");
   await expect(script(page)).toBeFocused();
   await page.keyboard.type("CREATE TABLE a (id int);");
+  await page.keyboard.press("Tab"); // the dialect (feature 012)
+  await expect(dialectSelect(page)).toBeFocused();
   await page.keyboard.press("Tab"); // the file chooser button
   await page.keyboard.press("Tab"); // Cancel
   await page.keyboard.press("Tab"); // Read script
@@ -178,12 +188,14 @@ test("keyboard only: from the palette to the canvas (FR-061)", async ({ page }) 
   await expect(nodes(page)).toHaveCount(2);
 });
 
-test("a SQL Server script says so, lists every statement, and imports nothing (bug fix)", async ({
+test("PostgreSQL chosen for a SQL Server script: it says so, lists every statement, imports nothing", async ({
   page,
 }) => {
-  await stubEngine(page, SQL_SERVER);
+  const urls: string[] = [];
+  await stubEngine(page, SQL_SERVER, urls);
   await openFromFileMenu(page);
   await script(page).fill(SQL_SERVER_SQL);
+  await dialectSelect(page).selectOption("postgresql");
   await dialog(page).getByRole("button", { name: "Read script" }).click();
   await expect(dialog(page).getByRole("heading", { name: "What will be imported" })).toBeFocused();
   await expect(dialog(page).getByRole("alert")).toHaveText(
@@ -201,5 +213,39 @@ test("a SQL Server script says so, lists every statement, and imports nothing (b
   await importButton.dispatchEvent("click");
   await expect(dialog(page)).toBeVisible();
   await expect(nodes(page)).toHaveCount(0);
+  expect(new URL(urls[0]!).searchParams.get("dialect")).toBe("postgresql");
   await expectNoA11yViolations(page);
+});
+
+test("a SQL Server script is detected and imported, with every skipped line reported (feature 012)", async ({
+  page,
+}) => {
+  const urls: string[] = [];
+  const requests = await stubEngine(page, SHOP, urls);
+  await openFromFileMenu(page);
+  await expect(dialectSelect(page)).toHaveValue("auto");
+  await script(page).fill(SHOP_SQL);
+  await dialog(page).getByRole("button", { name: "Read script" }).click();
+  await expect(dialog(page).getByRole("heading", { name: "What will be imported" })).toBeFocused();
+  expect(new URL(urls[0]!).searchParams.get("dialect")).toBe("auto");
+  expect(requests[0]).toBe(SHOP_SQL);
+  await expect(dialog(page).getByTestId("import-read-as")).toHaveText("Read as SQL Server (T-SQL)");
+  await expect(dialog(page).getByRole("alert")).toHaveCount(0);
+  await expect(dialog(page).getByRole("definition").first()).toHaveText("5"); // Tables
+  await expect(dialog(page)).toContainText("`USE [Shop]` isn't imported.");
+  await expect(dialog(page)).toContainText(
+    "`CREATE PROCEDURE [dbo].[GetCustomerOrders]` isn't imported.",
+  );
+  await expect(dialog(page)).toContainText(
+    "`ALTER TABLE [dbo].[Order] CHECK CONSTRAINT [FK_Order_Customer]` isn't imported.",
+  );
+  await expectNoA11yViolations(page);
+  await dialog(page).getByRole("button", { name: "Import", exact: true }).click();
+  await expect(dialog(page)).toBeHidden();
+  // The canvas renders only the tables in view; the model has all five (two naming warnings:
+  // "Order" is a reserved word, "Order Line" needs quoting).
+  await expect(nodes(page).first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Validation: 0 errors, 2 warnings" }),
+  ).toBeVisible();
 });

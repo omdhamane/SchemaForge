@@ -48,8 +48,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Read a PostgreSQL script and return the model it defines, with a report.
-         * @description Feature 007. The script is read as text and never executed. Statements and clauses the model can't represent are listed in the report with their line numbers (codes SF-I001 - SF-I015); nothing is dropped silently. A SQL Server (T-SQL) script is recognized (SF-I015) and every statement is listed as skipped. Limits: 1,048,576 bytes, 10,000 statements, 3 seconds of parse time.
+         * Read a PostgreSQL or SQL Server script and return the model it defines, with a report.
+         * @description Features 007 and 012. The script is read as text and never executed. Statements and clauses the model can't represent are listed in the report with their line numbers (codes SF-I001 - SF-I015); nothing is dropped silently. With `dialect=auto` (the default) a SQL Server (T-SQL) script is read with the SQL Server rules; with `dialect=postgresql` it is recognized (SF-I015) and every statement is listed as skipped. Limits: 1,048,576 bytes, 10,000 statements, 3 seconds of parse time.
          */
         post: operations["importSql"];
         delete?: never;
@@ -123,6 +123,11 @@ export interface components {
             document: components["schemas"]["canonical-schema.v1"];
             summary: components["schemas"]["ImportSummary"];
             report: components["schemas"]["ImportReportItem"][];
+            /**
+             * @description The rules the script was read with (feature 012).
+             * @enum {string}
+             */
+            dialect: "postgresql" | "sqlserver";
         };
         ImportSummary: {
             tables: number;
@@ -581,7 +586,10 @@ export interface operations {
     };
     importSql: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The rules to read the script with: `auto` (detect SQL Server, otherwise PostgreSQL), `postgresql` or `sqlserver`. Another value is refused (422, SQL_REFUSED). */
+                dialect?: "auto" | "postgresql" | "sqlserver";
+            };
             header?: {
                 /** @description Correlation ID. Replaced with a UUID if absent or not matching the pattern. */
                 "X-Request-ID"?: components["parameters"]["RequestId"];
@@ -589,7 +597,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        /** @description The PostgreSQL 17 script, UTF-8, at most 1,048,576 bytes. */
+        /** @description The PostgreSQL 17 or SQL Server script, UTF-8, at most 1,048,576 bytes. */
         requestBody: {
             content: {
                 "text/plain": string;

@@ -1,13 +1,14 @@
 /**
  * "Import SQL" (feature 007; FR-001 - FR-007, FR-060, FR-061, contracts/import-ui.md §2 – §4).
- * Step 1: paste or choose a `.sql` file, then "Read script". Step 2: what will be imported, the
+ * Step 1: paste or choose a `.sql` file, pick the dialect (feature 012: detect automatically,
+ * PostgreSQL or SQL Server), then "Read script". Step 2: what will be imported, the
  * report, and (signed in) the project name; "Import" or "Import with n problems". The polite
  * announcement lives outside the dialog, so "Imported n tables." is heard after it closes.
  */
 import { useEffect, useId, useRef } from "react";
 import { useStore } from "zustand";
 import type { ImportSqlStore } from "@/app/sqlImport/store";
-import { MAX_SQL_BYTES } from "@/app/sqlImport/requestImport";
+import { MAX_SQL_BYTES, type SqlDialect } from "@/app/sqlImport/requestImport";
 import { ImportReport } from "@/components/sqlImport/ImportReport";
 import {
   Dialog,
@@ -26,6 +27,13 @@ const secondary = `inline-flex h-9 items-center justify-center rounded-md border
 function size(bytes: number): string {
   return bytes < 1024 ? `${bytes} bytes` : `${Math.ceil(bytes / 1024)} KB`;
 }
+
+const DIALECTS: Array<[SqlDialect, string]> = [
+  ["auto", "Detect automatically"],
+  ["postgresql", "PostgreSQL"],
+  ["sqlserver", "SQL Server (T-SQL)"],
+];
+const READ_AS = { postgresql: "PostgreSQL", sqlserver: "SQL Server (T-SQL)" } as const;
 
 const SUMMARY_LABELS: Array<
   [keyof NonNullable<ReturnType<ImportSqlStore["getState"]>["summary"]>, string]
@@ -87,7 +95,7 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
           <DialogHeader>
             <DialogTitle>Import SQL</DialogTitle>
             <DialogDescription>
-              Turn a PostgreSQL script into a model. The script is read, never run.
+              Turn a PostgreSQL or SQL Server script into a model. The script is read, never run.
             </DialogDescription>
           </DialogHeader>
 
@@ -102,7 +110,7 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
             >
               <div className="flex flex-col gap-1">
                 <label htmlFor={`${ids}-sql`} className="text-body-sm font-medium">
-                  PostgreSQL script
+                  SQL script
                 </label>
                 <textarea
                   id={`${ids}-sql`}
@@ -117,6 +125,25 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
                 <p id={`${ids}-size`} className="text-caption text-muted-foreground">
                   {size(bytes)} of 1 MB
                 </p>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor={`${ids}-dialect`} className="text-body-sm font-medium">
+                  Dialect
+                </label>
+                <select
+                  id={`${ids}-dialect`}
+                  value={state.dialect}
+                  onChange={(event) =>
+                    store.getState().setDialect(event.target.value as SqlDialect)
+                  }
+                  className={`h-9 w-fit rounded-input border border-sf-input-border bg-surface px-2 text-sm text-ink ${focusRing}`}
+                >
+                  {DIALECTS.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <input
@@ -179,6 +206,11 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
               >
                 What will be imported
               </h3>
+              {state.readAs ? (
+                <p className="text-body-sm text-muted-foreground" data-testid="import-read-as">
+                  Read as {READ_AS[state.readAs]}
+                </p>
+              ) : null}
               {dialect ? (
                 <p
                   role="alert"

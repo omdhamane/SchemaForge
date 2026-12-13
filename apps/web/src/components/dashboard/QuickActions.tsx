@@ -88,7 +88,7 @@ export function QuickActions({
           <Content
             icon={<DatabaseZap />}
             title="Import SQL"
-            description="Turn a PostgreSQL script into a schema."
+            description="Turn a PostgreSQL or SQL Server script into a schema."
           />
         </button>
       ) : null}

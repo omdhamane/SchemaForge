@@ -36,6 +36,20 @@ describe("requestImport", () => {
     expect(await request.text()).toBe("CREATE TABLE t ();");
   });
 
+  it("sends the chosen dialect (auto by default) and returns the one used (feature 012)", async () => {
+    const document = JSON.parse(serialize(startModel())) as unknown;
+    const auto = respond(200, { document, summary, report: [], dialect: "sqlserver" });
+    const read = await requestImport("CREATE TABLE [t] ([id] int)", { client: auto.client });
+    expect(new URL(auto.fetchImpl.mock.calls[0]![0].url).searchParams.get("dialect")).toBe("auto");
+    expect(read.kind === "ready" && read.readAs).toBe("sqlserver");
+    const chosen = respond(200, { document, summary, report: [], dialect: "postgresql" });
+    const pg = await requestImport("x", { client: chosen.client, dialect: "postgresql" });
+    expect(new URL(chosen.fetchImpl.mock.calls[0]![0].url).searchParams.get("dialect")).toBe(
+      "postgresql",
+    );
+    expect(pg.kind === "ready" && pg.readAs).toBe("postgresql");
+  });
+
   it.each([
     [413, "REQUEST_TOO_LARGE", "The script is larger than 1 MB."],
     [422, "SQL_REFUSED", "The script has more than 10,000 statements."],
