@@ -36,7 +36,7 @@ describe("AppShell", () => {
     renderShell();
     const banner = screen.getByRole("banner");
     expect(
-      within(banner).getByRole("heading", { level: 1, name: "SchemaForge" }),
+      within(banner).getByRole("heading", { level: 1, name: "SchemaForge home" }),
     ).toBeInTheDocument();
     expect(within(banner).getByRole("button", { name: "Open" })).toBeInTheDocument();
     expect(within(banner).getByRole("button", { name: "Save" })).toBeInTheDocument();
