@@ -29,34 +29,35 @@ export const onDarkButtonClass = [
   "disabled:cursor-not-allowed disabled:opacity-60",
 ].join(" ");
 
+/** A plain left click (no modifier): the client router handles it; others open as usual. */
+function isPlainClick(event: MouseEvent): boolean {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+/**
+ * The mark and "SchemaForge": a link to the home page (`/`) on every page; signed in that is the
+ * Schemas dashboard, signed out the local editor. In the editor it is also the page's h1.
+ */
 function Brand({
   variant,
-  href,
   onClick,
 }: {
   variant: HeaderVariant;
-  href: string;
   onClick: (event: MouseEvent) => void;
 }) {
-  const content = (
-    <>
-      <span aria-hidden="true" className="inline-block size-6 rounded-md bg-header-accent" />
-      SchemaForge
-    </>
-  );
-  // The editor has no other page heading; elsewhere the page's own h1 names it.
-  if (variant === "editor") {
-    return <h1 className="flex items-center gap-2.5 text-title font-semibold">{content}</h1>;
-  }
-  return (
+  const link = (
     <a
-      href={href}
+      href="/"
+      aria-label="SchemaForge home"
       onClick={onClick}
       className="flex items-center gap-2.5 rounded-md text-title font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring-on-dark"
     >
-      {content}
+      <span aria-hidden="true" className="inline-block size-6 rounded-md bg-header-accent" />
+      SchemaForge
     </a>
   );
+  // The editor has no other page heading; elsewhere the page's own h1 names it.
+  return variant === "editor" ? <h1 className="flex">{link}</h1> : link;
 }
 
 /** Help outside the editor: what SchemaForge is, signing in, and where the shortcuts are. */
@@ -146,8 +147,14 @@ export function AppHeader({
       <div className="flex h-header items-center gap-6 px-6">
         <Brand
           variant={variant}
-          href={signedIn ? "/" : "/editor"}
-          onClick={go(signedIn ? "/" : "/editor")}
+          onClick={(event) => {
+            if (!isPlainClick(event)) return;
+            event.preventDefault();
+            // Signed in, leaving the editor goes through onProjects (asks about unsaved changes);
+            // signed out, `/` is the same local editor, so nothing is lost.
+            if (signedIn && onProjects) onProjects();
+            else navigate("/");
+          }}
         />
         {signedIn ? (
           <nav aria-label="Main">

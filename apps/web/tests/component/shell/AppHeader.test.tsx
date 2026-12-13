@@ -3,7 +3,7 @@
  * route: the decorative gold mark, "Projects" marked current on the dashboard, Help first on the
  * right everywhere, and the account controls.
  */
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { SessionState } from "@/app/session/sessionStore";
@@ -31,13 +31,35 @@ describe("AppHeader", () => {
   it("shows the gold mark as decoration next to the product name", () => {
     const { banner } = renderHeader("dashboard");
     expect(banner.querySelector(".bg-header-accent")).toHaveAttribute("aria-hidden", "true");
-    expect(within(banner).getByRole("link", { name: "SchemaForge" })).toHaveAttribute("href", "/");
+    expect(within(banner).getByRole("link", { name: "SchemaForge home" })).toHaveAttribute(
+      "href",
+      "/",
+    );
     expect(banner.className).toMatch(/\bbg-header\b/);
   });
 
-  it("names the editor with its h1", () => {
+  it("names the editor with its h1, which links home", () => {
     renderHeader("editor");
-    expect(screen.getByRole("heading", { level: 1, name: "SchemaForge" })).toBeInTheDocument();
+    const heading = screen.getByRole("heading", { level: 1, name: "SchemaForge home" });
+    expect(within(heading).getByRole("link")).toHaveAttribute("href", "/");
+  });
+
+  it("the home link leaves the editor through onProjects when signed in", async () => {
+    const { banner, onProjects, navigate } = renderHeader("editor");
+    await userEvent.click(within(banner).getByRole("link", { name: "SchemaForge home" }));
+    expect(onProjects).toHaveBeenCalledOnce();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("the home link navigates to / elsewhere, and signed out in the editor", async () => {
+    const dashboard = renderHeader("dashboard");
+    await userEvent.click(within(dashboard.banner).getByRole("link", { name: "SchemaForge home" }));
+    expect(dashboard.navigate).toHaveBeenCalledWith("/");
+    cleanup();
+    const editor = renderHeader("editor", { status: "signedOut" });
+    await userEvent.click(within(editor.banner).getByRole("link", { name: "SchemaForge home" }));
+    expect(editor.navigate).toHaveBeenCalledWith("/");
+    expect(editor.onProjects).not.toHaveBeenCalled();
   });
 
   it("marks Projects as the current page on the dashboard", () => {
@@ -83,14 +105,14 @@ describe("AppHeader", () => {
     expect(screen.getByRole("button", { name: "Account: ana@example.com" })).toBeInTheDocument();
   });
 
-  it("signed out: Sign in and Sign up, no main navigation, and the name links to the editor", () => {
+  it("signed out: Sign in and Sign up, no main navigation, and the name links home", () => {
     const { banner } = renderHeader("auth", { status: "signedOut" });
     expect(within(banner).getByRole("link", { name: "Sign in" })).toBeInTheDocument();
     expect(within(banner).getByRole("link", { name: "Sign up" })).toBeInTheDocument();
     expect(within(banner).queryByRole("navigation", { name: "Main" })).toBeNull();
-    expect(within(banner).getByRole("link", { name: "SchemaForge" })).toHaveAttribute(
+    expect(within(banner).getByRole("link", { name: "SchemaForge home" })).toHaveAttribute(
       "href",
-      "/editor",
+      "/",
     );
   });
 });
