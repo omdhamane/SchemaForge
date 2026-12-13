@@ -39,3 +39,16 @@ vulnerabilities:
       no fixed redis image yet; the flaw is in BusyBox's httpd applet (an unconfigured document
       root), which redis doesn't run, and it listens only on the stack's internal networks
     expired_at: 2027-01-12
+  # mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled is the runtime of the four .NET services and
+  # has no package manager, so only a newer image can fix it, and none exists (checked 2026-12-13 by
+  # reading var/lib/dpkg/status.d from the registry layers): the pinned digest (sha256:2721816b…,
+  # .NET 10.0.16) is the current 10.0-noble-chiseled digest and ships libc6 2.39-0ubuntu8.12; the
+  # fix is 2.39-0ubuntu8.13. Scoped by purl to that build. Remove this entry when a chiseled digest
+  # with libc6 >= 2.39-0ubuntu8.13 is pinned in the .NET services' Dockerfiles.
+  - id: CVE-2026-136270
+    purls:
+      - pkg:deb/ubuntu/libc6@2.39-0ubuntu8.12?arch=amd64&distro=ubuntu-24.04
+    statement: >-
+      no fixed chiseled image yet; the flaw needs an AT_SECURE (setuid) program, and the chiseled
+      runtime has no setuid binaries and no shell, and the services run as a non-root user
+    expired_at: 2027-01-12
