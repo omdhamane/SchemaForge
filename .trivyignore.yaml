@@ -11,75 +11,31 @@
 #     statement: Not reachable: the affected function is unused by Caddy's file server.
 #     expired_at: 2026-12-31
 vulnerabilities:
-  # No fixed Caddy image exists (checked 2026-11-08, 2026-11-19 and 2026-12-01): v2.11.9 is the
-  # latest release, and its tags (2.11.9-alpine, 2.11-alpine, 2-alpine, latest; on 2026-12-01 the
-  # 2.11.9-alpine digest is still sha256:003a9780…, the pinned one) all bundle golang.org/x/net
-  # v0.60.0 (`caddy build-info`, Go 1.27.3); the fix is in 0.62.0. Remove this entry when a Caddy
-  # image built with x/net >= 0.62.0 is pinned in apps/web/Dockerfile.
+  # No fixed Caddy image exists (checked 2026-11-08, 2026-11-19, 2026-12-01 and 2026-12-13): v2.11.9
+  # (2026-11-05) is the latest release on GitHub; on 2026-12-13 the 2.11.9-alpine digest is still
+  # sha256:003a9780…, the pinned one, and its usr/bin/caddy is built with Go 1.27.3 and
+  # golang.org/x/net v0.60.0 (Go build info read from the registry layer); the fix is in 0.62.0,
+  # which caddy's master branch already requires but no release ships. Remove this entry when a
+  # Caddy image built with x/net >= 0.62.0 is pinned in apps/web/Dockerfile.
   - id: CVE-2026-78661
     paths:
       - usr/bin/caddy
     statement: static file server never parses HTML input
-    expired_at: 2026-12-31
-  # No fixed collector release exists (checked 2026-11-19): otel/opentelemetry-collector-contrib
-  # 0.165.0 (2026-11-07, pinned in infra/otel/Dockerfile) is the latest release, and its
-  # otelcol-contrib binary is built with Go 1.27.3; the fix is in Go 1.27.4 / 1.26.11 (both on
-  # go.dev/dl). Only 0.166.0 nightlies are newer (0.166.0-nightly.c02ef6a scans clean), and
-  # nightlies aren't pinned. Remove this entry when a release built with a fixed Go is pinned in
-  # infra/otel/Dockerfile (used by both otel-collector and sandbox-otel-collector).
-  - id: CVE-2026-97054
-    paths:
-      - otelcol-contrib
-    statement: >-
-      no fixed collector release yet; the collectors' OTLP/HTTP receivers listen only on the
-      stack's internal networks, not on a published port
-    expired_at: 2026-12-18
-  # rabbitmq:4-alpine is used as published (no Dockerfile), and no fixed image exists (checked
-  # 2026-12-02): the pinned digest (sha256:3dbd31cb…, RabbitMQ 4.4.1, Alpine 3.24.4) and the
-  # current 4-alpine digest (sha256:a6b49ed7…) both ship libcrypto3/libssl3 3.5.9-r0; the fix is in
-  # 3.5.9-r2. Scoped by purl to that build, so images that upgraded OpenSSL are still checked.
-  # Remove this entry when a rabbitmq digest with OpenSSL >= 3.5.9-r2 is pinned in compose.yaml and compose.release.yaml.
-  - id: CVE-2026-124709
-    purls:
-      - pkg:apk/alpine/libcrypto3@3.5.9-r0?arch=x86_64&distro=3.24.4
-      - pkg:apk/alpine/libssl3@3.5.9-r0?arch=x86_64&distro=3.24.4
-    statement: >-
-      no fixed rabbitmq image yet; the flaw is in OpenSSL's QUIC stack, which RabbitMQ (Erlang
-      crypto/ssl over TLS/TCP) doesn't use, and the broker listens only on internal networks
-    expired_at: 2027-01-01
-  # rabbitmq:4-alpine and redis:8-alpine are used as published (no Dockerfile), and no fixed image
-  # exists (checked 2026-12-07 by reading lib/apk/db/installed from the registry layers): rabbitmq's
-  # pinned digest (sha256:3dbd31cb…) and current 4-alpine (sha256:c71e1fed…, pushed 2026-12-02) ship
-  # busybox, busybox-binsh and ssl_client 1.37.0-r31 (Alpine 3.24.4); redis's current 8-alpine
-  # (sha256:87c61606…, pushed 2026-12-05, now pinned) and its previous pin (sha256:7958cfbb…) ship
-  # 1.37.0-r30 (Alpine 3.23.8). The fix is 1.37.0-r32. Scoped by purl to those builds; the images built here
-  # upgrade BusyBox, so they are still checked. Remove this entry when rabbitmq and redis digests
-  # with BusyBox >= 1.37.0-r32 are pinned in compose.yaml and compose.release.yaml.
+    expired_at: 2027-01-12
+  # redis:8-alpine is used as published (no Dockerfile), and no fixed image exists (checked
+  # 2026-12-13 by reading lib/apk/db/installed from the registry layers): the pinned digest
+  # (sha256:87c61606…) and the current 8-alpine digest (sha256:7c001f90…, pushed 2026-12-11) ship
+  # busybox, busybox-binsh and ssl_client 1.37.0-r30 (Alpine 3.23.8); the fix is 1.37.0-r32.
+  # Scoped by purl to that build; the images built here upgrade BusyBox, and rabbitmq is now pinned
+  # to a digest on Alpine 3.25.0 with BusyBox 1.38.0-r9, so they are still checked. Remove this
+  # entry when a redis digest with BusyBox >= 1.37.0-r32 is pinned in compose.yaml and
+  # compose.release.yaml.
   - id: CVE-2026-140044
     purls:
-      - pkg:apk/alpine/busybox@1.37.0-r31?arch=x86_64&distro=3.24.4
-      - pkg:apk/alpine/busybox-binsh@1.37.0-r31?arch=x86_64&distro=3.24.4
-      - pkg:apk/alpine/ssl_client@1.37.0-r31?arch=x86_64&distro=3.24.4
       - pkg:apk/alpine/busybox@1.37.0-r30?arch=x86_64&distro=3.23.8
       - pkg:apk/alpine/busybox-binsh@1.37.0-r30?arch=x86_64&distro=3.23.8
       - pkg:apk/alpine/ssl_client@1.37.0-r30?arch=x86_64&distro=3.23.8
     statement: >-
-      no fixed rabbitmq or redis image yet; the flaw is in BusyBox's httpd applet (an
-      unconfigured document root), which neither broker runs, and both listen only on the
-      stack's internal networks
-    expired_at: 2027-01-06
-  # CVE-2026-107494 (OpenSSL QUIC frame queueing, HIGH; fixed in 3.5.10-r0) in rabbitmq:4-alpine,
-  # used as published: the pinned digest (sha256:3dbd31cb…) and the current 4-alpine digest
-  # (sha256:c71e1fed…, pushed 2026-12-02) both ship libcrypto3/libssl3 3.5.9-r0 (Alpine 3.24.4;
-  # read from the registry layers on 2026-12-07), so no fixed image exists. The images built here
-  # upgrade OpenSSL (they scan clean), and redis is pinned to a digest with 3.5.10-r0. Scoped by
-  # purl to rabbitmq's build. Remove this entry when a rabbitmq digest with OpenSSL >= 3.5.10-r0
-  # is pinned in compose.yaml and compose.release.yaml.
-  - id: CVE-2026-107494
-    purls:
-      - pkg:apk/alpine/libcrypto3@3.5.9-r0?arch=x86_64&distro=3.24.4
-      - pkg:apk/alpine/libssl3@3.5.9-r0?arch=x86_64&distro=3.24.4
-    statement: >-
-      no fixed rabbitmq image yet; the flaw is in OpenSSL's QUIC stack, which RabbitMQ (Erlang
-      crypto/ssl over TLS/TCP) doesn't use, and the broker listens only on internal networks
-    expired_at: 2027-01-06
+      no fixed redis image yet; the flaw is in BusyBox's httpd applet (an unconfigured document
+      root), which redis doesn't run, and it listens only on the stack's internal networks
+    expired_at: 2027-01-12
