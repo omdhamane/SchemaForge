@@ -33,6 +33,13 @@ export interface DataGridState {
   /** Resolves a row/column ID target to a cell once the grid knows the table (open → render). */
   pendingTarget: { rowId?: string; columnId?: string | null } | null;
   clearPending(): void;
+  /** Feature 011: the table the CSV import dialog is for, or null when closed. */
+  csvTableId: string | null;
+  /** Feature 011: the sample-rows dialog, with the table to preselect. */
+  generateFor: { tableId: string | null } | null;
+  openCsv(tableId: string): void;
+  openGenerate(tableId: string | null): void;
+  closeEntryDialogs(): void;
 }
 
 export type DataGridStore = StoreApi<DataGridState>;
@@ -67,6 +74,11 @@ export function createDataGridStore(): DataGridStore {
     setDraft: (draft) => set({ draft }),
     say: (message) => set({ message, messageId: get().messageId + 1 }),
     clearPending: () => set({ pendingTarget: null }),
+    csvTableId: null,
+    generateFor: null,
+    openCsv: (csvTableId) => set({ csvTableId, generateFor: null }),
+    openGenerate: (tableId) => set({ generateFor: { tableId }, csvTableId: null }),
+    closeEntryDialogs: () => set({ csvTableId: null, generateFor: null }),
   }));
 }
 

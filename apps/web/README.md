@@ -112,6 +112,21 @@ opens a grid of the table's rows, saved with the model (at most 1,000 rows per t
 - **Sandbox**: "Check data in sandbox" (server projects) runs the saved revision with its rows and
   lists the stored rows; a PostgreSQL error names the row it came from ("Go to row").
 
+## Faster data entry (feature 011)
+
+In the data grid's toolbar (and the command palette):
+
+- **Import CSV…**: choose a UTF-8 file (BOM optional, comma or semicolon, a header line, at most
+  1,000 rows and 1 MB). Headers are matched to columns by name (case, spaces, `-` and `_` ignored);
+  change any mapping or choose "Don't import". The preview marks every cell the data checks reject;
+  "Import with n problems" is allowed, like pasting. Append or replace; one undo step. An empty
+  field is NULL, `""` the empty string.
+- **Generate sample rows…**: a row count per table and a seed. Parents are filled first, foreign
+  keys point at existing rows, keys stay unique, and values fit each type and size, so the rows
+  pass the data checks. Identity columns are left to the database unless a foreign key refers to
+  them (then they get explicit values, which don't advance PostgreSQL's sequence); defaulted
+  columns outside keys use their default. The same model, counts and seed give the same rows.
+
 ## Editing and navigation (feature 006)
 
 `Ctrl` is `⌘` on macOS. Every action is also in the command palette (`Ctrl+K`).
