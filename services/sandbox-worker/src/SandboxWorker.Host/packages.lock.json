@@ -91,7 +91,7 @@
         "type": "Project",
         "dependencies": {
           "JsonSchema.Net": "[9.7.0, )",
-          "Npgsql": "[10.0.3, )",
+          "Npgsql": "[10.0.4, )",
           "RabbitMQ.Client": "[7.2.2, )",
           "SandboxWorker.Application": "[1.0.0, )",
           "SchemaForge.Contracts.SandboxMessages": "[1.0.0, )"
@@ -111,9 +111,9 @@
       },
       "Npgsql": {
         "type": "CentralTransitive",
-        "requested": "[10.0.3, )",
-        "resolved": "10.0.3",
-        "contentHash": "7nb5YzXuvWWJxB0J8DiyL3we+X4FOctZrt0fIBnucOIaIevFEEwGQVZKtiu9olXdlNAK1eNgqSral6r/jlhI4w=="
+        "requested": "[10.0.4, )",
+        "resolved": "10.0.4",
+        "contentHash": "m2VCpcU9MKD8lLxTn+YaNIRWd+Gz3y/9wIaM+2ifDF24xZ2Kvvjx4CDB2BIgobr1Gj6a/gsdmfz1sQ+kmd7liw=="
       },
       "RabbitMQ.Client": {
         "type": "CentralTransitive",
