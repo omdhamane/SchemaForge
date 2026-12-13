@@ -384,7 +384,7 @@ services:
 
   rabbitmq:
     <<: *hardening
-    image: rabbitmq:4-alpine@sha256:3dbd31cb9e4d45dac44de7b73cc45b848028494e98bcab71477386cbd4dc7f56
+    image: rabbitmq:4-alpine@sha256:c92b338bd0ca80a8a8af2544fbeeeea09cf250bfc7c572b1d4e50b71c5b2c285
     user: "100:101"
     environment:
       RABBITMQ_CONFIG_FILE: /etc/sf-rabbitmq/rabbitmq.conf
