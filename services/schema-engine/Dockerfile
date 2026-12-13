@@ -4,7 +4,9 @@
 
 # Base images pinned by digest with the version alongside (looked up 2026-11-08).
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490
-ARG PYTHON_IMAGE=python:3.13-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+# python:3.13-alpine as of 2026-12-11: Alpine 3.25.0 (OpenSSL 3.5.10, BusyBox 1.38.0, ncurses
+# 6.6_p20261114, musl 1.2.6-r7, sqlite 3.54.1), clearing the Trivy findings of the 3.24.4 build.
+ARG PYTHON_IMAGE=python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
 
 FROM ${UV_IMAGE} AS uv
 
@@ -30,14 +32,9 @@ RUN uv sync --frozen --no-dev --no-editable \
 # removed: the runtime installs nothing, and their vendored packages carry the base image's
 # HIGH findings (research R10).
 FROM ${PYTHON_IMAGE} AS runtime
-# CVE-2026-124709 (OpenSSL, HIGH): the pinned base image ships libcrypto3/libssl3 3.5.9-r0;
-# every current tag of it still does (checked 2026-12-02). Upgrade to the fixed Alpine package;
-# remove this once the pinned base image ships >= 3.5.9-r2.
-# CVE-2026-140044 (BusyBox, HIGH): Alpine 3.24's busybox, busybox-binsh and ssl_client
-# 1.37.0-r31; fixed in 1.37.0-r32 (Trivy, PR #24, 2026-12-06). Remove once the base ships it.
-RUN apk add --no-cache --upgrade 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' \
-      'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
- && (python -m pip uninstall -y pip setuptools || true) \
+# (The OpenSSL and BusyBox upgrades for CVE-2026-124709 and CVE-2026-140044 are gone: the
+# Alpine 3.25.0 base ships the fixed packages.)
+RUN (python -m pip uninstall -y pip setuptools || true) \
  && rm -rf /usr/local/lib/python3.13/ensurepip /usr/local/bin/pip /usr/local/bin/pip3* \
  # The service credential directory: a new named volume takes this ownership (ADR-0007).
  && mkdir -p /run/sf-identity \
