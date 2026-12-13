@@ -370,6 +370,20 @@ function DataGrid({ table }: { table: Table }) {
         >
           Check data in sandbox
         </button>
+        <button
+          type="button"
+          className={toolButton}
+          onClick={() => dataGridStore.getState().openCsv(table.id)}
+        >
+          Import CSV…
+        </button>
+        <button
+          type="button"
+          className={toolButton}
+          onClick={() => dataGridStore.getState().openGenerate(table.id)}
+        >
+          Generate sample rows…
+        </button>
         <span className="ml-auto text-sm text-muted-foreground" data-testid="data-row-count">
           {n(rows.length)} of {n(MAX_ROWS)} rows ·{" "}
           {rowIssues.length === 0

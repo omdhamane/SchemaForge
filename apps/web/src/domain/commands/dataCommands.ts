@@ -5,6 +5,7 @@
  */
 import type { Row } from "contracts";
 import type { Model } from "../model";
+import { generateRows, type GenerateRequest } from "../data/generate";
 import { defineCommand, type CommandOutcome } from "./core";
 
 /** Most rows a table can hold (FR-001, canonical schema `maxItems`). */
@@ -150,5 +151,41 @@ export function pasteCells(
       rows[rowIndex + r] = row;
     });
     return ok(withRows(model, tableId, rows));
+  });
+}
+
+/** Feature 011: what one imported CSV row sets (column ID → value or NULL; absent = not set). */
+export type ImportedValues = Readonly<Record<string, string | null>>;
+
+/** Imports rows from a CSV file (feature 011, FR-005): appended, or replacing the table's rows. */
+export function importRows(
+  tableId: string,
+  rows: readonly ImportedValues[],
+  mode: "append" | "replace",
+) {
+  return defineCommand("data.importRows", (model, ctx) => {
+    if (!tableExists(model, tableId)) return reject("Table not found");
+    const kept = mode === "replace" ? [] : rowsOf(model, tableId);
+    if (kept.length + rows.length > MAX_ROWS) {
+      return reject(
+        `The table has ${kept.length} rows; ${rows.length} more would exceed 1,000. Choose Replace or a smaller file.`,
+      );
+    }
+    const added = rows.map((values) => ({ id: ctx.ids.newId("row"), values: { ...values } }));
+    return ok(withRows(model, tableId, [...kept, ...added]));
+  });
+}
+
+/** Adds generated sample rows to several tables at once (feature 011, FR-016). */
+export function generateSampleRows(request: GenerateRequest) {
+  return defineCommand("data.generateRows", (model, ctx) => {
+    const result = generateRows(model, request, () => ctx.ids.newId("row"));
+    if (!result.ok) return reject(result.reason);
+    let next = model;
+    for (const [tableId, rows] of Object.entries(result.rows)) {
+      const kept = request.replace ? [] : rowsOf(model, tableId);
+      next = withRows(next, tableId, [...kept, ...rows]);
+    }
+    return ok(next);
   });
 }

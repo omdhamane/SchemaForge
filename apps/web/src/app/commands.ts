@@ -24,6 +24,9 @@ export const COMMAND_IDS = [
   // Feature 010: the data grid and the sandbox check of the rows.
   "data.edit",
   "data.checkInSandbox",
+  // Feature 011: CSV import and sample rows.
+  "data.importCsv",
+  "data.generate",
   // Feature 004 (T077, T086, T088).
   "model.saveToFile",
   "project.history",

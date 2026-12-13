@@ -87,6 +87,29 @@ export function registerAppCommands({
         if (tableId) dataGridStore.getState().open(tableId);
       },
     }),
+    // Feature 011 (FR-001, FR-010): for the grid's table, else the selected or focused one.
+    registry.register({
+      id: "data.importCsv",
+      title: "Import CSV into table…",
+      shortcuts: [],
+      scope: "global",
+      isEnabled: () => (dataGridStore.getState().tableId ?? actionTableId(editor)) !== null,
+      run: () => {
+        const tableId = dataGridStore.getState().tableId ?? actionTableId(editor);
+        if (tableId) dataGridStore.getState().openCsv(tableId);
+      },
+    }),
+    registry.register({
+      id: "data.generate",
+      title: "Generate sample rows…",
+      shortcuts: [],
+      scope: "global",
+      isEnabled: () => editor.getState().model.schema.tables.length > 0,
+      run: () =>
+        dataGridStore
+          .getState()
+          .openGenerate(dataGridStore.getState().tableId ?? actionTableId(editor)),
+    }),
     registry.register({
       id: "data.checkInSandbox",
       title: "Check data in sandbox",
