@@ -48,6 +48,32 @@ describe("POST /api/v1/import-sql", () => {
     expect(request!.headers["x-request-id"]).toBe("corr-7");
   });
 
+  it("forwards an allowlisted dialect and refuses any other without the engine (feature 012)", async () => {
+    engine.replies = [{ status: 200, body: '{"document":{},"summary":{},"report":[]}' }];
+    const chosen = await gateway.inject({
+      method: "POST",
+      url: `${IMPORT_SQL_ROUTE}?dialect=sqlserver&x=1`,
+      payload: "CREATE TABLE [a] ([id] int)",
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+    expect(chosen.statusCode).toBe(200);
+    expect(engine.requests[0]!.path).toBe(`${IMPORT_SQL_ROUTE}?dialect=sqlserver`);
+    for (const url of [
+      `${IMPORT_SQL_ROUTE}?dialect=oracle`,
+      `${IMPORT_SQL_ROUTE}?dialect=a&dialect=b`,
+    ]) {
+      const refused = await gateway.inject({
+        method: "POST",
+        url,
+        payload: "CREATE TABLE a (id int)",
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
+      expect(refused.statusCode).toBe(422);
+      expect(refused.json().code).toBe("SQL_REFUSED");
+    }
+    expect(engine.requests).toHaveLength(1);
+  });
+
   it("refuses more than 1 MiB without contacting the engine", async () => {
     const response = await post(Buffer.alloc(MAX_SQL_BYTES + 1, 0x2d));
     expect(response.statusCode).toBe(413);

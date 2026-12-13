@@ -73,6 +73,8 @@ const API_ROUTES = ["/api/v1/validate", "/api/v1/generate-sql"] as const;
 /** Feature 007: the SQL import takes the script as raw `text/plain`, at most 1 MiB (FR-050, FR-054). */
 export const IMPORT_SQL_ROUTE = "/api/v1/import-sql";
 export const MAX_SQL_BYTES = 1024 * 1024;
+/** Feature 012: the `dialect` values the import accepts (anything else: 422 without the engine). */
+export const SQL_DIALECTS: ReadonlySet<string> = new Set(["auto", "postgresql", "sqlserver"]);
 
 export function buildServer(options: GatewayOptions): FastifyInstance {
   const app = Fastify({
@@ -207,9 +209,22 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
         // The JSON parser of the outer scope applies here too; the script must be text/plain.
         const type = (request.headers["content-type"] ?? "").split(";")[0]!.trim().toLowerCase();
         if (type !== "text/plain") return sendError(request, reply, 415, "UNSUPPORTED_MEDIA_TYPE");
+        // Feature 012: only an allowlisted dialect reaches the engine; nothing else of the query.
+        const { dialect } = request.query as { dialect?: unknown };
+        if (dialect !== undefined && !SQL_DIALECTS.has(dialect as string)) {
+          return sendError(
+            request,
+            reply,
+            422,
+            "SQL_REFUSED",
+            "The dialect must be auto, postgresql or sqlserver.",
+          );
+        }
         const call = request.serverSpan?.startEngineCall(IMPORT_SQL_ROUTE, options.engineUrl);
         const result = await proxy.forward(
-          IMPORT_SQL_ROUTE,
+          dialect === undefined
+            ? IMPORT_SQL_ROUTE
+            : `${IMPORT_SQL_ROUTE}?dialect=${dialect as string}`,
           request.body as Buffer,
           request.id,
           call?.headers,

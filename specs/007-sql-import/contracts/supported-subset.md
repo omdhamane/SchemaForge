@@ -75,4 +75,4 @@ optionally qualified with `public.` (research R7).
 | `SF-I012` | changed | `GENERATED ALWAYS` identity imported as `BY DEFAULT` | Column order.id: GENERATED ALWAYS imported as BY DEFAULT. |
 | `SF-I013` | changed | type modifier the model doesn't keep, dropped | Column event.at: precision of timestamp(3) removed. |
 | `SF-I014` | changed | identity sequence options dropped | Column order.id: identity options (START WITH 100) removed. |
-| `SF-I015` | error | the script is SQL Server (T-SQL), not PostgreSQL; every statement is listed as skipped (`SF-I001`) and nothing is imported | This looks like SQL Server (T-SQL). SchemaForge imports PostgreSQL scripts. |
+| `SF-I015` | error | the script is SQL Server (T-SQL), not PostgreSQL; every statement is listed as skipped (`SF-I001`) and nothing is imported (since feature 012 only when the user chooses PostgreSQL; "Detect automatically" reads it with the SQL Server rules) | This looks like SQL Server (T-SQL). SchemaForge imports PostgreSQL scripts. |

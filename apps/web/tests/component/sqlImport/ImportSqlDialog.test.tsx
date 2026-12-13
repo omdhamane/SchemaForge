@@ -48,7 +48,7 @@ function setup(overrides: Partial<ImportSqlDeps> = {}, signedIn = false, result?
 }
 
 const dialog = () => screen.getByRole("dialog", { name: "Import SQL" });
-const textarea = () => within(dialog()).getByRole("textbox", { name: "PostgreSQL script" });
+const textarea = () => within(dialog()).getByRole("textbox", { name: "SQL script" });
 
 describe("ImportSqlDialog — script step", () => {
   it("focuses the labelled script field and counts its size", async () => {
@@ -87,6 +87,40 @@ describe("ImportSqlDialog — script step", () => {
     expect(await within(dialog()).findByRole("alert")).toHaveTextContent(
       "SQL import is temporarily unavailable",
     );
+  });
+});
+
+describe("ImportSqlDialog — dialect (feature 012)", () => {
+  it("detects automatically by default, sends the chosen dialect and says how it was read", async () => {
+    const { deps } = setup({}, false, {
+      kind: "ready",
+      model: startModel(),
+      summary,
+      report,
+      readAs: "sqlserver",
+    });
+    const select = within(dialog()).getByRole("combobox", { name: "Dialect" });
+    expect(select).toHaveValue("auto");
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Detect automatically", "PostgreSQL", "SQL Server (T-SQL)"]);
+    await userEvent.type(textarea(), "CREATE TABLE dbo.t (id int)");
+    await userEvent.selectOptions(select, "sqlserver");
+    await userEvent.click(within(dialog()).getByRole("button", { name: "Read script" }));
+    await screen.findByRole("heading", { name: "What will be imported" });
+    expect(deps.request).toHaveBeenCalledWith("CREATE TABLE dbo.t (id int)", "sqlserver");
+    expect(screen.getByTestId("import-read-as")).toHaveTextContent("Read as SQL Server (T-SQL)");
+  });
+
+  it("says PostgreSQL when the engine doesn't say otherwise", async () => {
+    const { deps } = setup();
+    await userEvent.type(textarea(), "CREATE TABLE t ();");
+    await userEvent.click(within(dialog()).getByRole("button", { name: "Read script" }));
+    await screen.findByRole("heading", { name: "What will be imported" });
+    expect(deps.request).toHaveBeenCalledWith("CREATE TABLE t ();", "auto");
+    expect(screen.getByTestId("import-read-as")).toHaveTextContent("Read as PostgreSQL");
   });
 });
 

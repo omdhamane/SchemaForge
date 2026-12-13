@@ -106,7 +106,7 @@ let setHistoryOpen: (open: boolean) => void = () => undefined;
 /** "Import SQL" (feature 007): one store for the editor and the dashboard. */
 let importLayoutClient: ReturnType<typeof createWorkerLayoutClient> | null = null;
 const sqlImport = createImportSqlStore({
-  request: (sql) => requestImport(sql),
+  request: (sql, dialect) => requestImport(sql, { dialect }),
   layout: (model) => (importLayoutClient ??= createWorkerLayoutClient()).layout(model),
   signedIn: () => appSession.getState().status === "signedIn",
   async openLocal(model) {

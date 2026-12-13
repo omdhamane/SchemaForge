@@ -1,0 +1,335 @@
+{
+  "summary": {
+    "tables": 5,
+    "columns": 37,
+    "primaryKeys": 5,
+    "uniqueConstraints": 1,
+    "indexes": 2,
+    "relationships": 5,
+    "statements": 30,
+    "skipped": 37,
+    "changed": 3,
+    "errors": 0
+  },
+  "report": [
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 1,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 4,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 6,
+      "column": 1
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 20,
+      "column": 2,
+      "element": "table Customer"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 20,
+      "column": 157,
+      "element": "table Customer"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 21,
+      "column": 3,
+      "element": "table Customer"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 21,
+      "column": 16,
+      "element": "table Customer"
+    },
+    {
+      "code": "SF-I003",
+      "severity": "changed",
+      "line": 34,
+      "column": 2,
+      "element": "column Product.Spec"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 38,
+      "column": 2,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 38,
+      "column": 122,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 42,
+      "column": 2,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 42,
+      "column": 122,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 43,
+      "column": 3,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 43,
+      "column": 16,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I014",
+      "severity": "changed",
+      "line": 47,
+      "column": 2,
+      "element": "column Order.OrderId"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 56,
+      "column": 2,
+      "element": "table Order"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 56,
+      "column": 122,
+      "element": "table Order"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 57,
+      "column": 3,
+      "element": "table Order"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 66,
+      "column": 2,
+      "element": "column Order Line.LineTotal"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 71,
+      "column": 2,
+      "element": "table Order Line"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 71,
+      "column": 122,
+      "element": "table Order Line"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 72,
+      "column": 3,
+      "element": "table Order Line"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 79,
+      "column": 29,
+      "element": "column Review.Stars"
+    },
+    {
+      "code": "SF-I005",
+      "severity": "changed",
+      "line": 83,
+      "column": 42,
+      "element": "column Review.ExpiresAt"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 90,
+      "column": 2,
+      "element": "index IX_Customer_Email"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 90,
+      "column": 179,
+      "element": "index IX_Customer_Email"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 96,
+      "column": 14,
+      "element": "index IX_Order_CustomerId_OrderDate"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 98,
+      "column": 1,
+      "element": "index IX_Order_CustomerId_OrderDate"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 98,
+      "column": 18,
+      "element": "index IX_Order_CustomerId_OrderDate"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 98,
+      "column": 173,
+      "element": "index IX_Order_CustomerId_OrderDate"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 100,
+      "column": 71,
+      "element": "index IX_Order_Open"
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 119,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 125,
+      "column": 1
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 127,
+      "column": 33,
+      "element": "table Order Line"
+    },
+    {
+      "code": "SF-I002",
+      "severity": "skipped",
+      "line": 134,
+      "column": 46,
+      "element": "table Product"
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 137,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 142,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 151,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 158,
+      "column": 1
+    },
+    {
+      "code": "SF-I001",
+      "severity": "skipped",
+      "line": 160,
+      "column": 1
+    }
+  ],
+  "tables": {
+    "Customer": [
+      "CustomerId",
+      "Email",
+      "FullName",
+      "Notes",
+      "CountryCode",
+      "IsActive",
+      "ExternalKey",
+      "CreatedAt"
+    ],
+    "Product": [
+      "ProductId",
+      "Sku",
+      "Name",
+      "Description",
+      "Price",
+      "Weight",
+      "Stock",
+      "Rating",
+      "Image",
+      "Spec"
+    ],
+    "Order": [
+      "OrderId",
+      "CustomerId",
+      "OrderDate",
+      "ShippedAt",
+      "Status",
+      "Total"
+    ],
+    "Order Line": [
+      "OrderId",
+      "LineNo",
+      "ProductId",
+      "Quantity",
+      "UnitPrice"
+    ],
+    "Review": [
+      "ReviewId",
+      "ProductId",
+      "CustomerId",
+      "Stars",
+      "Body",
+      "PostedAt",
+      "Status",
+      "ExpiresAt"
+    ]
+  }
+}

@@ -7,6 +7,9 @@ code units (as the editor's textarea counts). Unquoted identifiers are folded to
 
 An unterminated string, quoted identifier, dollar quote or comment becomes one `ERROR` token that
 runs to the end of the text; the statement it starts in is reported as a syntax error.
+
+With `brackets=True` (SQL Server scripts, feature 012) `[name]` is a `QUOTED` token, `]]` standing
+for `]`; PostgreSQL has no bracket identifiers (its brackets are array subscripts).
 """
 
 import re
@@ -50,6 +53,7 @@ _LINE_COMMENT = re.compile(r"--[^\n\r]*+")
 _WORD = re.compile(r"[A-Za-z_\u0080-\U0010ffff][A-Za-z0-9_$\u0080-\U0010ffff]*+")
 _QUOTED = re.compile(r'"(?:[^"]++|"")*+"')
 _STRING = re.compile(r"'(?:[^']++|'')*+'")
+_BRACKETED = re.compile(r"\[(?:[^\]]++|\]\])*+\]")
 _ESTRING = re.compile(r"[eE]'(?:[^'\\]++|\\.|'')*+'", re.DOTALL)
 _DOLLAR_TAG = re.compile(r"\$(?:[A-Za-z_\u0080-\U0010ffff][A-Za-z0-9_\u0080-\U0010ffff]*+)?\$")
 _NUMBER = re.compile(r"(?:[0-9]++(?:\.[0-9]*+)?|\.[0-9]++)(?:[eE][+-]?[0-9]++)?")
@@ -122,7 +126,7 @@ def _block_comment_end(text: str, start: int, deadline: Deadline) -> int | None:
                 return i
 
 
-def tokenize(text: str, deadline: Deadline | None = None) -> LexResult:
+def tokenize(text: str, deadline: Deadline | None = None, *, brackets: bool = False) -> LexResult:
     deadline = deadline or Deadline()
     tokens: list[Token] = []
     pos = _Position(text)
@@ -136,6 +140,14 @@ def tokenize(text: str, deadline: Deadline | None = None) -> LexResult:
     while i < n:
         deadline.tick()
         ch = text[i]
+        if brackets and ch == "[":
+            match = _BRACKETED.match(text, i)
+            if match is None:
+                add(Kind.ERROR, "unterminated bracketed name", i, n)
+                break
+            add(Kind.QUOTED, match.group()[1:-1].replace("]]", "]"), i, match.end())
+            i = match.end()
+            continue
         if ch in _PUNCTUATION:
             add(Kind.OP, ch, i, i + 1)
             i += 1

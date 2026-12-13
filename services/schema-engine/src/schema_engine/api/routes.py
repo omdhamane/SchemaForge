@@ -31,7 +31,7 @@ from schema_engine.document.parse import DocumentRefusedError as Refused
 from schema_engine.document.refusal import RefusalReason
 from schema_engine.sqlgen.plan import build_plan
 from schema_engine.sqlgen.render import render
-from schema_engine.sqlimport import ImportResult, import_sql
+from schema_engine.sqlimport import DIALECTS, ImportResult, import_sql
 from schema_engine.sqlimport.limits import MAX_BYTES as MAX_SQL_BYTES
 from schema_engine.sqlimport.limits import ImportRefusedError, ImportTimeoutError
 from schema_engine.validation.engine import validate
@@ -157,6 +157,7 @@ def _log_import(outcome: str, size: int, started: float, result: ImportResult | 
     details: dict[str, object] = {"outcome": outcome, "bytes": size}
     if result is not None:
         details.update(result.summary)
+        details["dialect"] = result.dialect
     _import_log.info(
         "sql import",
         extra={
@@ -168,8 +169,17 @@ def _log_import(outcome: str, size: int, started: float, result: ImportResult | 
 
 @router.post("/import-sql")
 async def import_sql_route(request: Request) -> Response:
-    """Reads a PostgreSQL script and returns the model it defines, with a report (FR-054)."""
+    """Reads a PostgreSQL or SQL Server script and returns the model it defines, with a report.
+
+    Feature 007 (FR-054); feature 012: `?dialect=auto|postgresql|sqlserver` (default auto), and the
+    rules the script was read with in the response's `dialect`.
+    """
     started = time.monotonic()
+    dialect = request.query_params.get("dialect", "auto")
+    if dialect not in DIALECTS:
+        return error_response(
+            422, ErrorCode.SQL_REFUSED, "The dialect must be auto, postgresql or sqlserver."
+        )
     media_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if media_type != "text/plain":
         return error_response(
@@ -181,7 +191,7 @@ async def import_sql_route(request: Request) -> Response:
         _log_import("too_large", MAX_SQL_BYTES + 1, started, None)
         return error_response(413, ErrorCode.REQUEST_TOO_LARGE, "The script is larger than 1 MB.")
     try:
-        result = await run_in_threadpool(import_sql, body)
+        result = await run_in_threadpool(import_sql, body, dialect=dialect)
     except ImportRefusedError as refused:
         _log_import(refused.reason.lower(), len(body), started, None)
         if refused.reason == "TOO_LARGE":
@@ -197,5 +207,10 @@ async def import_sql_route(request: Request) -> Response:
     _log_import("ok", len(body), started, result)
     return JSONResponse(
         status_code=200,
-        content={"document": result.document, "summary": result.summary, "report": result.report},
+        content={
+            "document": result.document,
+            "summary": result.summary,
+            "report": result.report,
+            "dialect": result.dialect,
+        },
     )

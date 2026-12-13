@@ -16,7 +16,13 @@ from fastapi.testclient import TestClient
 import schema_engine.sqlimport as sqlimport_package
 from schema_engine.api.app import Settings, create_app
 from schema_engine.sqlimport import import_sql
-from schema_engine.sqlimport.limits import MAX_BYTES, MAX_STATEMENTS, Deadline, ImportTimeoutError
+from schema_engine.sqlimport.limits import (
+    MAX_BYTES,
+    MAX_STATEMENTS,
+    Deadline,
+    ImportRefusedError,
+    ImportTimeoutError,
+)
 from tests.conftest import CONTRACTS
 from tests.contract.openapi_check import openapi
 
@@ -74,6 +80,29 @@ def test_credential_is_required(tmp_path: Path) -> None:
         assert anonymous.post(PATH, content=b"", headers=TEXT).status_code == 401
 
 
+def test_sql_server_fixture_through_http_matches_the_contract(client: TestClient) -> None:
+    """Feature 012 (FR-011): auto-detected, and the dialect in the response."""
+    body = (
+        CONTRACTS / "fixtures" / "sql-import" / "v1" / "dialect" / "sql-server-shop.sql"
+    ).read_bytes()
+    response = client.post(PATH, content=body, headers=TEXT)
+    assert response.status_code == 200
+    assert response.json()["dialect"] == "sqlserver"
+    assert response.json()["summary"]["tables"] == 5
+    _matches_contract(body, response)
+    chosen = client.post(PATH + "?dialect=postgresql", content=body, headers=TEXT)
+    assert chosen.json()["dialect"] == "postgresql"
+    assert chosen.json()["report"][0]["code"] == "SF-I015"
+
+
+def test_an_unknown_dialect_is_refused(client: TestClient) -> None:
+    response = client.post(
+        PATH + "?dialect=oracle", content=b"CREATE TABLE t (id int);", headers=TEXT
+    )
+    assert response.status_code == 422
+    assert response.json()["code"] == "SQL_REFUSED"
+
+
 def test_wrong_media_type(client: TestClient) -> None:
     response = client.post(PATH, content=b"{}", headers={"Content-Type": "application/json"})
     assert response.status_code == 415
@@ -104,7 +133,7 @@ def test_refused(client: TestClient, body: bytes) -> None:
 
 
 def test_timeout_is_504(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    def slow(_data: bytes) -> None:
+    def slow(_data: bytes, **_options: object) -> None:
         raise ImportTimeoutError
 
     monkeypatch.setattr("schema_engine.api.routes.import_sql", slow)
@@ -125,16 +154,26 @@ def test_timeout_is_504(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> 
         "$a$" + "x" * (MAX_BYTES - 64),
         "CREATE TABLE t (" + "a int," * 100_000 + "b int);",
         "'" + "''" * (MAX_BYTES // 2 - 64),
+        # Feature 012 (SQL Server rules): brackets, GO lines, statements without `;`.
+        "[" + "x" * (MAX_BYTES - 64),
+        "[a]" * (MAX_BYTES // 3 - 64),
+        "GO\n" * (MAX_BYTES // 3 - 64),
+        "CREATE TABLE [t] (" + "[a] int," * 100_000 + "[b] int)\nGO",
+        "SET NOCOUNT ON\n" * (MAX_BYTES // 15 - 64),
     ],
-    ids=["parentheses", "comments", "long-identifier", "open-dollar", "wide-table", "quotes"],
-)
-def test_hostile_input_finishes_within_the_limit(text: str) -> None:
-    """Read, or stopped by the deadline: either way within the limit (plus a check interval)."""
+    ids=[
+        "parentheses", "comments", "long-identifier", "open-dollar", "wide-table", "quotes",
+        "open-bracket", "brackets", "go-lines", "wide-t-sql-table", "statements-without-semicolon",
+    ],
+)  # fmt: skip
+@pytest.mark.parametrize("dialect", ["auto", "postgresql", "sqlserver"])
+def test_hostile_input_finishes_within_the_limit(text: str, dialect: str) -> None:
+    """Read, refused or stopped by the deadline: within the limit (plus a check interval)."""
     started = time.monotonic()
     try:
-        result = import_sql(text.encode())
+        result = import_sql(text.encode(), dialect=dialect)
         assert isinstance(result.report, list)
-    except ImportTimeoutError:
+    except (ImportTimeoutError, ImportRefusedError):
         pass
     assert time.monotonic() - started < 3.5
 

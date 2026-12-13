@@ -1,0 +1,598 @@
+{
+  "formatVersion": 1,
+  "dialect": "postgresql",
+  "schema": {
+    "tables": [
+      {
+        "id": "tbl_1",
+        "name": "Customer",
+        "columns": [
+          {
+            "id": "col_1",
+            "name": "CustomerId",
+            "dataType": "integer",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": true
+          },
+          {
+            "id": "col_2",
+            "name": "Email",
+            "dataType": "varchar",
+            "length": 256,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_3",
+            "name": "FullName",
+            "dataType": "varchar",
+            "length": 100,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_4",
+            "name": "Notes",
+            "dataType": "text",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": true,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_5",
+            "name": "CountryCode",
+            "dataType": "char",
+            "length": 2,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_6",
+            "name": "IsActive",
+            "dataType": "boolean",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": "true",
+            "identity": false
+          },
+          {
+            "id": "col_7",
+            "name": "ExternalKey",
+            "dataType": "uuid",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": "gen_random_uuid()",
+            "identity": false
+          },
+          {
+            "id": "col_8",
+            "name": "CreatedAt",
+            "dataType": "timestamp",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": "now()",
+            "identity": false
+          }
+        ],
+        "primaryKey": {
+          "id": "pk_1",
+          "name": "PK_Customer",
+          "columnIds": [
+            "col_1"
+          ]
+        },
+        "uniqueConstraints": [],
+        "indexes": [
+          {
+            "id": "idx_1",
+            "name": "IX_Customer_Email",
+            "columnIds": [
+              "col_2"
+            ],
+            "unique": true
+          }
+        ]
+      },
+      {
+        "id": "tbl_2",
+        "name": "Product",
+        "columns": [
+          {
+            "id": "col_9",
+            "name": "ProductId",
+            "dataType": "integer",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": true
+          },
+          {
+            "id": "col_10",
+            "name": "Sku",
+            "dataType": "varchar",
+            "length": 32,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_11",
+            "name": "Name",
+            "dataType": "varchar",
+            "length": 200,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_12",
+            "name": "Description",
+            "dataType": "text",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": true,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_13",
+            "name": "Price",
+            "dataType": "numeric",
+            "length": null,
+            "precision": 19,
+            "scale": 4,
+            "nullable": false,
+            "default": "0",
+            "identity": false
+          },
+          {
+            "id": "col_14",
+            "name": "Weight",
+            "dataType": "decimal",
+            "length": null,
+            "precision": 9,
+            "scale": 3,
+            "nullable": true,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_15",
+            "name": "Stock",
+            "dataType": "smallint",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": "0",
+            "identity": false
+          },
+          {
+            "id": "col_16",
+            "name": "Rating",
+            "dataType": "smallint",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": true,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_17",
+            "name": "Image",
+            "dataType": "bytea",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": true,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_18",
+            "name": "Spec",
+            "dataType": "text",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": true,
+            "default": null,
+            "identity": false
+          }
+        ],
+        "primaryKey": {
+          "id": "pk_2",
+          "name": "PK_Product",
+          "columnIds": [
+            "col_9"
+          ]
+        },
+        "uniqueConstraints": [
+          {
+            "id": "uq_1",
+            "name": "UQ_Product_Sku",
+            "columnIds": [
+              "col_10"
+            ]
+          }
+        ],
+        "indexes": []
+      },
+      {
+        "id": "tbl_3",
+        "name": "Order",
+        "columns": [
+          {
+            "id": "col_19",
+            "name": "OrderId",
+            "dataType": "bigint",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": true
+          },
+          {
+            "id": "col_20",
+            "name": "CustomerId",
+            "dataType": "integer",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_21",
+            "name": "OrderDate",
+            "dataType": "timestamp",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": "now()",
+            "identity": false
+          },
+          {
+            "id": "col_22",
+            "name": "ShippedAt",
+            "dataType": "timestamptz",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": true,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_23",
+            "name": "Status",
+            "dataType": "varchar",
+            "length": 20,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": "'pending'",
+            "identity": false
+          },
+          {
+            "id": "col_24",
+            "name": "Total",
+            "dataType": "decimal",
+            "length": null,
+            "precision": 18,
+            "scale": 2,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          }
+        ],
+        "primaryKey": {
+          "id": "pk_3",
+          "name": "PK_Order",
+          "columnIds": [
+            "col_19"
+          ]
+        },
+        "uniqueConstraints": [],
+        "indexes": [
+          {
+            "id": "idx_2",
+            "name": "IX_Order_CustomerId_OrderDate",
+            "columnIds": [
+              "col_20",
+              "col_21"
+            ],
+            "unique": false
+          }
+        ]
+      },
+      {
+        "id": "tbl_4",
+        "name": "Order Line",
+        "columns": [
+          {
+            "id": "col_25",
+            "name": "OrderId",
+            "dataType": "bigint",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_26",
+            "name": "LineNo",
+            "dataType": "smallint",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_27",
+            "name": "ProductId",
+            "dataType": "integer",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_28",
+            "name": "Quantity",
+            "dataType": "integer",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_29",
+            "name": "UnitPrice",
+            "dataType": "numeric",
+            "length": null,
+            "precision": 19,
+            "scale": 4,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          }
+        ],
+        "primaryKey": {
+          "id": "pk_4",
+          "name": "PK_Order_Line",
+          "columnIds": [
+            "col_25",
+            "col_26"
+          ]
+        },
+        "uniqueConstraints": [],
+        "indexes": []
+      },
+      {
+        "id": "tbl_5",
+        "name": "Review",
+        "columns": [
+          {
+            "id": "col_30",
+            "name": "ReviewId",
+            "dataType": "integer",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": true
+          },
+          {
+            "id": "col_31",
+            "name": "ProductId",
+            "dataType": "integer",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_32",
+            "name": "CustomerId",
+            "dataType": "integer",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": true,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_33",
+            "name": "Stars",
+            "dataType": "smallint",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_34",
+            "name": "Body",
+            "dataType": "text",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": true,
+            "default": null,
+            "identity": false
+          },
+          {
+            "id": "col_35",
+            "name": "PostedAt",
+            "dataType": "timestamp",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": "now()",
+            "identity": false
+          },
+          {
+            "id": "col_36",
+            "name": "Status",
+            "dataType": "varchar",
+            "length": 10,
+            "precision": null,
+            "scale": null,
+            "nullable": false,
+            "default": "'new'",
+            "identity": false
+          },
+          {
+            "id": "col_37",
+            "name": "ExpiresAt",
+            "dataType": "timestamp",
+            "length": null,
+            "precision": null,
+            "scale": null,
+            "nullable": true,
+            "default": null,
+            "identity": false
+          }
+        ],
+        "primaryKey": {
+          "id": "pk_5",
+          "name": null,
+          "columnIds": [
+            "col_30"
+          ]
+        },
+        "uniqueConstraints": [],
+        "indexes": []
+      }
+    ],
+    "foreignKeys": [
+      {
+        "id": "fk_1",
+        "name": null,
+        "childTableId": "tbl_5",
+        "childColumnIds": [
+          "col_31"
+        ],
+        "parentTableId": "tbl_2",
+        "parentColumnIds": [
+          "col_9"
+        ],
+        "onDelete": "CASCADE",
+        "onUpdate": "NO ACTION"
+      },
+      {
+        "id": "fk_2",
+        "name": "FK_Order_Customer",
+        "childTableId": "tbl_3",
+        "childColumnIds": [
+          "col_20"
+        ],
+        "parentTableId": "tbl_1",
+        "parentColumnIds": [
+          "col_1"
+        ],
+        "onDelete": "NO ACTION",
+        "onUpdate": "NO ACTION"
+      },
+      {
+        "id": "fk_3",
+        "name": "FK_Order_Line_Order",
+        "childTableId": "tbl_4",
+        "childColumnIds": [
+          "col_25"
+        ],
+        "parentTableId": "tbl_3",
+        "parentColumnIds": [
+          "col_19"
+        ],
+        "onDelete": "CASCADE",
+        "onUpdate": "NO ACTION"
+      },
+      {
+        "id": "fk_4",
+        "name": "FK_Order_Line_Product",
+        "childTableId": "tbl_4",
+        "childColumnIds": [
+          "col_27"
+        ],
+        "parentTableId": "tbl_2",
+        "parentColumnIds": [
+          "col_9"
+        ],
+        "onDelete": "NO ACTION",
+        "onUpdate": "NO ACTION"
+      },
+      {
+        "id": "fk_5",
+        "name": "FK_Review_Customer",
+        "childTableId": "tbl_5",
+        "childColumnIds": [
+          "col_32"
+        ],
+        "parentTableId": "tbl_1",
+        "parentColumnIds": [
+          "col_1"
+        ],
+        "onDelete": "SET NULL",
+        "onUpdate": "NO ACTION"
+      }
+    ]
+  },
+  "layout": {
+    "tables": {},
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoomPercent": 100
+    }
+  }
+}

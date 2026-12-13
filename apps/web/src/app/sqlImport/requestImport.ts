@@ -1,6 +1,6 @@
 /**
- * Asks the schema engine, through the gateway, to read a PostgreSQL script (feature 007; FR-054,
- * FR-057, FR-058). The script goes as raw `text/plain`; the answer is checked against the
+ * Asks the schema engine, through the gateway, to read a PostgreSQL or SQL Server script (feature
+ * 007; FR-054, FR-057, FR-058; feature 012: the `dialect` to read it with, and the one used). The script goes as raw `text/plain`; the answer is checked against the
  * contract's shapes and the document is opened with the editor's own rules (`safeParse`), so a
  * body the editor wouldn't open is never shown.
  */
@@ -13,6 +13,10 @@ export const IMPORT_TIMEOUT_MS = 8000;
 export const MAX_SQL_BYTES = 1024 * 1024;
 
 export type ReportSeverity = "skipped" | "changed" | "error";
+/** What the user chose (feature 012). */
+export type SqlDialect = "auto" | "postgresql" | "sqlserver";
+/** The rules the engine read the script with. */
+export type ReadDialect = "postgresql" | "sqlserver";
 
 export interface ReportItem {
   code: string;
@@ -37,7 +41,14 @@ export interface ImportSummary {
 }
 
 export type ImportResult =
-  | { kind: "ready"; model: Model; summary: ImportSummary; report: ReportItem[] }
+  | {
+      kind: "ready";
+      model: Model;
+      summary: ImportSummary;
+      report: ReportItem[];
+      /** Absent from engines before feature 012: PostgreSQL. */
+      readAs?: ReadDialect;
+    }
   | { kind: "refused"; message: string }
   | { kind: "unavailable"; correlationId: string };
 
@@ -87,6 +98,7 @@ export interface RequestImportOptions {
   client?: SchemaEngineClient;
   newRequestId?: () => string;
   timeoutMs?: number;
+  dialect?: SqlDialect;
 }
 
 export async function requestImport(
@@ -100,7 +112,10 @@ export async function requestImport(
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? IMPORT_TIMEOUT_MS);
   try {
     const { data, error, response } = await client.POST("/api/v1/import-sql", {
-      params: { header: { "X-Request-ID": correlationId } },
+      params: {
+        header: { "X-Request-ID": correlationId },
+        query: { dialect: options.dialect ?? "auto" },
+      },
       body: sql,
       bodySerializer: (body: string) => body,
       headers: { "Content-Type": "text/plain; charset=utf-8" },
@@ -112,7 +127,13 @@ export async function requestImport(
       if (isSummary(b.summary) && Array.isArray(b.report) && b.report.every(isItem)) {
         const opened = safeParse(new TextEncoder().encode(JSON.stringify(b.document)));
         if (opened.ok) {
-          return { kind: "ready", model: opened.model, summary: b.summary, report: b.report };
+          return {
+            kind: "ready",
+            model: opened.model,
+            summary: b.summary,
+            report: b.report,
+            readAs: b.dialect === "sqlserver" ? "sqlserver" : "postgresql",
+          };
         }
       }
       console.warn("SQL import: unexpected response", { correlationId });

@@ -44,6 +44,8 @@ class ColumnDef:
     not_null: bool = False
     default: str | None = None
     default_token: Token | None = None
+    # False when the default was written in a form the import can't translate (SQL Server).
+    default_supported: bool = True
     identity: Literal["by default", "always"] | None = None
     identity_options: str | None = None
     constraints: list[Constraint] = field(default_factory=list)

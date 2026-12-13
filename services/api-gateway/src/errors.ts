@@ -19,7 +19,9 @@ export type ErrorCode =
   | "TOKEN_EXPIRED"
   | "ORIGIN_REFUSED"
   | "SERVICE_UNAVAILABLE"
-  | "UPSTREAM_TIMEOUT";
+  | "UPSTREAM_TIMEOUT"
+  // Feature 012: an import `dialect` outside the allowlist (the engine's code for a refused script).
+  | "SQL_REFUSED";
 
 const MESSAGES: Record<ErrorCode, string> = {
   DOCUMENT_TOO_LARGE: "The file is larger than 10 MB.",
@@ -36,6 +38,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   ORIGIN_REFUSED: "Requests from other sites are not accepted.",
   SERVICE_UNAVAILABLE: "The service is temporarily unavailable. Try again shortly.",
   UPSTREAM_TIMEOUT: "The service is temporarily unavailable. Try again shortly.",
+  SQL_REFUSED: "The script can't be read.",
 };
 
 export interface ErrorEnvelope {

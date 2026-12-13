@@ -1,22 +1,17 @@
 {
   "summary": {
-    "tables": 0,
-    "columns": 0,
-    "primaryKeys": 0,
+    "tables": 2,
+    "columns": 4,
+    "primaryKeys": 1,
     "uniqueConstraints": 0,
     "indexes": 0,
     "relationships": 0,
     "statements": 4,
     "skipped": 4,
     "changed": 0,
-    "errors": 1
+    "errors": 0
   },
   "report": [
-    {
-      "code": "SF-I015",
-      "severity": "error",
-      "line": 1
-    },
     {
       "code": "SF-I001",
       "severity": "skipped",
@@ -30,19 +25,28 @@
       "column": 1
     },
     {
-      "code": "SF-I001",
+      "code": "SF-I002",
       "severity": "skipped",
-      "line": 6,
-      "column": 1,
-      "element": "Answer"
+      "line": 10,
+      "column": 3,
+      "element": "table Answer"
     },
     {
-      "code": "SF-I001",
+      "code": "SF-I002",
       "severity": "skipped",
-      "line": 12,
-      "column": 1,
-      "element": "Question"
+      "line": 15,
+      "column": 3,
+      "element": "table Question"
     }
   ],
-  "tables": {}
+  "tables": {
+    "Answer": [
+      "AnswerId",
+      "Text"
+    ],
+    "Question": [
+      "QuestionId",
+      "AnswerId"
+    ]
+  }
 }
