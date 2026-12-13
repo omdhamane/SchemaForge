@@ -24,6 +24,12 @@ const OPERATION_IDS: Record<string, string> = {
 type EngineOperation = {
   operationId?: string;
   requestBody?: { content: Record<string, unknown> };
+  parameters?: Array<{
+    name: string;
+    in: string;
+    required?: boolean;
+    schema?: { enum?: string[] };
+  }>;
   responses: Record<
     string,
     { content?: Record<string, { schema?: { required?: string[]; properties?: object } }> }
@@ -77,7 +83,12 @@ describe("openapi/schema-engine.v1.yaml", () => {
     const op = api.paths["/api/v1/import-sql"]!.post;
     expect(Object.keys(op.requestBody?.content ?? {})).toEqual(["text/plain"]);
     const result = op.responses["200"]?.content?.["application/json"]?.schema;
-    expect(result?.required).toEqual(["document", "summary", "report"]);
+    // Feature 012: the rules the script was read with, and the optional `dialect` query parameter.
+    expect(result?.required).toEqual(["document", "summary", "report", "dialect"]);
+    const dialect = (op.parameters ?? []).find((p) => p.name === "dialect");
+    expect(dialect?.in).toBe("query");
+    expect(dialect?.required).toBe(false);
+    expect(dialect?.schema?.enum).toEqual(["auto", "postgresql", "sqlserver"]);
     expect(Object.keys(op.responses).sort()).toEqual(
       ["200", "413", "415", "422", "429", "500", "503", "504"].sort(),
     );
