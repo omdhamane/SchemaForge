@@ -1,6 +1,13 @@
 <!-- Central package versions for the .NET services (feature 004, research R1, R14). -->
 <Project>
+  <PropertyGroup>
+    <!-- A PackageVersion below also pins the package where it comes in transitively. -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
   <ItemGroup>
+    <!-- Transitive pin: CVE-2026-128145 / GHSA-jhxf-6qff-p2jg (.NET DoS, high), fixed in 10.0.16;
+         comes in through Microsoft.IdentityModel.Tokens. Remove when that ships >= 10.0.16. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <!-- Runtime -->
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
@@ -14,7 +21,7 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
     <!-- Feature 005: sandbox orchestrator and worker (research R1, R6, R7; ADR-0013). -->
-    <PackageVersion Include="Npgsql" Version="10.0.3" />
+    <PackageVersion Include="Npgsql" Version="10.0.4" />
     <PackageVersion Include="RabbitMQ.Client" Version="7.2.2" />
     <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
     <PackageVersion Include="Microsoft.Kiota.Bundle" Version="2.2.0" />
