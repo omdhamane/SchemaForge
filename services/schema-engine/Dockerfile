@@ -34,7 +34,12 @@ RUN uv sync --frozen --no-dev --no-editable \
 FROM ${PYTHON_IMAGE} AS runtime
 # (The OpenSSL and BusyBox upgrades for CVE-2026-124709 and CVE-2026-140044 are gone: the
 # Alpine 3.25.0 base ships the fixed packages.)
-RUN (python -m pip uninstall -y pip setuptools || true) \
+# CVE-2026-124747 (BusyBox wget, HIGH): the base ships busybox, busybox-binsh and ssl_client
+# 1.38.0-r9; fixed in 1.38.0-r12. No fixed python:3.13-alpine digest yet (checked 2026-12-20:
+# the current one, on Alpine 3.25.1, still ships 1.38.0-r9). Drop this when the base has it.
+RUN apk add --no-cache --upgrade \
+      'busybox>=1.38.0-r12' 'busybox-binsh>=1.38.0-r12' 'ssl_client>=1.38.0-r12' \
+ && (python -m pip uninstall -y pip setuptools || true) \
  && rm -rf /usr/local/lib/python3.13/ensurepip /usr/local/bin/pip /usr/local/bin/pip3* \
  # The service credential directory: a new named volume takes this ownership (ADR-0007).
  && mkdir -p /run/sf-identity \

@@ -52,3 +52,19 @@ vulnerabilities:
       no fixed chiseled image yet; the flaw needs an AT_SECURE (setuid) program, and the chiseled
       runtime has no setuid binaries and no shell, and the services run as a non-root user
     expired_at: 2027-01-12
+  # rabbitmq:4-alpine is used as published (no Dockerfile), and no fixed image exists (checked
+  # 2026-12-20 by reading lib/apk/db/installed from the registry layers): the pinned digest
+  # (sha256:c92b338b…, Alpine 3.25.0) and the current 4-alpine digest (sha256:7238c0fb…, Alpine
+  # 3.25.1) ship busybox, busybox-binsh and ssl_client 1.38.0-r9; the fix is 1.38.0-r12. Scoped by
+  # purl to the pinned build; the schema engine image upgrades BusyBox, so it is still checked.
+  # Remove this entry when a rabbitmq digest with BusyBox >= 1.38.0-r12 is pinned in compose.yaml
+  # and compose.release.yaml.
+  - id: CVE-2026-124747
+    purls:
+      - pkg:apk/alpine/busybox@1.38.0-r9?arch=x86_64&distro=3.25.0
+      - pkg:apk/alpine/busybox-binsh@1.38.0-r9?arch=x86_64&distro=3.25.0
+      - pkg:apk/alpine/ssl_client@1.38.0-r9?arch=x86_64&distro=3.25.0
+    statement: >-
+      no fixed rabbitmq image yet; the flaw is in BusyBox's wget FTP resume, which rabbitmq never
+      runs, and the broker listens only on the stack's internal networks with no egress
+    expired_at: 2027-01-19
