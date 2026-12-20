@@ -39,6 +39,28 @@ vulnerabilities:
       no fixed redis image yet; the flaw is in BusyBox's httpd applet (an unconfigured document
       root), which redis doesn't run, and it listens only on the stack's internal networks
     expired_at: 2027-01-12
+  # Same redis build, two more BusyBox findings (Trivy, PR #36, 2026-12-20): CVE-2026-124747 (wget
+  # FTP resume, fixed in 1.37.0-r34) and CVE-2026-38754 (shell ifsbreakup(), fixed in 1.37.0-r32).
+  # The current 8-alpine digest (sha256:7c001f90…) still ships 1.37.0-r30 (checked 2026-12-20).
+  # Remove both with the entry above.
+  - id: CVE-2026-124747
+    purls:
+      - pkg:apk/alpine/busybox@1.37.0-r30?arch=x86_64&distro=3.23.8
+      - pkg:apk/alpine/busybox-binsh@1.37.0-r30?arch=x86_64&distro=3.23.8
+      - pkg:apk/alpine/ssl_client@1.37.0-r30?arch=x86_64&distro=3.23.8
+    statement: >-
+      no fixed redis image yet; redis never runs BusyBox's wget, and the broker-side store has no
+      egress and listens only on the stack's internal networks
+    expired_at: 2027-01-19
+  - id: CVE-2026-38754
+    purls:
+      - pkg:apk/alpine/busybox@1.37.0-r30?arch=x86_64&distro=3.23.8
+      - pkg:apk/alpine/busybox-binsh@1.37.0-r30?arch=x86_64&distro=3.23.8
+      - pkg:apk/alpine/ssl_client@1.37.0-r30?arch=x86_64&distro=3.23.8
+    statement: >-
+      no fixed redis image yet; the shell only runs the image's entrypoint and the fixed
+      healthcheck command, never input from outside, and redis listens only on internal networks
+    expired_at: 2027-01-19
   # mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled is the runtime of the four .NET services and
   # has no package manager, so only a newer image can fix it, and none exists (checked 2026-12-13 by
   # reading var/lib/dpkg/status.d from the registry layers): the pinned digest (sha256:2721816b…,
