@@ -28,6 +28,15 @@ public sealed record ServiceSettings(
     RunLimits Limits,
     long MaxBodyBytes)
 {
+    /// <summary>Feature 013: the API-session limits (SF_SANDBOX_API_*; the lifetime is capped at 15 minutes by ADR-0012).</summary>
+    public ApiSessionLimits ApiLimits { get; init; } = ApiSessionLimits.Default;
+
+    /// <summary>The body limit of a request: 64 KB for the generated API's calls, 1 KB for everything else.</summary>
+    public long BodyLimitFor(PathString path) =>
+        path.Value is { } value && value.Contains("/api-sessions/", StringComparison.Ordinal) && value.Contains("/rest/", StringComparison.Ordinal)
+            ? ApiLimits.MaxRequestBytes
+            : MaxBodyBytes;
+
     /// <summary>The only mode in which the orchestrator starts (FR-043, ADR-0012).</summary>
     public const string LocalMode = "local";
 
@@ -63,6 +72,15 @@ public sealed record ServiceSettings(
                 Waiting = Int("SF_SANDBOX_WAITING", defaults.Waiting),
                 Retention = TimeSpan.FromSeconds(Int("SF_SANDBOX_RETENTION_SECONDS", (int)defaults.Retention.TotalSeconds)),
             },
-            MaxBodyBytes: 1024);
+            MaxBodyBytes: 1024)
+        {
+            ApiLimits = ApiSessionLimits.Default with
+            {
+                Lifetime = TimeSpan.FromSeconds(Math.Min(Int("SF_SANDBOX_API_LIFETIME_SECONDS", (int)ApiSessionLimits.MaxLifetime.TotalSeconds), (int)ApiSessionLimits.MaxLifetime.TotalSeconds)),
+                ActivePerUser = Int("SF_SANDBOX_API_ACTIVE_PER_USER", ApiSessionLimits.Default.ActivePerUser),
+                SessionsPerHour = Int("SF_SANDBOX_API_HOURLY_SESSIONS", ApiSessionLimits.Default.SessionsPerHour),
+                RequestsPerMinute = Int("SF_SANDBOX_API_REQUESTS_PER_MINUTE", ApiSessionLimits.Default.RequestsPerMinute),
+            },
+        };
     }
 }

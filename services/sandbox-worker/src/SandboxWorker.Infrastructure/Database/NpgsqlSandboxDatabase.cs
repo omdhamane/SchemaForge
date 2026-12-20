@@ -41,6 +41,26 @@ public sealed record SandboxDbSettings(string Host, int Port, string AdminPasswo
         IncludeErrorDetail = true,
         GssEncryptionMode = GssEncryptionMode.Disable,
     }.ConnectionString;
+
+    /// <summary>
+    /// Feature 013: an API session's connection, as the session role, with the per-request
+    /// statement timeout set at connect time (the role's 30 s default is the ceiling).
+    /// </summary>
+    public string SessionConnectionString(RunDatabase session, int statementTimeoutMs) => new NpgsqlConnectionStringBuilder
+    {
+        Host = Host,
+        Port = Port,
+        Database = session.Name,
+        Username = session.Name,
+        Password = session.Password,
+        Pooling = false,
+        Timeout = 5,
+        CommandTimeout = (statementTimeoutMs / 1000) + 5,
+        Options = string.Create(CultureInfo.InvariantCulture, $"-c statement_timeout={statementTimeoutMs}"),
+        ApplicationName = "sandbox-api",
+        IncludeErrorDetail = true,
+        GssEncryptionMode = GssEncryptionMode.Disable,
+    }.ConnectionString;
 }
 
 /// <summary>
@@ -49,8 +69,43 @@ public sealed record SandboxDbSettings(string Host, int Port, string AdminPasswo
 /// <c>run_[0-9a-f]{32}</c> before use; nothing from the message reaches a statement except the
 /// script, and the script only ever runs as the run role in the run database.
 /// </summary>
-public sealed partial class NpgsqlSandboxDatabase(SandboxDbSettings settings, TimeProvider clock) : ISandboxDatabase
+public sealed partial class NpgsqlSandboxDatabase(SandboxDbSettings settings, TimeProvider clock) : ISandboxDatabase, IApiDatabase
 {
+    /// <summary>
+    /// Feature 013 (ADR-0017): one API runner statement. The SQL text is the runner's (quoted
+    /// catalog identifiers and placeholders only); every value is a bound text parameter.
+    /// </summary>
+    public async Task<ApiQueryResult> QueryAsync(RunDatabase session, ApiStatement statement, int statementTimeoutMs, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(statement);
+        _ = Checked(session.Name);
+        await using var connection = new NpgsqlConnection(settings.SessionConnectionString(session, statementTimeoutMs));
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = new NpgsqlCommand(statement.Sql, connection);
+        foreach (var value in statement.Parameters)
+        {
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Text, Value = value });
+        }
+
+        var cap = statement.Operation == ApiOperation.List ? statement.Limit + 1 : 2;
+        var rows = new List<string>();
+        try
+        {
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (rows.Count < cap && await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                rows.Add(reader.IsDBNull(0) ? "null" : reader.GetValue(0).ToString() ?? "null");
+            }
+
+            return new ApiQueryResult(rows, null);
+        }
+        catch (PostgresException exception)
+        {
+            return new ApiQueryResult([], new DatabaseError(exception.Severity, exception.SqlState, exception.MessageText, exception.Detail, exception.Hint, exception.Position));
+        }
+    }
+
     [GeneratedRegex("^run_[0-9a-f]{32}$")]
     private static partial Regex RunName();
 

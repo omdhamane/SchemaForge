@@ -30,7 +30,7 @@ public sealed class MessageSchemaTests
     {
         var assembly = typeof(MessageSchemas).Assembly;
         var files = Directory.EnumerateFiles(SchemaDir, "*.json").Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
-        Assert.Equal(6, files.Count);
+        Assert.Equal(11, files.Count);
         foreach (var file in files)
         {
             using var stream = assembly.GetManifestResourceStream($"SandboxSchemas.{file}");
@@ -130,6 +130,57 @@ public sealed class MessageSchemaTests
         job["sql"] = "DROP TABLE x";
         Assert.False(MessageSchemas.IsValid("RunRequested", JsonSerializer.SerializeToElement(job)));
         Assert.False(MessageSchemas.IsValid("Unknown", valid));
+    }
+
+    [Fact]
+    public void ApiReplies_MatchTheirSchemas()
+    {
+        // Feature 013: ApiSessionStarted and ApiCallAnswered, as the worker builds them.
+        var start = new SchemaForge.Contracts.SandboxMessages.ApiSessionStartRequested
+        {
+            EventId = Guid.CreateVersion7(),
+            EventType = "ApiSessionStartRequested",
+            EventVersion = 1,
+            OccurredAt = Now,
+            CorrelationId = "corr-1",
+            ProjectId = Job.ProjectId,
+            IdempotencyKey = $"{Job.RunId}:ApiSessionStartRequested",
+            SessionId = Job.RunId,
+            OwnerId = Guid.CreateVersion7(),
+            Revision = 1,
+            Script = Job.Script,
+            ScriptSha256 = Job.ScriptSha256,
+            Limits = new SchemaForge.Contracts.SandboxMessages.ApiStartLimits { LifetimeSeconds = 900, ScriptSeconds = 30, StatementTimeoutMs = 5000, MaxRows = 100, MaxResponseBytes = 262144, MaxRequestBytes = 65536 },
+        };
+        AssertValid("ApiSessionStartRequested", JsonSerializer.SerializeToUtf8Bytes(start));
+        var tables = new List<ApiTable> { new("public", "a", "a", [new ApiColumn("id", "bigint", false, true)], ["id"]) };
+        AssertValid("ApiSessionStarted", ApiConsumer.Started(start, "main", new ApiStartResult(true, null, tables), Now));
+        AssertValid("ApiSessionStarted", ApiConsumer.Started(start, "main", ApiStartResult.Failed("The script failed at line 2: boom"), Now));
+
+        var call = new SchemaForge.Contracts.SandboxMessages.ApiCallRequested
+        {
+            EventId = Guid.CreateVersion7(),
+            EventType = "ApiCallRequested",
+            EventVersion = 1,
+            OccurredAt = Now,
+            CorrelationId = "corr-1",
+            ProjectId = Job.ProjectId,
+            IdempotencyKey = $"{Job.RunId}:ApiCallRequested",
+            SessionId = Job.RunId,
+            CallId = Job.RunId,
+            Method = "GET",
+            Table = "a",
+            Key = null,
+            Query = [new SchemaForge.Contracts.SandboxMessages.ApiQueryParam { Name = "limit", Value = "5" }],
+            Body = null,
+        };
+        AssertValid("ApiCallRequested", JsonSerializer.SerializeToUtf8Bytes(call));
+        AssertValid("ApiCallAnswered", ApiConsumer.Answered(call, new ApiAnswer(200, "{\"items\":[]}"), 4, Now));
+        AssertValid("ApiCallAnswered", ApiConsumer.Answered(call, new ApiAnswer(204, null), 4, Now));
+
+        var withSql = JsonSerializer.SerializeToNode(call)!.AsObject();
+        withSql["sql"] = "DROP TABLE a";
+        Assert.False(MessageSchemas.IsValid("ApiCallRequested", JsonSerializer.SerializeToElement(withSql)));
     }
 }
 

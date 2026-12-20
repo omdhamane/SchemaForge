@@ -26,6 +26,7 @@ const app = buildServer({
   ...(process.env.SF_SANDBOX_URL ? { sandboxUrl: process.env.SF_SANDBOX_URL } : {}),
   sandboxTokenFile: process.env.SF_SANDBOX_TOKEN_FILE ?? "/run/sf-sandbox-orchestrator/token",
   ...positiveInt("SF_SANDBOX_RATE_LIMIT_PER_MINUTE", "sandboxRateLimitPerMinute"),
+  ...positiveInt("SF_SANDBOX_API_RATE_LIMIT_PER_MINUTE", "sandboxApiRateLimitPerMinute"),
 });
 
 const port = Number(process.env.PORT ?? 8081);

@@ -13,7 +13,7 @@ import { canRunInSandbox } from "./sandboxController";
  */
 export function registerSandboxCommands(
   registry: CommandRegistry,
-  actions: { request(): void; openHistory(): void },
+  actions: { request(): void; openHistory(): void; tryApi?(): void },
   source: DocumentSourceStore,
 ): () => void {
   const offs = [
@@ -32,6 +32,15 @@ export function registerSandboxCommands(
       scope: "global",
       isEnabled: () => source.getState().source.kind === "server",
       run: () => actions.openHistory(),
+    }),
+    // Feature 013: "Try API…" starts a sandbox API session for the saved revision.
+    registry.register({
+      id: "sandbox.tryApi",
+      title: "Try API…",
+      shortcuts: [],
+      scope: "global",
+      isEnabled: () => actions.tryApi !== undefined && canRunInSandbox(source),
+      run: () => actions.tryApi?.(),
     }),
   ];
   return () => offs.forEach((off) => off());

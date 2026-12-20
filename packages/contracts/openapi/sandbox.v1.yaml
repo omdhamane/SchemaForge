@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: SchemaForge sandbox API
-  version: 1.1.0
+  version: 1.2.0
   description: >
-    Sandbox runs of a saved project revision (feature 005, FR-001 – FR-034). Every operation
+    Sandbox runs and API sessions (feature 013) of a saved project revision (feature 005, FR-001 – FR-034). Every operation
     requires a valid access token; the owner is always the token's subject. Another user's project
     or run is answered exactly like an unknown one (404). A request never carries SQL: the server
     generates the script from the saved revision. Served by the API gateway; sandbox-orchestrator
@@ -136,6 +136,241 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "410": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Limited" }
+  # Feature 013 (Try API): API sessions. A session is a sandbox database with the revision's
+  # schema and rows, kept up to 15 minutes from its start (ADR-0012, ADR-0017). Its generated REST
+  # API is under .../rest; every request becomes parameterized SQL in the worker's API runner.
+  /api/v1/projects/{projectId}/api-sessions:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/RequestId"
+    post:
+      operationId: startApiSession
+      summary: Start an API session for a saved revision (latest when revision is null).
+      description: >
+        Synchronous: answers when the session's database holds the schema and its rows (at most
+        about 30 s). One active session per user, 10 per hour (API_SESSION_QUOTA).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                revision:
+                  type: [integer, "null"]
+                  minimum: 1
+      responses:
+        "201":
+          description: The session is ready.
+          headers:
+            Location: { schema: { type: string } }
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiSession" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422":
+          description: VALIDATION_FAILED, MODEL_INVALID with issues, or API_SESSION_FAILED (the script failed in the sandbox; the message says where).
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Error" }
+                  - type: object
+                    properties:
+                      issues:
+                        type: array
+                        items: { $ref: "#/components/schemas/Issue" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "503": { $ref: "#/components/responses/Limited" }
+  /api/v1/projects/{projectId}/api-sessions/{sessionId}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/SessionId"
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      operationId: getApiSession
+      summary: The session, ready or ended.
+      responses:
+        "200":
+          description: The session.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiSession" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: endApiSession
+      summary: End the session now; its database and role are dropped.
+      responses:
+        "204":
+          description: Ended (also when it had already ended).
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{projectId}/api-sessions/{sessionId}/openapi.json:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/SessionId"
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      operationId: getApiSessionOpenApi
+      summary: The OpenAPI 3.1 document of the session's generated API, as an attachment.
+      responses:
+        "200":
+          description: An OpenAPI 3.1 document.
+          headers:
+            Content-Disposition: { schema: { type: string } }
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [openapi, info, paths]
+                properties:
+                  openapi: { type: string, const: 3.1.0 }
+                  info: { type: object }
+                  paths: { type: object }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{projectId}/api-sessions/{sessionId}/rest/{table}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/SessionId"
+      - $ref: "#/components/parameters/Table"
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      operationId: listApiRows
+      summary: >
+        List rows. Filters are column=value or column.op=value (op in eq, ne, gt, gte, lt, lte,
+        like, ilike, null); sort=col,-col; limit 1 – 100 (25); offset 0 – 10000.
+      parameters:
+        - {
+            name: limit,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 25 },
+          }
+        - {
+            name: offset,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 0, maximum: 10000, default: 0 },
+          }
+        - { name: sort, in: query, required: false, schema: { type: string, maxLength: 1024 } }
+      responses:
+        "200":
+          description: A page of rows.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiRowPage" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Limited" }
+        "504": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createApiRow
+      summary: Insert a row from a JSON object of column values; omitted columns get their defaults.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "201":
+          description: The stored row.
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Limited" }
+        "504": { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{projectId}/api-sessions/{sessionId}/rest/{table}/{key}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/SessionId"
+      - $ref: "#/components/parameters/Table"
+      - name: key
+        in: path
+        required: true
+        description: The primary key's values in key order, separated by commas.
+        schema: { type: string, maxLength: 1024 }
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      operationId: getApiRow
+      summary: The row with this primary key.
+      responses:
+        "200":
+          description: The row.
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "405": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "504": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateApiRow
+      summary: Update some columns of the row from a non-empty JSON object.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, minProperties: 1 }
+      responses:
+        "200":
+          description: The updated row.
+          content:
+            application/json:
+              schema: { type: object }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "405": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "504": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteApiRow
+      summary: Delete the row.
+      responses:
+        "204":
+          description: Deleted.
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "405": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "504": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     accessToken:
@@ -158,6 +393,17 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Table:
+      name: table
+      in: path
+      required: true
+      description: The table's path (its name, or schema.name outside public).
+      schema: { type: string, minLength: 1, maxLength: 130 }
   headers:
     RequestId:
       schema: { type: string, maxLength: 64 }
@@ -173,7 +419,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Limited:
-      description: RATE_LIMITED, RUN_QUOTA (429), or SANDBOX_BUSY or SANDBOX_UNAVAILABLE (503).
+      description: RATE_LIMITED, RUN_QUOTA, API_SESSION_QUOTA or API_REQUEST_QUOTA (429), or SANDBOX_BUSY or SANDBOX_UNAVAILABLE (503).
       headers:
         Retry-After: { $ref: "#/components/headers/RetryAfter" }
         X-Request-ID: { $ref: "#/components/headers/RequestId" }
@@ -343,6 +589,64 @@ components:
                     maxItems: 100
                     items: { type: array, items: { type: [string, "null"], maxLength: 201 } }
                   total: { type: integer, minimum: 0 }
+    ApiSession:
+      type: object
+      additionalProperties: false
+      required:
+        [id, projectId, revision, status, createdAt, expiresAt, endedAt, endReason, tables, limits]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        revision: { type: integer, minimum: 1 }
+        status: { type: string, enum: [ready, ended] }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time, description: 15 minutes after createdAt. }
+        endedAt: { type: [string, "null"], format: date-time }
+        endReason: { type: [string, "null"], enum: [closed, expired, lost, null] }
+        tables:
+          type: array
+          items: { $ref: "#/components/schemas/ApiTable" }
+        limits: { $ref: "#/components/schemas/ApiLimits" }
+    ApiTable:
+      type: object
+      additionalProperties: false
+      required: [name, path, columns, primaryKey]
+      properties:
+        name: { type: string }
+        path: { type: string }
+        columns:
+          type: array
+          items: { $ref: "#/components/schemas/ApiColumn" }
+        primaryKey: { type: array, items: { type: string } }
+    ApiColumn:
+      type: object
+      additionalProperties: false
+      required: [name, type, nullable, generated]
+      properties:
+        name: { type: string }
+        type: { type: string, description: PostgreSQL's format_type, e.g. "character varying(40)". }
+        nullable: { type: boolean }
+        generated: { type: boolean, description: Has a default or is an identity column. }
+    ApiLimits:
+      type: object
+      additionalProperties: false
+      required: [requestTimeoutMs, maxRequestBytes, maxResponseBytes, maxRows, requestsPerMinute]
+      properties:
+        requestTimeoutMs: { type: integer }
+        maxRequestBytes: { type: integer }
+        maxResponseBytes: { type: integer }
+        maxRows: { type: integer }
+        requestsPerMinute: { type: integer }
+    ApiRowPage:
+      type: object
+      additionalProperties: false
+      required: [items, limit, offset, hasMore]
+      properties:
+        items: { type: array, items: { type: object } }
+        limit: { type: integer }
+        offset: { type: integer }
+        hasMore: { type: boolean }
+        truncated: { type: boolean }
     Error:
       type: object
       additionalProperties: false
@@ -372,6 +676,23 @@ components:
             - UPSTREAM_TIMEOUT
             - NOT_FOUND
             - INTERNAL_ERROR
+            - API_SESSION_NOT_FOUND
+            - API_SESSION_ENDED
+            - API_SESSION_FAILED
+            - API_SESSION_QUOTA
+            - API_REQUEST_QUOTA
+            - TABLE_NOT_FOUND
+            - ROW_NOT_FOUND
+            - NO_PRIMARY_KEY
+            - INVALID_QUERY
+            - INVALID_BODY
+            - INVALID_KEY
+            - UNKNOWN_COLUMN
+            - INVALID_VALUE
+            - CONSTRAINT_VIOLATION
+            - RESPONSE_TOO_LARGE
+            - API_TIMEOUT
+            - API_ERROR
         message: { type: string }
         path: { type: string }
         correlationId: { type: string }

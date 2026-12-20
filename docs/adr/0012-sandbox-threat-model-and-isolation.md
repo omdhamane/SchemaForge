@@ -62,12 +62,19 @@ So the script MUST be treated as **untrusted code**.
    It runs in `tools\verify.cmd full` and CI, and every control above must keep a probe.
 4. Expanding what the sandbox accepts (user-typed SQL, data, other engines) needs a new ADR
    (Constitution IV.6).
+5. **Session lifetime (amended 2026-12-20, ADR-0017).** A run database is dropped when its run
+   ends. An API session database (`specs/013-try-api`) lives at most 15 minutes from start,
+   absolute. It is torn down when the user ends the session or closes the editor, by the worker's
+   reaper (every 15 s), by the orchestrator's reaper (every 30 s), and by the sweeper when a worker
+   restarts. It keeps the run controls: its own role, `CONNECTION LIMIT 1`, a 5 s statement
+   timeout, and no network.
 
 ## Why Constitution IV.3 holds
 
 The scripts run only in `sandbox-db`:
 
-- It is not persistent: its data directory is on `tmpfs`, and every run's database is dropped.
+- It is not persistent: its data directory is on `tmpfs`, and every run's database is dropped;
+  an API session's database is dropped within 15 minutes.
 - It holds no application data.
 - No application service connects to it.
 - It is reachable only from the worker.

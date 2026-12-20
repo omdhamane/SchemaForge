@@ -8,10 +8,14 @@
  * | GET  /api/v1/auth/me                         | identity-service | required     | passed |
  * | GET, POST, PATCH /api/v1/projects, /api/v1/projects/* | project-service | required | dropped |
  * | POST, GET /api/v1/projects/:id/sandbox-runs[/:runId[/script, /cancel]] | sandbox-orchestrator | required | dropped |
+ * | POST /api/v1/projects/:id/api-sessions; GET, DELETE …/:sessionId; GET …/openapi.json; GET, POST …/rest/:table; GET, PATCH, DELETE …/rest/:table/:key | sandbox-orchestrator | required | dropped |
  *
  * The sandbox routes (feature 005, research R15) are more specific than the projects wildcard, so
  * the router picks them first. Run requests have their own per-client limit; reads and cancel
  * share the projects limit, because the editor polls a run once a second.
+ *
+ * API sessions (feature 013, ADR-0017) have their own per-client limit and a longer upstream
+ * timeout: a start waits for the sandbox to create the database (up to about 45 s).
  *
  * Anything else under /api is answered 404 by the server's not-found handler.
  */
@@ -27,6 +31,8 @@ import type { UserAuth } from "./userAuth.js";
 export const AUTH_BODY_LIMIT = 64 * 1024;
 /** A sandbox run request is `{ "revision": n | null }` (feature 005, contracts/api.md §1). */
 export const SANDBOX_BODY_LIMIT = 1024;
+/** A call of an API session's generated API carries a JSON body of at most 64 KB (feature 013, FR-020). */
+export const SANDBOX_API_BODY_LIMIT = 64 * 1024;
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -46,6 +52,9 @@ export interface Mvp2Routes {
   sandbox: Upstream;
   sandboxUrl: string | undefined;
   sandboxRateLimitPerMinute: number;
+  /** Feature 013: the orchestrator again, with the API sessions' longer timeout. */
+  sandboxApi: Upstream;
+  sandboxApiRateLimitPerMinute: number;
   telemetry: Telemetry;
 }
 
@@ -202,5 +211,30 @@ export async function registerMvp2Routes(app: FastifyInstance, options: Mvp2Rout
       { bodyLimit: SANDBOX_BODY_LIMIT, preHandler: guard(true) },
       toSandbox,
     );
+  });
+
+  // API sessions (feature 013): their own per-client limit; the orchestrator keeps the per-user
+  // session and request quotas (Constitution II.4).
+  const SESSIONS = "/api/v1/projects/:projectId/api-sessions";
+  const toSandboxApi = (request: FastifyRequest, reply: FastifyReply) =>
+    proxy(request, reply, options.sandboxApi, "sandbox", options.sandboxUrl, sandboxRules);
+  await app.register(async (scope) => {
+    traced(scope);
+    await scope.register(rateLimit, {
+      max: options.sandboxApiRateLimitPerMinute,
+      timeWindow: 60_000,
+      errorResponseBuilder: (_request, context) => ({ statusCode: 429, ttl: context.ttl }),
+    });
+    const small = { bodyLimit: SANDBOX_BODY_LIMIT, preHandler: guard(true) };
+    const large = { bodyLimit: SANDBOX_API_BODY_LIMIT, preHandler: guard(true) };
+    scope.post(SESSIONS, small, toSandboxApi);
+    scope.get(`${SESSIONS}/:sessionId`, small, toSandboxApi);
+    scope.delete(`${SESSIONS}/:sessionId`, small, toSandboxApi);
+    scope.get(`${SESSIONS}/:sessionId/openapi.json`, small, toSandboxApi);
+    scope.get(`${SESSIONS}/:sessionId/rest/:table`, small, toSandboxApi);
+    scope.post(`${SESSIONS}/:sessionId/rest/:table`, large, toSandboxApi);
+    scope.get(`${SESSIONS}/:sessionId/rest/:table/:key`, small, toSandboxApi);
+    scope.patch(`${SESSIONS}/:sessionId/rest/:table/:key`, large, toSandboxApi);
+    scope.delete(`${SESSIONS}/:sessionId/rest/:table/:key`, small, toSandboxApi);
   });
 }

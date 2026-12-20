@@ -376,6 +376,9 @@ public static partial class MessagingLog
     [LoggerMessage(Level = LogLevel.Warning, Message = "sandbox_run_expired")]
     public static partial void RunExpired(ILogger logger, Guid runId);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "api_sessions_expired")]
+    public static partial void ApiSessionsExpired(ILogger logger, int count);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "sandbox_run_finished")]
     public static partial void RunFinished(ILogger logger, Guid runId, string status, string failureCode, DateTimeOffset finishedAt);
 #pragma warning restore SYSLIB1015

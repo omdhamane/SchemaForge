@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemaforge.local/contracts/asyncapi/sandbox/v1/api-session-started.json",
+  "title": "ApiSessionStarted",
+  "description": "Worker → orchestrator, the reply to ApiSessionStartRequested (direct reply-to; feature 013). user-id must be worker.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "correlationId",
+    "projectId",
+    "idempotencyKey",
+    "sessionId",
+    "workerId",
+    "status",
+    "failureMessage",
+    "tables"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "type": "string",
+      "const": "ApiSessionStarted"
+    },
+    "eventVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "description": "<sessionId>:ApiSessionStarted",
+      "pattern": "^[0-9a-f-]{36}:ApiSessionStarted$"
+    },
+    "sessionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workerId": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,40}$",
+      "description": "Calls and end requests are routed to worker-<workerId>."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["ready", "failed"]
+    },
+    "failureMessage": {
+      "type": ["string", "null"],
+      "maxLength": 2000,
+      "description": "Sanitized: why the script failed (with its line), or which limit stopped it."
+    },
+    "tables": {
+      "type": "array",
+      "items": {
+        "title": "ApiCatalogTable",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schema", "name", "path", "columns", "primaryKey"],
+        "properties": {
+          "schema": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "title": "ApiCatalogColumn",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "type", "nullable", "generated"],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "nullable": {
+                  "type": "boolean"
+                },
+                "generated": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "primaryKey": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

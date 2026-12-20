@@ -36,7 +36,7 @@ public static class ServiceHost
         {
             var settings = ServiceSettings.From(context.Configuration);
             kestrel.AddServerHeader = false;
-            kestrel.Limits.MaxRequestBodySize = settings.MaxBodyBytes;
+            kestrel.Limits.MaxRequestBodySize = Math.Max(settings.MaxBodyBytes, settings.ApiLimits.MaxRequestBytes);
             var addresses = ListenerAddresses.Select(ListenerAddresses.Local(), settings.ExcludedSubnets);
             if (addresses is null)
             {
@@ -120,6 +120,13 @@ public static class ServiceHost
             provider.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(EngineGateway)),
             provider.GetRequiredService<ServiceSettings>().Engine));
         services.AddSingleton<SandboxRuns>();
+        // Feature 013 (ADR-0017): API sessions.
+        services.AddSingleton(provider => provider.GetRequiredService<ServiceSettings>().ApiLimits);
+        services.AddSingleton<IApiSessionStore, RedisApiSessionStore>();
+        services.AddSingleton<RabbitMqApiBroker>();
+        services.AddSingleton<IApiBroker>(provider => provider.GetRequiredService<RabbitMqApiBroker>());
+        services.AddSingleton<ApiSessions>();
+        services.AddHostedService<ApiSessionReaper>();
         services.AddSingleton<IReadinessCheck, StoreReadiness>();
         services.AddSingleton<IReadinessCheck, QueueReadiness>();
         services.AddSingleton<IReadinessCheck, KeysReadiness>();
@@ -179,7 +186,8 @@ public static class ServiceHost
         }));
         app.Use(async (context, next) =>
         {
-            if (context.Request.ContentLength > settings.MaxBodyBytes)
+            var bodyLimit = settings.BodyLimitFor(context.Request.Path);
+            if (context.Request.ContentLength > bodyLimit)
             {
                 await ErrorEnvelope.WriteAsync(context, StatusCodes.Status413PayloadTooLarge, "REQUEST_TOO_LARGE").ConfigureAwait(false);
                 return;
@@ -188,7 +196,7 @@ public static class ServiceHost
             var limit = context.Features.Get<IHttpMaxRequestBodySizeFeature>();
             if (limit is { IsReadOnly: false })
             {
-                limit.MaxRequestBodySize = settings.MaxBodyBytes;
+                limit.MaxRequestBodySize = bodyLimit;
             }
 
             await next(context).ConfigureAwait(false);
@@ -205,6 +213,7 @@ public static class ServiceHost
 
         Health.Map(app, settings.ServiceName);
         SandboxRunEndpoints.Map(app);
+        ApiSessionEndpoints.Map(app);
         foreach (var contributor in app.Services.GetServices<IEndpointContributor>())
         {
             contributor.Map(app);
