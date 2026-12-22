@@ -43,15 +43,24 @@ public static class WorkerHost
         }
 
         services.AddSingleton(new RabbitMqSettings(Get("SF_RABBITMQ_HOST", "rabbitmq"), Int("SF_RABBITMQ_PORT", 5672), "worker", Get("SF_RABBITMQ_PASSWORD_FILE", "/run/sf-queue/password"), Int("SF_SANDBOX_CONCURRENT", 2)) { WorkerId = workerId });
-        services.AddSingleton<ISandboxDatabase, NpgsqlSandboxDatabase>();
+        services.AddSingleton<NpgsqlSandboxDatabase>();
+        services.AddSingleton<ISandboxDatabase>(provider => provider.GetRequiredService<NpgsqlSandboxDatabase>());
+        services.AddSingleton<IApiDatabase>(provider => provider.GetRequiredService<NpgsqlSandboxDatabase>());
         services.AddSingleton<RunsInFlight>();
         services.AddSingleton<CancelledRuns>();
         services.AddSingleton<StartupSweep>();
+        // Feature 013 (ADR-0017): API sessions and their runner.
+        services.AddSingleton(provider => new ApiSessions(
+            provider.GetRequiredService<ISandboxDatabase>(),
+            provider.GetRequiredService<IApiDatabase>(),
+            provider.GetRequiredService<RunsInFlight>(),
+            provider.GetRequiredService<TimeProvider>()));
         if (!string.Equals(configuration["SF_WORKER_CONSUME"], "false", StringComparison.Ordinal))
         {
             services.AddHostedService<ControlConsumer>();
             services.AddHostedService<JobConsumer>();
             services.AddHostedService<SweepService>();
+            services.AddHostedService<ApiConsumer>();
         }
 
         builder.Logging.ClearProviders();

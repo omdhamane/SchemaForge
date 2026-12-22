@@ -1,5 +1,5 @@
 {
-  "$comment": "SchemaForge sandbox topology (feature 005, research R6, ADR-0013). The sandbox-secrets job replaces each password_hash placeholder with a per-start password hash (rabbit_password_hashing_sha256) and writes the result as definitions.json. One exchange per direction: only the orchestrator can publish jobs, only the worker can publish results.",
+  "$comment": "SchemaForge sandbox topology (feature 005, research R6, ADR-0013). The sandbox-secrets job replaces each password_hash placeholder with a per-start password hash (rabbit_password_hashing_sha256) and writes the result as definitions.json. One exchange per direction: only the orchestrator can publish jobs, only the worker can publish results. Feature 013 (Try API, ADR-0017): sandbox.api carries API-session requests from the orchestrator; start requests go to the shared sandbox.api.start queue, calls and end requests to the session worker's own sandbox.api.worker-<id> queue (declared by the worker); replies use RabbitMQ direct reply-to, so the worker may write amq.default.",
   "rabbit_version": "4.0.0",
   "users": [
     {
@@ -15,21 +15,25 @@
       "tags": []
     }
   ],
-  "vhosts": [{ "name": "/" }],
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
   "permissions": [
     {
       "user": "orchestrator",
       "vhost": "/",
       "configure": "^$",
-      "write": "^(sandbox\\.jobs|sandbox\\.control)$",
-      "read": "^(sandbox\\.events|sandbox\\.runs\\.expired)$"
+      "write": "^(sandbox\\.jobs|sandbox\\.control|sandbox\\.api)$",
+      "read": "^(sandbox\\.events|sandbox\\.runs\\.expired|amq\\.rabbitmq\\.reply-to.*)$"
     },
     {
       "user": "worker",
       "vhost": "/",
-      "configure": "^sandbox\\.control\\.worker-[a-z0-9-]+$",
-      "write": "^(sandbox\\.results|sandbox\\.control\\.worker-[a-z0-9-]+)$",
-      "read": "^(sandbox\\.runs|sandbox\\.control|sandbox\\.control\\.worker-[a-z0-9-]+)$"
+      "configure": "^sandbox\\.(control|api)\\.worker-[a-z0-9-]+$",
+      "write": "^(sandbox\\.results|amq\\.default|sandbox\\.(control|api)\\.worker-[a-z0-9-]+)$",
+      "read": "^(sandbox\\.runs|sandbox\\.control|sandbox\\.api|sandbox\\.api\\.start|sandbox\\.(control|api)\\.worker-[a-z0-9-]+)$"
     }
   ],
   "exchanges": [
@@ -68,6 +72,15 @@
       "auto_delete": false,
       "internal": true,
       "arguments": {}
+    },
+    {
+      "name": "sandbox.api",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
     }
   ],
   "queues": [
@@ -90,14 +103,30 @@
       "vhost": "/",
       "durable": true,
       "auto_delete": false,
-      "arguments": { "x-queue-type": "quorum" }
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
     },
     {
       "name": "sandbox.events",
       "vhost": "/",
       "durable": true,
       "auto_delete": false,
-      "arguments": { "x-queue-type": "quorum" }
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "sandbox.api.start",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-max-length": 20,
+        "x-overflow": "reject-publish",
+        "x-message-ttl": 30000
+      }
     }
   ],
   "bindings": [
@@ -123,6 +152,14 @@
       "destination": "sandbox.runs.expired",
       "destination_type": "queue",
       "routing_key": "expired",
+      "arguments": {}
+    },
+    {
+      "source": "sandbox.api",
+      "vhost": "/",
+      "destination": "sandbox.api.start",
+      "destination_type": "queue",
+      "routing_key": "start",
       "arguments": {}
     }
   ]

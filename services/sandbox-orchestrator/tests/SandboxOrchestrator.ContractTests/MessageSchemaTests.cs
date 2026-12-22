@@ -32,7 +32,7 @@ public sealed class MessageSchemaTests(BrokerFixture broker) : IAsyncLifetime
     {
         var assembly = typeof(MessageSchemas).Assembly;
         var files = Directory.EnumerateFiles(SchemaDir, "*.json").Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
-        Assert.Equal(6, files.Count);
+        Assert.Equal(11, files.Count);
         foreach (var file in files)
         {
             using var stream = assembly.GetManifestResourceStream($"SandboxSchemas.{file}");

@@ -7,6 +7,278 @@ using System.Text.Json.Serialization;
 
 namespace SchemaForge.Contracts.SandboxMessages;
 
+/// <summary>Worker → orchestrator, the reply to ApiCallRequested (direct reply-to; feature 013). user-id must be worker.</summary>
+public sealed record ApiCallAnswered
+{
+    [JsonPropertyName("eventId")]
+    public required Guid EventId { get; init; }
+
+    [JsonPropertyName("eventType")]
+    public required string EventType { get; init; }
+
+    [JsonPropertyName("eventVersion")]
+    public required int EventVersion { get; init; }
+
+    [JsonPropertyName("occurredAt")]
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    [JsonPropertyName("correlationId")]
+    public required string CorrelationId { get; init; }
+
+    [JsonPropertyName("projectId")]
+    public required Guid ProjectId { get; init; }
+
+    /// <summary>&lt;callId&gt;:&lt;eventType&gt;</summary>
+    [JsonPropertyName("idempotencyKey")]
+    public required string IdempotencyKey { get; init; }
+
+    [JsonPropertyName("sessionId")]
+    public required Guid SessionId { get; init; }
+
+    [JsonPropertyName("callId")]
+    public required Guid CallId { get; init; }
+
+    [JsonPropertyName("status")]
+    public required int Status { get; init; }
+
+    /// <summary>The JSON answer (null for 204).</summary>
+    [JsonPropertyName("body")]
+    public string? Body { get; init; }
+
+    [JsonPropertyName("elapsedMs")]
+    public required int ElapsedMs { get; init; }
+}
+
+public sealed record ApiQueryParam
+{
+    [JsonPropertyName("name")]
+    public required string Name { get; init; }
+
+    [JsonPropertyName("value")]
+    public required string Value { get; init; }
+}
+
+/// <summary>Orchestrator → the session's worker on sandbox.api (routing key worker-&lt;id&gt;; feature 013). Request/reply. A structured call: never SQL. user-id must be orchestrator.</summary>
+public sealed record ApiCallRequested
+{
+    [JsonPropertyName("eventId")]
+    public required Guid EventId { get; init; }
+
+    [JsonPropertyName("eventType")]
+    public required string EventType { get; init; }
+
+    [JsonPropertyName("eventVersion")]
+    public required int EventVersion { get; init; }
+
+    [JsonPropertyName("occurredAt")]
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    [JsonPropertyName("correlationId")]
+    public required string CorrelationId { get; init; }
+
+    [JsonPropertyName("projectId")]
+    public required Guid ProjectId { get; init; }
+
+    /// <summary>&lt;callId&gt;:&lt;eventType&gt;</summary>
+    [JsonPropertyName("idempotencyKey")]
+    public required string IdempotencyKey { get; init; }
+
+    [JsonPropertyName("sessionId")]
+    public required Guid SessionId { get; init; }
+
+    [JsonPropertyName("callId")]
+    public required Guid CallId { get; init; }
+
+    [JsonPropertyName("method")]
+    public required string Method { get; init; }
+
+    [JsonPropertyName("table")]
+    public required string Table { get; init; }
+
+    [JsonPropertyName("key")]
+    public IReadOnlyList<string>? Key { get; init; }
+
+    [JsonPropertyName("query")]
+    public required IReadOnlyList<ApiQueryParam> Query { get; init; }
+
+    [JsonPropertyName("body")]
+    public string? Body { get; init; }
+}
+
+/// <summary>Orchestrator → the session's worker on sandbox.api (routing key worker-&lt;id&gt;; feature 013): drop the session's database now. user-id must be orchestrator.</summary>
+public sealed record ApiSessionEndRequested
+{
+    [JsonPropertyName("eventId")]
+    public required Guid EventId { get; init; }
+
+    [JsonPropertyName("eventType")]
+    public required string EventType { get; init; }
+
+    [JsonPropertyName("eventVersion")]
+    public required int EventVersion { get; init; }
+
+    [JsonPropertyName("occurredAt")]
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    [JsonPropertyName("correlationId")]
+    public required string CorrelationId { get; init; }
+
+    [JsonPropertyName("projectId")]
+    public required Guid ProjectId { get; init; }
+
+    /// <summary>&lt;sessionId&gt;:ApiSessionEndRequested</summary>
+    [JsonPropertyName("idempotencyKey")]
+    public required string IdempotencyKey { get; init; }
+
+    [JsonPropertyName("sessionId")]
+    public required Guid SessionId { get; init; }
+
+    [JsonPropertyName("reason")]
+    public required string Reason { get; init; }
+}
+
+public sealed record ApiStartLimits
+{
+    [JsonPropertyName("lifetimeSeconds")]
+    public required int LifetimeSeconds { get; init; }
+
+    [JsonPropertyName("scriptSeconds")]
+    public required int ScriptSeconds { get; init; }
+
+    [JsonPropertyName("statementTimeoutMs")]
+    public required int StatementTimeoutMs { get; init; }
+
+    [JsonPropertyName("maxRows")]
+    public required int MaxRows { get; init; }
+
+    [JsonPropertyName("maxResponseBytes")]
+    public required int MaxResponseBytes { get; init; }
+
+    [JsonPropertyName("maxRequestBytes")]
+    public required int MaxRequestBytes { get; init; }
+}
+
+/// <summary>Orchestrator → any worker on sandbox.api (routing key start, queue sandbox.api.start; feature 013). Request/reply: reply-to is amq.rabbitmq.reply-to. user-id must be orchestrator.</summary>
+public sealed record ApiSessionStartRequested
+{
+    [JsonPropertyName("eventId")]
+    public required Guid EventId { get; init; }
+
+    [JsonPropertyName("eventType")]
+    public required string EventType { get; init; }
+
+    [JsonPropertyName("eventVersion")]
+    public required int EventVersion { get; init; }
+
+    [JsonPropertyName("occurredAt")]
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    [JsonPropertyName("correlationId")]
+    public required string CorrelationId { get; init; }
+
+    [JsonPropertyName("projectId")]
+    public required Guid ProjectId { get; init; }
+
+    /// <summary>&lt;sessionId&gt;:ApiSessionStartRequested</summary>
+    [JsonPropertyName("idempotencyKey")]
+    public required string IdempotencyKey { get; init; }
+
+    [JsonPropertyName("sessionId")]
+    public required Guid SessionId { get; init; }
+
+    [JsonPropertyName("ownerId")]
+    public required Guid OwnerId { get; init; }
+
+    [JsonPropertyName("revision")]
+    public required int Revision { get; init; }
+
+    /// <summary>The engine's script for the revision (schema and rows).</summary>
+    [JsonPropertyName("script")]
+    public required string Script { get; init; }
+
+    [JsonPropertyName("scriptSha256")]
+    public required string ScriptSha256 { get; init; }
+
+    [JsonPropertyName("limits")]
+    public required ApiStartLimits Limits { get; init; }
+}
+
+public sealed record ApiCatalogColumn
+{
+    [JsonPropertyName("name")]
+    public required string Name { get; init; }
+
+    [JsonPropertyName("type")]
+    public required string Type { get; init; }
+
+    [JsonPropertyName("nullable")]
+    public required bool Nullable { get; init; }
+
+    [JsonPropertyName("generated")]
+    public required bool Generated { get; init; }
+}
+
+public sealed record ApiCatalogTable
+{
+    [JsonPropertyName("schema")]
+    public required string Schema { get; init; }
+
+    [JsonPropertyName("name")]
+    public required string Name { get; init; }
+
+    [JsonPropertyName("path")]
+    public required string Path { get; init; }
+
+    [JsonPropertyName("columns")]
+    public required IReadOnlyList<ApiCatalogColumn> Columns { get; init; }
+
+    [JsonPropertyName("primaryKey")]
+    public required IReadOnlyList<string> PrimaryKey { get; init; }
+}
+
+/// <summary>Worker → orchestrator, the reply to ApiSessionStartRequested (direct reply-to; feature 013). user-id must be worker.</summary>
+public sealed record ApiSessionStarted
+{
+    [JsonPropertyName("eventId")]
+    public required Guid EventId { get; init; }
+
+    [JsonPropertyName("eventType")]
+    public required string EventType { get; init; }
+
+    [JsonPropertyName("eventVersion")]
+    public required int EventVersion { get; init; }
+
+    [JsonPropertyName("occurredAt")]
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    [JsonPropertyName("correlationId")]
+    public required string CorrelationId { get; init; }
+
+    [JsonPropertyName("projectId")]
+    public required Guid ProjectId { get; init; }
+
+    /// <summary>&lt;sessionId&gt;:ApiSessionStarted</summary>
+    [JsonPropertyName("idempotencyKey")]
+    public required string IdempotencyKey { get; init; }
+
+    [JsonPropertyName("sessionId")]
+    public required Guid SessionId { get; init; }
+
+    /// <summary>Calls and end requests are routed to worker-&lt;workerId&gt;.</summary>
+    [JsonPropertyName("workerId")]
+    public required string WorkerId { get; init; }
+
+    [JsonPropertyName("status")]
+    public required string Status { get; init; }
+
+    /// <summary>Sanitized: why the script failed (with its line), or which limit stopped it.</summary>
+    [JsonPropertyName("failureMessage")]
+    public string? FailureMessage { get; init; }
+
+    [JsonPropertyName("tables")]
+    public required IReadOnlyList<ApiCatalogTable> Tables { get; init; }
+}
+
 /// <summary>One sanitized log entry of a run (contracts/execution.md §5).</summary>
 public sealed record LogEntry
 {

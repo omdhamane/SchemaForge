@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemaforge.local/contracts/asyncapi/sandbox/v1/api-session-start-requested.json",
+  "title": "ApiSessionStartRequested",
+  "description": "Orchestrator → any worker on sandbox.api (routing key start, queue sandbox.api.start; feature 013). Request/reply: reply-to is amq.rabbitmq.reply-to. user-id must be orchestrator.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "correlationId",
+    "projectId",
+    "idempotencyKey",
+    "sessionId",
+    "ownerId",
+    "revision",
+    "script",
+    "scriptSha256",
+    "limits"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "type": "string",
+      "const": "ApiSessionStartRequested"
+    },
+    "eventVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "description": "<sessionId>:ApiSessionStartRequested",
+      "pattern": "^[0-9a-f-]{36}:ApiSessionStartRequested$"
+    },
+    "sessionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "ownerId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "script": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5242880,
+      "description": "The engine's script for the revision (schema and rows)."
+    },
+    "scriptSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "limits": {
+      "title": "ApiStartLimits",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lifetimeSeconds",
+        "scriptSeconds",
+        "statementTimeoutMs",
+        "maxRows",
+        "maxResponseBytes",
+        "maxRequestBytes"
+      ],
+      "properties": {
+        "lifetimeSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 900
+        },
+        "scriptSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "statementTimeoutMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 10000
+        },
+        "maxRows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "maxResponseBytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 1048576
+        },
+        "maxRequestBytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65536
+        }
+      }
+    }
+  }
+}

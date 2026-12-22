@@ -39,7 +39,7 @@ export interface AppCommandDeps {
     openHistory(): void;
   };
   /** "Run in sandbox" (feature 005); without it the command is never enabled. */
-  sandbox?: { request(): void; openHistory(): void };
+  sandbox?: { request(): void; openHistory(): void; tryApi?(): void };
   /** "Import SQL…" (feature 007); without it the command does nothing. */
   sqlImport?: { open(): void };
   /** "Export image…" (feature 008); without it the command does nothing. */

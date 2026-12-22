@@ -26,6 +26,10 @@ public static class ErrorEnvelope
         ["CALLER_NOT_ALLOWED"] = "This service may not use this operation.",
         ["NOT_FOUND"] = "Not found.",
         ["INTERNAL_ERROR"] = "Something went wrong. Try again later.",
+        ["API_SESSION_NOT_FOUND"] = "API session not found.",
+        ["API_SESSION_ENDED"] = "This API session has ended. Start a new one.",
+        ["API_SESSION_FAILED"] = "The schema couldn't be created in the sandbox.",
+        ["API_SESSION_QUOTA"] = "You already have an API session.",
     };
 
     public static string MessageFor(string code) => Messages.TryGetValue(code, out var message) ? message : "Error.";

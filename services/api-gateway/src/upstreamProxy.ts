@@ -32,7 +32,14 @@ export interface Upstream {
 }
 
 /** Response headers passed back to the client (Set-Cookie only when `passCookies`). */
-const RESPONSE_HEADERS = ["content-type", "retry-after", "cache-control"];
+const RESPONSE_HEADERS = [
+  "content-type",
+  "retry-after",
+  "cache-control",
+  // Feature 013: the OpenAPI download's file name, and the runner's time.
+  "content-disposition",
+  "server-timing",
+];
 
 async function isServiceRefusal(response: Response): Promise<boolean> {
   if (response.status !== 401) return false;

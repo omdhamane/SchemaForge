@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemaforge.local/contracts/asyncapi/sandbox/v1/api-call-answered.json",
+  "title": "ApiCallAnswered",
+  "description": "Worker → orchestrator, the reply to ApiCallRequested (direct reply-to; feature 013). user-id must be worker.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "correlationId",
+    "projectId",
+    "idempotencyKey",
+    "sessionId",
+    "callId",
+    "status",
+    "body",
+    "elapsedMs"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "type": "string",
+      "const": "ApiCallAnswered"
+    },
+    "eventVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "description": "<callId>:<eventType>",
+      "pattern": "^[0-9a-f-]{36}:Api(CallRequested|CallAnswered)$"
+    },
+    "sessionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "callId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "type": "integer",
+      "minimum": 200,
+      "maximum": 599
+    },
+    "body": {
+      "type": ["string", "null"],
+      "maxLength": 1048576,
+      "description": "The JSON answer (null for 204)."
+    },
+    "elapsedMs": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

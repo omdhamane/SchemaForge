@@ -20,6 +20,8 @@ import { appSession } from "@/app/session/sessionStore";
 import { registerAppCommands } from "@/app/registerAppCommands";
 import { createRunStore } from "@/app/sandbox/runStore";
 import { createAppSandboxApi } from "@/app/sandbox/sandboxApi";
+import { createAppTryApi } from "@/app/tryApi/tryApiApi";
+import { createTryApiStore } from "@/app/tryApi/tryApiStore";
 import { createSandboxController } from "@/app/sandbox/sandboxController";
 import { createFocusIssue } from "@/app/focusIssue";
 import { createFileActions } from "@/app/registerFileCommands";
@@ -63,6 +65,7 @@ import { serialize } from "@/domain/serialization/serialize";
 import { NotFoundPage } from "@/components/pages/NotFoundPage";
 import { RevisionPanel } from "@/components/revisions/RevisionPanel";
 import { SandboxPanel } from "@/components/sandbox/SandboxPanel";
+import { TryApiDialog } from "@/components/tryApi/TryApiDialog";
 import { AppShell } from "@/components/shell/AppShell";
 import { ArchivedBanner } from "@/components/shell/ProjectStatus";
 
@@ -99,6 +102,22 @@ const sandbox = createSandboxController({
   source: appDocumentSource,
   autosave: appAutosave,
 });
+
+/**
+ * "Try API" (feature 013): one sandbox API session for the open server project. It ends when the
+ * dialog closes, when another project (or a local model) is opened, and when the page goes away.
+ */
+const tryApi = createTryApiStore({
+  api: createAppTryApi(appSession),
+  download: (blob, fileName) => downloadBlob(blob, fileName),
+});
+appDocumentSource.subscribe((state) => {
+  const projectId = tryApi.getState().projectId;
+  if (!projectId) return;
+  if (state.source.kind !== "server" || state.source.projectId !== projectId)
+    void tryApi.getState().close();
+});
+window.addEventListener("pagehide", () => tryApi.getState().endOnUnload());
 
 /** The revision panel's open state (outside React so the command can open it). */
 let setHistoryOpen: (open: boolean) => void = () => undefined;
@@ -158,6 +177,10 @@ registerAppCommands({
   sandbox: {
     request: () => sandbox.getState().request(),
     openHistory: () => sandbox.getState().openHistory(),
+    tryApi: () => {
+      const source = appDocumentSource.getState().source;
+      if (source.kind === "server") void tryApi.getState().openDialog(source.projectId);
+    },
   },
   sqlImport: { open: () => sqlImport.getState().openDialog() },
   exportImage: { open: () => imageExport.getState().openDialog() },
@@ -251,6 +274,7 @@ function EditorApp() {
         }}
       />
       {server ? <SandboxPanel controller={sandbox} runs={sandboxRuns} /> : null}
+      {server ? <TryApiDialog store={tryApi} /> : null}
     </>
   );
 }

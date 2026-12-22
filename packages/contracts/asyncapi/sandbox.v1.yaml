@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: SchemaForge sandbox messages
-  version: 1.1.0
+  version: 1.2.0
   description: >
     Messages between sandbox-orchestrator and sandbox-worker on RabbitMQ (feature 005, research R6,
     R10, R13, R16). Every message carries the Constitution III.5 envelope. The broker verifies the
@@ -38,6 +38,32 @@ channels:
     description: Fanout; each worker binds its own exclusive queue.
     messages:
       runCancelRequested: { $ref: "#/components/messages/RunCancelRequested" }
+  apiStart:
+    address: sandbox.api.start
+    description: >
+      Feature 013. Exchange sandbox.api, routing key start. Quorum queue, max length 20 (overflow
+      reject-publish), message TTL 30 s. Request/reply over RabbitMQ direct reply-to
+      (amq.rabbitmq.reply-to): the worker answers with ApiSessionStarted.
+    messages:
+      apiSessionStartRequested: { $ref: "#/components/messages/ApiSessionStartRequested" }
+  apiWorker:
+    address: sandbox.api.worker-{workerId}
+    parameters:
+      workerId:
+        description: The worker that holds the session (SF_WORKER_ID).
+    description: >
+      Feature 013. Exchange sandbox.api, routing key worker-<workerId>; an exclusive queue each
+      worker declares. Calls are request/reply (ApiCallAnswered over direct reply-to); end
+      requests are one-way.
+    messages:
+      apiCallRequested: { $ref: "#/components/messages/ApiCallRequested" }
+      apiSessionEndRequested: { $ref: "#/components/messages/ApiSessionEndRequested" }
+  apiReplies:
+    address: amq.rabbitmq.reply-to
+    description: Feature 013. RabbitMQ direct reply-to; only the requesting channel receives the reply.
+    messages:
+      apiSessionStarted: { $ref: "#/components/messages/ApiSessionStarted" }
+      apiCallAnswered: { $ref: "#/components/messages/ApiCallAnswered" }
 operations:
   publishRun:
     action: send
@@ -62,6 +88,22 @@ operations:
   consumeCancel:
     action: receive
     channel: { $ref: "#/channels/control" }
+  requestApiSession:
+    action: send
+    channel: { $ref: "#/channels/apiStart" }
+    reply:
+      channel: { $ref: "#/channels/apiReplies" }
+  startApiSession:
+    action: receive
+    channel: { $ref: "#/channels/apiStart" }
+  requestApiCall:
+    action: send
+    channel: { $ref: "#/channels/apiWorker" }
+    reply:
+      channel: { $ref: "#/channels/apiReplies" }
+  answerApiCall:
+    action: receive
+    channel: { $ref: "#/channels/apiWorker" }
 components:
   # One JSON Schema 2020-12 file per message (Constitution III.2). Each carries the III.5 envelope
   # (eventId, eventType, eventVersion, occurredAt, correlationId, projectId, idempotencyKey) inline,
@@ -76,3 +118,13 @@ components:
       payload: { $ref: "./schemas/run-finished.json" }
     RunCancelRequested:
       payload: { $ref: "./schemas/run-cancel-requested.json" }
+    ApiSessionStartRequested:
+      payload: { $ref: "./schemas/api-session-start-requested.json" }
+    ApiSessionStarted:
+      payload: { $ref: "./schemas/api-session-started.json" }
+    ApiCallRequested:
+      payload: { $ref: "./schemas/api-call-requested.json" }
+    ApiCallAnswered:
+      payload: { $ref: "./schemas/api-call-answered.json" }
+    ApiSessionEndRequested:
+      payload: { $ref: "./schemas/api-session-end-requested.json" }

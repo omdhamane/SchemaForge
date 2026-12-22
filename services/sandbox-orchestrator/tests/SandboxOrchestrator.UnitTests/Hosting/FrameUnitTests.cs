@@ -64,7 +64,7 @@ public sealed class FrameUnitTests : IDisposable
         using (var parsed = System.Text.Json.JsonDocument.Parse(definitions))
         {
             var permissions = parsed.RootElement.GetProperty("permissions");
-            Assert.Equal(@"^(sandbox\.jobs|sandbox\.control)$", permissions[0].GetProperty("write").GetString());
+            Assert.Equal(@"^(sandbox\.jobs|sandbox\.control|sandbox\.api)$", permissions[0].GetProperty("write").GetString());
         }
         Assert.Contains("#" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(redis))), acl, StringComparison.Ordinal);
         Assert.Contains("user default off", acl, StringComparison.Ordinal);

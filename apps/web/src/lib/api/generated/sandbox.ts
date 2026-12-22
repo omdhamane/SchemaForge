@@ -92,6 +92,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{projectId}/api-sessions": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start an API session for a saved revision (latest when revision is null).
+         * @description Synchronous: answers when the session's database holds the schema and its rows (at most about 30 s). One active session per user, 10 per hour (API_SESSION_QUOTA).
+         */
+        post: operations["startApiSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/api-sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        /** The session, ready or ended. */
+        get: operations["getApiSession"];
+        put?: never;
+        post?: never;
+        /** End the session now; its database and role are dropped. */
+        delete: operations["endApiSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/api-sessions/{sessionId}/openapi.json": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        /** The OpenAPI 3.1 document of the session's generated API, as an attachment. */
+        get: operations["getApiSessionOpenApi"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/api-sessions/{sessionId}/rest/{table}": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+                /** @description The table's path (its name, or schema.name outside public). */
+                table: components["parameters"]["Table"];
+            };
+            cookie?: never;
+        };
+        /** List rows. Filters are column=value or column.op=value (op in eq, ne, gt, gte, lt, lte, like, ilike, null); sort=col,-col; limit 1 – 100 (25); offset 0 – 10000. */
+        get: operations["listApiRows"];
+        put?: never;
+        /** Insert a row from a JSON object of column values; omitted columns get their defaults. */
+        post: operations["createApiRow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/api-sessions/{sessionId}/rest/{table}/{key}": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+                /** @description The table's path (its name, or schema.name outside public). */
+                table: components["parameters"]["Table"];
+                /** @description The primary key's values in key order, separated by commas. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        /** The row with this primary key. */
+        get: operations["getApiRow"];
+        put?: never;
+        post?: never;
+        /** Delete the row. */
+        delete: operations["deleteApiRow"];
+        options?: never;
+        head?: never;
+        /** Update some columns of the row from a non-empty JSON object. */
+        patch: operations["updateApiRow"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -192,9 +314,59 @@ export interface components {
                 };
             }[];
         };
+        ApiSession: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            projectId: string;
+            revision: number;
+            /** @enum {string} */
+            status: "ready" | "ended";
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description 15 minutes after createdAt.
+             */
+            expiresAt: string;
+            /** Format: date-time */
+            endedAt: string | null;
+            /** @enum {string|null} */
+            endReason: "closed" | "expired" | "lost" | null;
+            tables: components["schemas"]["ApiTable"][];
+            limits: components["schemas"]["ApiLimits"];
+        };
+        ApiTable: {
+            name: string;
+            path: string;
+            columns: components["schemas"]["ApiColumn"][];
+            primaryKey: string[];
+        };
+        ApiColumn: {
+            name: string;
+            /** @description PostgreSQL's format_type */
+            type: string;
+            nullable: boolean;
+            /** @description Has a default or is an identity column. */
+            generated: boolean;
+        };
+        ApiLimits: {
+            requestTimeoutMs: number;
+            maxRequestBytes: number;
+            maxResponseBytes: number;
+            maxRows: number;
+            requestsPerMinute: number;
+        };
+        ApiRowPage: {
+            items: Record<string, never>[];
+            limit: number;
+            offset: number;
+            hasMore: boolean;
+            truncated?: boolean;
+        };
         Error: {
             /** @enum {string} */
-            code: "NOT_SIGNED_IN" | "TOKEN_EXPIRED" | "SERVICE_UNAUTHORIZED" | "PROJECT_NOT_FOUND" | "REVISION_NOT_FOUND" | "RUN_NOT_FOUND" | "RUN_EXPIRED" | "PROJECT_ARCHIVED" | "VALIDATION_FAILED" | "MODEL_INVALID" | "RUN_QUOTA" | "SANDBOX_BUSY" | "SANDBOX_UNAVAILABLE" | "RATE_LIMITED" | "REQUEST_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "ORIGIN_REFUSED" | "SERVICE_UNAVAILABLE" | "UPSTREAM_TIMEOUT" | "NOT_FOUND" | "INTERNAL_ERROR";
+            code: "NOT_SIGNED_IN" | "TOKEN_EXPIRED" | "SERVICE_UNAUTHORIZED" | "PROJECT_NOT_FOUND" | "REVISION_NOT_FOUND" | "RUN_NOT_FOUND" | "RUN_EXPIRED" | "PROJECT_ARCHIVED" | "VALIDATION_FAILED" | "MODEL_INVALID" | "RUN_QUOTA" | "SANDBOX_BUSY" | "SANDBOX_UNAVAILABLE" | "RATE_LIMITED" | "REQUEST_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "ORIGIN_REFUSED" | "SERVICE_UNAVAILABLE" | "UPSTREAM_TIMEOUT" | "NOT_FOUND" | "INTERNAL_ERROR" | "API_SESSION_NOT_FOUND" | "API_SESSION_ENDED" | "API_SESSION_FAILED" | "API_SESSION_QUOTA" | "API_REQUEST_QUOTA" | "TABLE_NOT_FOUND" | "ROW_NOT_FOUND" | "NO_PRIMARY_KEY" | "INVALID_QUERY" | "INVALID_BODY" | "INVALID_KEY" | "UNKNOWN_COLUMN" | "INVALID_VALUE" | "CONSTRAINT_VIOLATION" | "RESPONSE_TOO_LARGE" | "API_TIMEOUT" | "API_ERROR";
             message: string;
             path?: string;
             correlationId: string;
@@ -212,7 +384,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description RATE_LIMITED, RUN_QUOTA (429), or SANDBOX_BUSY or SANDBOX_UNAVAILABLE (503). */
+        /** @description RATE_LIMITED, RUN_QUOTA, API_SESSION_QUOTA or API_REQUEST_QUOTA (429), or SANDBOX_BUSY or SANDBOX_UNAVAILABLE (503). */
         Limited: {
             headers: {
                 "Retry-After": components["headers"]["RetryAfter"];
@@ -240,6 +412,9 @@ export interface components {
         RequestId: string;
         ProjectId: string;
         RunId: string;
+        SessionId: string;
+        /** @description The table's path (its name, or schema.name outside public). */
+        Table: string;
     };
     requestBodies: never;
     headers: {
@@ -416,6 +591,340 @@ export interface operations {
             404: components["responses"]["Error"];
             410: components["responses"]["Error"];
             503: components["responses"]["Limited"];
+        };
+    };
+    startApiSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    revision?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The session is ready. */
+            201: {
+                headers: {
+                    Location?: string;
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSession"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            415: components["responses"]["Error"];
+            /** @description VALIDATION_FAILED, MODEL_INVALID with issues, or API_SESSION_FAILED (the script failed in the sandbox; the message says where). */
+            422: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        issues?: components["schemas"]["Issue"][];
+                    };
+                };
+            };
+            429: components["responses"]["Limited"];
+            503: components["responses"]["Limited"];
+        };
+    };
+    getApiSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session. */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSession"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    endApiSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended (also when it had already ended). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    getApiSessionOpenApi: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description An OpenAPI 3.1 document. */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        openapi: "3.1.0";
+                        info: Record<string, never>;
+                        paths: Record<string, never>;
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            410: components["responses"]["Error"];
+        };
+    };
+    listApiRows: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                sort?: string;
+            };
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+                /** @description The table's path (its name, or schema.name outside public). */
+                table: components["parameters"]["Table"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of rows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiRowPage"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            410: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            429: components["responses"]["Limited"];
+            500: components["responses"]["Error"];
+            503: components["responses"]["Limited"];
+            504: components["responses"]["Error"];
+        };
+    };
+    createApiRow: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+                /** @description The table's path (its name, or schema.name outside public). */
+                table: components["parameters"]["Table"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description The stored row. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            410: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            429: components["responses"]["Limited"];
+            500: components["responses"]["Error"];
+            503: components["responses"]["Limited"];
+            504: components["responses"]["Error"];
+        };
+    };
+    getApiRow: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+                /** @description The table's path (its name, or schema.name outside public). */
+                table: components["parameters"]["Table"];
+                /** @description The primary key's values in key order, separated by commas. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The row. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            405: components["responses"]["Error"];
+            410: components["responses"]["Error"];
+            429: components["responses"]["Limited"];
+            504: components["responses"]["Error"];
+        };
+    };
+    deleteApiRow: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+                /** @description The table's path (its name, or schema.name outside public). */
+                table: components["parameters"]["Table"];
+                /** @description The primary key's values in key order, separated by commas. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            405: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            410: components["responses"]["Error"];
+            429: components["responses"]["Limited"];
+            504: components["responses"]["Error"];
+        };
+    };
+    updateApiRow: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+                /** @description The table's path (its name, or schema.name outside public). */
+                table: components["parameters"]["Table"];
+                /** @description The primary key's values in key order, separated by commas. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description The updated row. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            405: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            410: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            429: components["responses"]["Limited"];
+            504: components["responses"]["Error"];
         };
     };
 }
