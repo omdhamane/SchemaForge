@@ -45,6 +45,9 @@ const session = (extra: Partial<ApiSession> = {}): ApiSession => ({
   ...extra,
 });
 
+/** Five minutes into the session: tests must not depend on today's date. */
+const clock = () => Date.parse("2026-12-20T10:05:00.000Z");
+
 function fakeApi(overrides: Partial<TryApiApi> = {}): TryApiApi {
   return {
     start: vi.fn(async () => ({ kind: "ok" as const, session: session() })),
@@ -106,7 +109,7 @@ describe("endpoints", () => {
 describe("tryApiStore", () => {
   it("opening starts a session and selects the first endpoint", async () => {
     const api = fakeApi();
-    const store = createTryApiStore({ api, download: vi.fn() });
+    const store = createTryApiStore({ now: clock, api, download: vi.fn() });
     await store.getState().openDialog("p-1");
     expect(api.start).toHaveBeenCalledWith("p-1");
     expect(store.getState()).toMatchObject({
@@ -120,7 +123,7 @@ describe("tryApiStore", () => {
   });
 
   it("the create endpoint starts with a body of the columns to set", async () => {
-    const store = createTryApiStore({ api: fakeApi(), download: vi.fn() });
+    const store = createTryApiStore({ now: clock, api: fakeApi(), download: vi.fn() });
     await store.getState().openDialog("p-1");
     store.getState().selectEndpoint("person:create");
     expect(JSON.parse(store.getState().body)).toEqual({ name: "", active: false });
@@ -128,7 +131,7 @@ describe("tryApiStore", () => {
 
   it("Send shows the status, the time and the pretty JSON", async () => {
     const api = fakeApi();
-    const store = createTryApiStore({ api, download: vi.fn() });
+    const store = createTryApiStore({ now: clock, api, download: vi.fn() });
     await store.getState().openDialog("p-1");
     store.getState().setField("query", "sort=-id");
     await store.getState().send();
@@ -144,7 +147,7 @@ describe("tryApiStore", () => {
 
   it("a form error doesn't send", async () => {
     const api = fakeApi();
-    const store = createTryApiStore({ api, download: vi.fn() });
+    const store = createTryApiStore({ now: clock, api, download: vi.fn() });
     await store.getState().openDialog("p-1");
     store.getState().selectEndpoint("person:get");
     await store.getState().send();
@@ -161,7 +164,7 @@ describe("tryApiStore", () => {
         elapsedMs: 3,
       })),
     });
-    const store = createTryApiStore({ api, download: vi.fn() });
+    const store = createTryApiStore({ now: clock, api, download: vi.fn() });
     await store.getState().openDialog("p-1");
     await store.getState().send();
     expect(store.getState().phase).toBe("ended");
@@ -169,7 +172,7 @@ describe("tryApiStore", () => {
   });
 
   it("the session ends by itself after 15 minutes", async () => {
-    const store = createTryApiStore({ api: fakeApi(), download: vi.fn() });
+    const store = createTryApiStore({ now: clock, api: fakeApi(), download: vi.fn() });
     await store.getState().openDialog("p-1");
     store.getState().tick(Date.parse("2026-12-20T10:14:59.000Z"));
     expect(store.getState().phase).toBe("ready");
@@ -179,7 +182,7 @@ describe("tryApiStore", () => {
 
   it("closing ends the session; leaving the page ends it with keepalive", async () => {
     const api = fakeApi();
-    const store = createTryApiStore({ api, download: vi.fn() });
+    const store = createTryApiStore({ now: clock, api, download: vi.fn() });
     await store.getState().openDialog("p-1");
     await store.getState().close();
     expect(api.end).toHaveBeenCalledWith("p-1", "s-1");
@@ -208,7 +211,7 @@ describe("tryApiStore", () => {
     });
 
     const download = vi.fn();
-    const store = createTryApiStore({ api: fakeApi(), download });
+    const store = createTryApiStore({ now: clock, api: fakeApi(), download });
     await store.getState().openDialog("p-1");
     await store.getState().downloadOpenApi();
     expect(download).toHaveBeenCalledWith(expect.any(Blob), "schemaforge-api-r4.openapi.json");
