@@ -191,4 +191,39 @@ public sealed class ProjectsServiceTests
         Assert.Equal(1, second.Revisions[^1].Number);
         Assert.Null(second.NextBefore);
     }
+
+    [Fact]
+    public async Task Delete_RemovesTheOwnersProjectAndItsRevisionsOnly()
+    {
+        var mine = await Create();
+        await _service.SaveAsync(Ana, mine.Id.ToString(), 1, "manual", Doc("b"), None);
+        var theirs = await Create("Other", Ben);
+
+        // Another owner's, an unknown and a malformed ID: the same 404, nothing deleted.
+        var refused = await _service.DeleteAsync(Ben, mine.Id.ToString(), None);
+        Assert.Equal((ProjectError.NotFound, true), (refused.Error!.Value, refused.Refused));
+        Assert.Equal(ProjectError.NotFound, (await _service.DeleteAsync(Ana, Guid.CreateVersion7().ToString(), None)).Error);
+        Assert.Equal(ProjectError.NotFound, (await _service.DeleteAsync(Ana, "nope", None)).Error);
+        Assert.True((await _service.GetAsync(Ana, mine.Id.ToString(), None)).Ok);
+
+        Assert.True((await _service.DeleteAsync(Ana, mine.Id.ToString(), None)).Ok);
+        Assert.Equal(ProjectError.NotFound, (await _service.GetAsync(Ana, mine.Id.ToString(), None)).Error);
+        Assert.False(_store.HasRevisions(mine.Id));
+        Assert.True((await _service.GetAsync(Ben, theirs.Id.ToString(), None)).Ok);
+        Assert.Equal(ProjectError.NotFound, (await _service.DeleteAsync(Ana, mine.Id.ToString(), None)).Error);
+    }
+
+    [Fact]
+    public async Task Overview_CountsRevisionsSizeTablesAndRowsOfTheOwnersProjects()
+    {
+        const string model = """{"schema":{"tables":[{},{}]},"data":{"tables":{"a":{"rows":[{},{}]},"b":{"rows":[{}]}}}}""";
+        var mine = (await _service.CreateAsync(Ana, "Shop", "create", Encoding.UTF8.GetBytes(model), None)).Value!;
+        await _service.UpdateAsync(Ana, mine.Id.ToString(), null, false, archived: true, None);
+        await Create("Other", Ben);
+
+        var overview = Assert.Single(await _service.OverviewAsync(Ana, None));
+        Assert.Equal(mine.Id, overview.Project.Id);
+        Assert.True(overview.Project.Archived);
+        Assert.Equal((1, model.Length, 2, 3), (overview.Revisions, (int)overview.StorageBytes, overview.Tables, overview.Rows));
+    }
 }

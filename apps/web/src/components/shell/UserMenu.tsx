@@ -3,7 +3,7 @@
  * a menu button labelled with the user's email, with "Projects" and "Sign out". Signed out:
  * "Sign in" and "Sign up" links. While the session is still being checked, nothing is shown.
  */
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, CircleUser } from "lucide-react";
 import { useStore } from "zustand";
 import type { SessionStore } from "@/app/session/sessionStore";
 import {
@@ -56,7 +56,9 @@ export function UserMenu({
     // Non-modal, like the File menu (axe aria-hidden-focus).
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger aria-label={`Account: ${email}`} className={`${linkClass} gap-1.5`}>
-        <span className="max-w-48 truncate">{email}</span>
+        {/* Small screens: an icon; the account's name stays in the button's label. */}
+        <CircleUser aria-hidden="true" className="size-4 sm:hidden" />
+        <span className="hidden max-w-48 truncate sm:inline">{email}</span>
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-44">

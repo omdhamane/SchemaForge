@@ -49,6 +49,7 @@ public sealed class ProjectsContractTests : IDisposable
     private const string Revisions = "/api/v1/projects/{projectId}/revisions";
     private const string Document = "/api/v1/projects/{projectId}/revisions/{number}/document";
     private const string Restore = "/api/v1/projects/{projectId}/revisions/{number}/restore";
+    private const string Overview = "/api/v1/projects/overview";
 
     [Fact]
     public async Task CollectionAndItem_Responses()
@@ -100,6 +101,22 @@ public sealed class ProjectsContractTests : IDisposable
 
         await _client.PatchAsync(new Uri($"{Collection}/{id}", UriKind.Relative), JsonContent.Create(new { archived = true }));
         Assert.Equal(HttpStatusCode.Conflict, (await Send(HttpMethod.Post, $"{Collection}/{id}/revisions?baseRevision=3&kind=manual", Revisions, Raw(changed))).StatusCode);
+    }
+
+    [Fact]
+    public async Task OverviewAndDelete_Responses()
+    {
+        var created = await _client.PostAsync(new Uri($"{Collection}?name=Shop&kind=create", UriKind.Relative), Raw(Minimal));
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+
+        var overview = await Send(HttpMethod.Get, Overview, Overview);
+        Assert.Equal(HttpStatusCode.OK, overview.StatusCode);
+        var entry = (await overview.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("projects").EnumerateArray().Single(p => p.GetProperty("id").GetString() == id);
+        Assert.Equal(1, entry.GetProperty("revisions").GetInt32());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Delete, $"{Collection}/{id}", Item)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Delete, $"{Collection}/{id}", Item)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Delete, $"{Collection}/x", Item)).StatusCode);
     }
 
     [Fact]

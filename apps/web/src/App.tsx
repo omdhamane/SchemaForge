@@ -13,6 +13,7 @@ import {
   appProjectSession,
   appProjectsApi,
   appProjectsStore,
+  appManageStore,
 } from "@/app/projects/appProjects";
 import { appDocumentSource } from "@/app/projects/documentSource";
 import type { OpenResult } from "@/app/projects/projectSession";
@@ -47,6 +48,7 @@ import { UnsavedChangesDialog } from "@/components/dialogs/UnsavedChangesDialog"
 import { SignInPage, SignUpPage } from "@/components/auth/AuthPages";
 import { SignInDialog } from "@/components/auth/SignInDialog";
 import { Dashboard, type DashboardActions } from "@/components/dashboard/Dashboard";
+import { ManageSchemas } from "@/components/manage/ManageSchemas";
 import { PageLoading } from "@/components/common/Skeleton";
 import { ImportSqlDialog } from "@/components/dialogs/ImportSqlDialog";
 import { requestImport } from "@/app/sqlImport/requestImport";
@@ -201,6 +203,11 @@ registerAppCommands({
       const local = appDocumentSource.getState().source.kind !== "server";
       if (local && !(await unsavedGuard.confirmDiscard())) return;
       navigate("/");
+    },
+    async goToManageSchemas() {
+      const local = appDocumentSource.getState().source.kind !== "server";
+      if (local && !(await unsavedGuard.confirmDiscard())) return;
+      navigate("/schemas");
     },
   },
 });
@@ -461,6 +468,17 @@ export function App() {
           onDone={() => navigate("/", { replace: true })}
           onSwitch={() => navigate("/sign-in")}
         />
+      );
+    case "manage":
+      return signedIn ? (
+        <ManageSchemas
+          session={appSession}
+          store={appManageStore}
+          open={(projectId) => navigate(`/projects/${projectId}`)}
+          navigate={navigate}
+        />
+      ) : (
+        redirect(`/sign-in?next=${encodeURIComponent("/schemas")}`)
       );
     case "project":
       if (!signedIn) {

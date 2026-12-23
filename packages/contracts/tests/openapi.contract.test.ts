@@ -138,6 +138,7 @@ const FEATURE_004 = {
   ],
   "projects.v1.yaml": [
     "/api/v1/projects",
+    "/api/v1/projects/overview",
     "/api/v1/projects/{projectId}",
     "/api/v1/projects/{projectId}/duplicate",
     "/api/v1/projects/{projectId}/revisions",
@@ -199,6 +200,7 @@ describe("openapi/sandbox.v1.yaml", () => {
     expect(doc.openapi).toMatch(/^3\.1\./);
     expect(Object.keys(doc.paths).sort()).toEqual(
       [
+        "/api/v1/projects/{projectId}/sandbox",
         "/api/v1/projects/{projectId}/sandbox-runs",
         "/api/v1/projects/{projectId}/sandbox-runs/{runId}",
         "/api/v1/projects/{projectId}/sandbox-runs/{runId}/script",

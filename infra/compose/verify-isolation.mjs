@@ -11,6 +11,9 @@
  * 4. A runs the project in the sandbox (feature 005, T054); B calls the sandbox operations with
  *    A's project and run (specs/005-sql-sandbox/contracts/api.md).
  *
+ * 5. Feature 015: B deletes A's project (before and while A has a run) and reads the overview;
+ *    finally A deletes the project, which removes it with its revisions and runs.
+ *
  * Pass: every answer to B is 404 PROJECT_NOT_FOUND (or RUN_NOT_FOUND for a run), identical to the
  * random-ID answer apart from correlationId, and A's project and run are unchanged. An operation
  * the stack doesn't serve yet is reported as PENDING, never as a pass, so the suite fails until
@@ -104,6 +107,8 @@ const operations = [
   ["rename", "PATCH", (id) => `/api/v1/projects/${id}`, { body: { name: "Taken over" } }],
   ["archive", "PATCH", (id) => `/api/v1/projects/${id}`, { body: { archived: true } }],
   ["duplicate", "POST", (id) => `/api/v1/projects/${id}/duplicate`, { body: {} }],
+  // Feature 015: the permanent delete (the gateway also asks the orchestrator, owner-scoped).
+  ["delete", "DELETE", (id) => `/api/v1/projects/${id}`],
   ["list revisions", "GET", (id) => `/api/v1/projects/${id}/revisions`],
   ["get document", "GET", (id) => `/api/v1/projects/${id}/revisions/1/document`],
   [
@@ -226,6 +231,14 @@ if (!projectA) {
         : "FAIL",
       `${cancel.status} ${cancel.json?.code ?? ""}`,
     );
+    // Feature 015: B's delete while A has a run: the gateway's sandbox cleanup runs with B's token
+    // and must leave A's run alone.
+    const deleteB = await call("DELETE", `/api/v1/projects/${projectA}`, { token: tokenB });
+    record(
+      "delete while A has a run",
+      deleteB.status === 404 && deleteB.json?.code === "PROJECT_NOT_FOUND" ? "PASS" : "FAIL",
+      `${deleteB.status} ${deleteB.json?.code ?? ""}`,
+    );
     const runAfter = await call("GET", `/api/v1/projects/${projectA}/sandbox-runs/${runA}`, {
       token: tokenA,
     });
@@ -260,6 +273,26 @@ if (!projectA) {
       ? "PASS"
       : "FAIL",
     String(listB.status),
+  );
+  // Feature 015: the Manage schemas overview.
+  const overviewB = await call("GET", "/api/v1/projects/overview", { token: tokenB });
+  record(
+    "B's overview doesn't contain it",
+    overviewB.status === 200 && !(overviewB.json?.projects ?? []).some((p) => p.id === projectA)
+      ? "PASS"
+      : "FAIL",
+    String(overviewB.status),
+  );
+  // Feature 015: A deletes the project for good; afterwards it is unknown to A as well.
+  const deleteA = await call("DELETE", `/api/v1/projects/${projectA}`, { token: tokenA });
+  const gone = await call("GET", `/api/v1/projects/${projectA}`, { token: tokenA });
+  const document = await call("GET", `/api/v1/projects/${projectA}/revisions/1/document`, {
+    token: tokenA,
+  });
+  record(
+    "A deletes it: project and revisions gone",
+    deleteA.status === 204 && gone.status === 404 && document.status === 404 ? "PASS" : "FAIL",
+    `${deleteA.status}, then ${gone.status} / ${document.status}`,
   );
 }
 

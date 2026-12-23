@@ -9,6 +9,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 
 export type Route =
   | { name: "home" }
+  | { name: "manage" }
   | { name: "editor" }
   | { name: "signIn"; next: string | null }
   | { name: "signUp" }
@@ -29,6 +30,8 @@ export function matchRoute(pathname: string, search: string): Route {
       return { name: "home" };
     case "/editor":
       return { name: "editor" };
+    case "/schemas":
+      return { name: "manage" };
     case "/sign-in":
       return { name: "signIn", next: safeNext(new URLSearchParams(search).get("next")) };
     case "/sign-up":
@@ -49,6 +52,8 @@ export function routeTitle(
       return context.signedIn ? `Schemas — ${SUFFIX}` : SUFFIX;
     case "editor":
       return SUFFIX;
+    case "manage":
+      return `Manage schemas — ${SUFFIX}`;
     case "signIn":
       return `Sign in — ${SUFFIX}`;
     case "signUp":

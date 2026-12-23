@@ -57,6 +57,22 @@ public sealed class ProjectsService(IProjectRepository projects, IDocumentChecks
     public Task<IReadOnlyList<ProjectSummary>> ListAsync(OwnerId owner, bool archived, CancellationToken cancellationToken) =>
         projects.ListAsync(owner, archived, cancellationToken);
 
+    public Task<IReadOnlyList<ProjectOverview>> OverviewAsync(OwnerId owner, CancellationToken cancellationToken) =>
+        projects.OverviewAsync(owner, cancellationToken);
+
+    /// <summary>Feature 015: permanent delete (404 for anything the owner doesn't own).</summary>
+    public async Task<ProjectResult<bool>> DeleteAsync(OwnerId owner, string? rawId, CancellationToken cancellationToken)
+    {
+        var access = await _access.FindAsync(owner, rawId, cancellationToken).ConfigureAwait(false);
+        if (!access.Found)
+        {
+            return NotFound<bool>(access);
+        }
+
+        var deleted = await projects.DeleteAsync(owner, access.Project!.Id, cancellationToken).ConfigureAwait(false);
+        return deleted ? new(true) : new(Error: ProjectError.NotFound);
+    }
+
     public async Task<ProjectResult<ProjectSummary>> GetAsync(OwnerId owner, string? rawId, CancellationToken cancellationToken)
     {
         var access = await _access.FindAsync(owner, rawId, cancellationToken).ConfigureAwait(false);

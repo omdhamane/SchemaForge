@@ -108,6 +108,19 @@ function CellEditor({
   );
 }
 
+/**
+ * Column widths by type (feature 015, FR-007): narrow for numbers, booleans and dates, wider for
+ * text and JSON. Fixed widths with `max-w`, so a long value is truncated instead of widening the
+ * column; the grid scrolls horizontally when the columns don't fit.
+ */
+function columnWidth(column: Column): string {
+  if (column.dataType === "boolean") return "w-24 min-w-24 max-w-24";
+  if (NUMERIC.has(column.dataType)) return "w-32 min-w-32 max-w-32";
+  if (column.dataType.startsWith("date") || column.dataType.startsWith("time"))
+    return "w-44 min-w-44 max-w-44";
+  return "w-56 min-w-56 max-w-56";
+}
+
 function DataGrid({ table }: { table: Table }) {
   const editor = useEditorStoreApi();
   const model = useEditor((s) => s.model);
@@ -327,7 +340,7 @@ function DataGrid({ table }: { table: Table }) {
   const sandboxEnabled = commandRegistry.get("data.checkInSandbox")?.isEnabled?.() !== false;
 
   return (
-    <div className="flex min-h-0 flex-col gap-3">
+    <div className="flex min-h-0 min-w-0 flex-col gap-3">
       <div role="toolbar" aria-label="Rows" className="flex flex-wrap items-center gap-2">
         <button
           ref={addRef}
@@ -405,13 +418,13 @@ function DataGrid({ table }: { table: Table }) {
             onPaste={onPaste}
             className="w-max min-w-full border-collapse text-sm"
           >
-            <thead className="sticky top-0 bg-muted">
+            <thead className="sticky top-0 z-20 bg-muted">
               <tr role="row" aria-rowindex={1}>
                 <th
                   role="columnheader"
                   aria-colindex={1}
                   scope="col"
-                  className="px-2 py-1 text-left font-semibold text-muted-foreground"
+                  className="sticky left-0 z-10 w-12 bg-muted px-2 py-1 text-left font-semibold text-muted-foreground"
                 >
                   #
                 </th>
@@ -421,16 +434,23 @@ function DataGrid({ table }: { table: Table }) {
                     role="columnheader"
                     aria-colindex={c + 2}
                     scope="col"
-                    className="px-2 py-1 text-left font-semibold text-ink"
+                    className={`${columnWidth(column)} px-2 py-1 text-left font-semibold whitespace-nowrap text-ink`}
                   >
-                    {column.name || "(unnamed)"}{" "}
-                    <span className="font-mono text-xs font-normal text-muted-foreground">
-                      {formatDataType(column)}
+                    <span className="flex min-w-0 items-baseline gap-1">
+                      <span className="min-w-0 truncate" title={column.name || "(unnamed)"}>
+                        {column.name || "(unnamed)"}
+                      </span>{" "}
+                      <span
+                        className="min-w-0 shrink truncate font-mono text-xs font-normal text-muted-foreground"
+                        title={formatDataType(column)}
+                      >
+                        {formatDataType(column)}
+                      </span>
+                      {table.primaryKey?.columnIds.includes(column.id) ? (
+                        <span className="shrink-0 text-xs">PK</span>
+                      ) : null}
+                      {!column.nullable ? <span className="shrink-0 text-xs">NN</span> : null}
                     </span>
-                    {table.primaryKey?.columnIds.includes(column.id) ? (
-                      <span className="ml-1 text-xs">PK</span>
-                    ) : null}
-                    {!column.nullable ? <span className="ml-1 text-xs">NN</span> : null}
                   </th>
                 ))}
               </tr>
@@ -442,7 +462,7 @@ function DataGrid({ table }: { table: Table }) {
                     role="rowheader"
                     aria-colindex={1}
                     scope="row"
-                    className="px-2 py-1 text-right font-normal text-muted-foreground"
+                    className="sticky left-0 z-10 border-t border-border bg-popover px-2 py-1 text-right font-normal whitespace-nowrap text-muted-foreground"
                   >
                     {r + 1}
                     {(byCell.get(`${row.id} `) ?? []).length > 0 ? (
@@ -477,7 +497,7 @@ function DataGrid({ table }: { table: Table }) {
                         onClick={() => dataGridStore.getState().setActive({ row: r, column: c })}
                         onDoubleClick={() => startEdit()}
                         className={[
-                          "max-w-64 truncate border-t border-border px-2 py-1 align-top",
+                          `${columnWidth(column)} border-t border-border px-2 py-1 align-top whitespace-nowrap`,
                           isActive ? "outline-2 -outline-offset-2 outline-focus-ring" : "",
                           problems.length > 0
                             ? "bg-error/5 shadow-[inset_0_0_0_1px_var(--color-error)]"
@@ -500,13 +520,15 @@ function DataGrid({ table }: { table: Table }) {
                           <span className="italic text-muted-foreground">NULL</span>
                         ) : (
                           <span
-                            className={
+                            // The full value on hover; long values are cut with an ellipsis.
+                            title={String(value)}
+                            className={`block truncate ${
                               column.dataType === "json" ||
                               column.dataType === "jsonb" ||
                               NUMERIC.has(column.dataType)
                                 ? "font-mono"
                                 : ""
-                            }
+                            }`}
                           >
                             {value}
                           </span>

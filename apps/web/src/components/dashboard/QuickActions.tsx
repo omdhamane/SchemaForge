@@ -23,8 +23,8 @@ function Content({
   return (
     <>
       <IconTile icon={icon} />
-      <span>
-        <span className="block text-body-sm font-semibold text-ink">{title}</span>
+      <span className="min-w-0">
+        <span className="block text-body-sm font-semibold break-words text-ink">{title}</span>
         <span className="block text-body-sm text-muted-foreground">{description}</span>
       </span>
     </>

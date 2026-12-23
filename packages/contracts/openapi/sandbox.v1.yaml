@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SchemaForge sandbox API
-  version: 1.2.0
+  version: 1.3.0
   description: >
     Sandbox runs and API sessions (feature 013) of a saved project revision (feature 005, FR-001 – FR-034). Every operation
     requires a valid access token; the owner is always the token's subject. Another user's project
@@ -139,6 +139,21 @@ paths:
   # Feature 013 (Try API): API sessions. A session is a sandbox database with the revision's
   # schema and rows, kept up to 15 minutes from its start (ADR-0012, ADR-0017). Its generated REST
   # API is under .../rest; every request becomes parameterized SQL in the worker's API runner.
+  /api/v1/projects/{projectId}/sandbox:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/RequestId"
+    delete:
+      operationId: forgetProjectSandbox
+      summary: >-
+        Feature 015: called by the gateway before a project is deleted permanently. Ends the
+        caller's API sessions of the project and deletes the caller's finished runs of it; queued
+        and running runs are cancelled and expire after their retention. Only the token subject's
+        sessions and runs are touched, so the answer is 204 for any project ID.
+      responses:
+        "204":
+          description: Done (also when there was nothing to end or delete).
+        "401": { $ref: "#/components/responses/Error" }
   /api/v1/projects/{projectId}/api-sessions:
     parameters:
       - $ref: "#/components/parameters/ProjectId"

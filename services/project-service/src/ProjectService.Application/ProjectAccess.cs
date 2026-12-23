@@ -14,6 +14,12 @@ public sealed record ProjectSummary(
 /// <summary>One revision's metadata (projects.v1.yaml <c>Revision</c>).</summary>
 public sealed record RevisionSummary(int Number, RevisionKind Kind, int? RestoredFrom, DateTimeOffset CreatedAt, int SizeBytes);
 
+/// <summary>
+/// A project with what Manage schemas shows (feature 015): revision count, the total size of its
+/// stored revisions, and the table and row counts of its latest revision.
+/// </summary>
+public sealed record ProjectOverview(ProjectSummary Project, int Revisions, long StorageBytes, int Tables, int Rows);
+
 /// <summary>A document that passed the checks: UTF-8 text without BOM, its SHA-256 and size.</summary>
 public sealed record CheckedDocument(string Text, byte[] Hash, int SizeBytes);
 
@@ -61,6 +67,15 @@ public interface IProjectRepository
 
     /// <summary>Revisions newest first, numbers below <paramref name="before"/> when given.</summary>
     Task<IReadOnlyList<RevisionSummary>> ListRevisionsAsync(OwnerId owner, Guid projectId, int? before, int limit, CancellationToken cancellationToken);
+
+    /// <summary>Every project of the owner (active and archived) with its overview, newest first.</summary>
+    Task<IReadOnlyList<ProjectOverview>> OverviewAsync(OwnerId owner, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Feature 015: permanently deletes the owner's project and all its revisions in one
+    /// transaction; false when the owner has no such project.
+    /// </summary>
+    Task<bool> DeleteAsync(OwnerId owner, Guid projectId, CancellationToken cancellationToken);
 }
 
 /// <summary>The outcome of looking up a project for an owner.</summary>

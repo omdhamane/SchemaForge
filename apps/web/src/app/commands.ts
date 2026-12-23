@@ -13,6 +13,8 @@ export const COMMAND_IDS = [
   "model.undo",
   "model.redo",
   "nav.projects",
+  // Feature 015: the Manage schemas view.
+  "nav.manageSchemas",
   // Feature 006 (US5, US6): Search Nodes, a relationship from a table or column, the Move dialog.
   "nodes.search",
   "relationship.createFrom",
