@@ -1,5 +1,8 @@
 """SQL import: PostgreSQL or SQL Server DDL text → canonical model and report (features 007, 012).
 
+Feature 014: `INSERT … VALUES` statements come back as `inserts` (table name, column names and
+literal values per row, with lines); the editor matches them to tables and runs the data checks.
+
 Never executes SQL and never connects to a database (Constitution IV.3): the script is decoded,
 tokenized, split and parsed as text within the limits of `limits.py`.
 
@@ -9,7 +12,7 @@ behaviour for a T-SQL script (SF-I015, every statement skipped); `sqlserver` alw
 Server rules.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, get_args
 
 from schema_engine.sqlimport import tsql
@@ -21,6 +24,7 @@ from schema_engine.sqlimport.dialect import (
     tsql_line,
 )
 from schema_engine.sqlimport.ids import IdFactory
+from schema_engine.sqlimport.inserts import Insert, RowCap
 from schema_engine.sqlimport.lexer import tokenize
 from schema_engine.sqlimport.limits import Deadline, ImportRefusedError, decode
 from schema_engine.sqlimport.parser import parse
@@ -38,6 +42,30 @@ class ImportResult:
     report: list[dict[str, object]]
     # The rules the script was read with: "postgresql" or "sqlserver".
     dialect: str = "postgresql"
+    # Feature 014: the rows of the script's INSERT … VALUES statements, in script order.
+    inserts: list[dict[str, Any]] = field(default_factory=list)
+
+
+def _rows(parsed: list[Any], report: Report, fold: bool) -> tuple[list[Any], list[Insert]]:
+    """Splits the INSERTs off the DDL and caps their rows at 1,000 per table name."""
+    cap = RowCap(str.casefold if fold else (lambda name: name))
+    inserts: list[Insert] = []
+    ddl: list[Any] = []
+    for statement in parsed:
+        if isinstance(statement, Insert):
+            cap.apply(statement)
+            if statement.rows:
+                inserts.append(statement)
+        else:
+            ddl.append(statement)
+    cap.report(report)
+    return ddl, inserts
+
+
+def _summary(document: dict[str, Any], count: int, report: Report, inserts: list[Insert]):
+    result = summary(document, count, report)
+    result["rows"] = sum(len(i.rows) for i in inserts)
+    return result
 
 
 def import_sql(
@@ -62,14 +90,15 @@ def import_sql(
     if dialect == "sqlserver" or (dialect == "auto" and tsql_signal):
         tokens = tokenize(text, deadline, brackets=True).tokens
         statements, count = tsql.split(tokens, text, deadline)
-        parsed = tsql.parse(statements, text, report, deadline)
+        parsed, inserts = _rows(tsql.parse(statements, text, report, deadline), report, True)
         document = build(parsed, report, ids or IdFactory(), fold=True)
         deadline.check()
         return ImportResult(
             document=document,
-            summary=summary(document, count, report),
+            summary=_summary(document, count, report, inserts),
             report=[item.as_json() for item in report.items()],
             dialect="sqlserver",
+            inserts=[i.as_json() for i in inserts],
         )
     statements, count = split(tokens, deadline, text)
     if tsql_signal:
@@ -89,10 +118,12 @@ def import_sql(
         parsed = []
     else:
         parsed = parse(statements, text, report, deadline)
+    parsed, inserts = _rows(parsed, report, False)
     document = build(parsed, report, ids or IdFactory())
     deadline.check()
     return ImportResult(
         document=document,
-        summary=summary(document, count, report),
+        summary=_summary(document, count, report, inserts),
         report=[item.as_json() for item in report.items()],
+        inserts=[i.as_json() for i in inserts],
     )

@@ -189,3 +189,21 @@ export function generateSampleRows(request: GenerateRequest) {
     return ok(next);
   });
 }
+
+/**
+ * Feature 014: appends the rows of a SQL script's INSERT statements to several tables at once
+ * (one undo step). Refused as a whole if a table is missing or would pass 1,000 rows.
+ */
+export function importSqlRows(rows: Readonly<Record<string, readonly ImportedValues[]>>) {
+  return defineCommand("data.importSqlRows", (model, ctx) => {
+    let next = model;
+    for (const [tableId, added] of Object.entries(rows)) {
+      if (!tableExists(model, tableId)) return reject("Table not found");
+      const kept = rowsOf(model, tableId);
+      if (kept.length + added.length > MAX_ROWS) return reject(TOO_MANY_ROWS);
+      const fresh = added.map((values) => ({ id: ctx.ids.newId("row"), values: { ...values } }));
+      next = withRows(next, tableId, [...kept, ...fresh]);
+    }
+    return ok(next);
+  });
+}

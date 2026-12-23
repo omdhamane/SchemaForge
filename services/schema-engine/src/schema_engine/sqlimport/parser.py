@@ -8,6 +8,8 @@ parsing goes on with the next one. Names are resolved to tables and columns late
 from dataclasses import dataclass, field
 from typing import Literal
 
+from schema_engine.sqlimport.inserts import Insert, InsertSkipped, read_insert
+from schema_engine.sqlimport.inserts import skipped as insert_skipped
 from schema_engine.sqlimport.lexer import Kind, Token
 from schema_engine.sqlimport.limits import MAX_DEPTH, Deadline
 from schema_engine.sqlimport.report import Code, Report, sql_excerpt
@@ -73,7 +75,7 @@ class CreateIndex:
     columns: list[Ref]
 
 
-Parsed = CreateTable | AlterTable | CreateIndex
+Parsed = CreateTable | AlterTable | CreateIndex | Insert
 
 
 class ParseError(Exception):
@@ -649,7 +651,15 @@ class _Parser:
                     return self.create_index(c, head, unique=True)
             elif c.accept_word("alter") and c.at_word("table"):
                 return self.alter_table(c)
+            elif c.accept_word("insert"):
+                return read_insert(
+                    c, head, c.qualified_name, c.name, tsql=False, parse_error=ParseError
+                )
             self.skipped(statement)
+            return None
+        except InsertSkipped as skip:
+            self.report.rollback(mark)
+            insert_skipped(self.report, head, skip.table, skip.reason)
             return None
         except OtherSchemaError as other:
             self.report.rollback(mark)

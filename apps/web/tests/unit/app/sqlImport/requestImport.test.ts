@@ -74,4 +74,28 @@ describe("requestImport", () => {
     const { client } = respond(200, { document: { formatVersion: 9 }, summary, report: [] });
     expect((await requestImport("x", { client })).kind).toBe("unavailable");
   });
+
+  it("returns the INSERT rows as read, and refuses a malformed list (feature 014)", async () => {
+    const document = JSON.parse(serialize(startModel())) as unknown;
+    const inserts = [
+      {
+        table: "customer",
+        line: 3,
+        column: 1,
+        columns: ["id", "name"],
+        rows: [
+          { line: 3, values: ["1", null] },
+          { line: 4, values: ["2", { default: true }] },
+        ],
+      },
+    ];
+    const ok = respond(200, { document, summary: { ...summary, rows: 2 }, report: [], inserts });
+    const read = await requestImport("x", { client: ok.client });
+    expect(read.kind === "ready" && read.inserts).toEqual(inserts);
+    const old = respond(200, { document, summary, report: [] });
+    const older = await requestImport("x", { client: old.client });
+    expect(older.kind === "ready" && older.inserts).toEqual([]);
+    const bad = respond(200, { document, summary, report: [], inserts: [{ table: "t", line: 1 }] });
+    expect((await requestImport("x", { client: bad.client })).kind).toBe("unavailable");
+  });
 });

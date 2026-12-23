@@ -350,12 +350,13 @@ def test_every_other_statement_is_reported_with_its_line() -> None:
     )
     document, report = run(sql)
     assert document["schema"]["tables"] == []
+    # Feature 014: the INSERT on line 12 is read as a row, not skipped.
+    assert [i["table"] for i in import_sql(sql.encode(), dialect="sqlserver").inserts] == ["t"]
     assert items(report) == [
         ("SF-I001", 1, "`USE [Shop]` isn't imported."),
         ("SF-I001", 3, "`SET ANSI_NULLS ON` isn't imported."),
         ("SF-I001", 5, "`CREATE TRIGGER [dbo].[trg]` isn't imported."),
         ("SF-I001", 10, "`GRANT SELECT ON t TO r` isn't imported."),
-        ("SF-I001", 12, "`INSERT INTO t VALUES` isn't imported."),
         ("SF-I001", 13, "`PRINT 'done'` isn't imported."),
         ("SF-I001", 15, "`BEGIN TRANSACTION` isn't imported."),
         ("SF-I001", 16, "`COMMIT` isn't imported."),

@@ -1,0 +1,21 @@
+product_id,customer_id,rating,comment,reviewed_on
+6,5,2,,2026-09-05
+22,14,3,"Average, could be better.",2026-04-18
+18,15,5,Excellent!,2026-10-12
+23,6,1,"Fast delivery, good quality.",2026-03-02
+23,3,4,Great value.,2026-06-18
+1,11,1,,2026-06-14
+3,10,2,Great value.,2026-06-16
+4,8,1,"Fast delivery, good quality.",2026-11-11
+14,15,3,Excellent!,2026-04-08
+2,9,2,Great value.,2026-04-24
+9,1,2,Works as expected.,2026-07-10
+21,5,5,,2026-05-17
+10,8,5,Not as described.,2026-05-03
+9,6,1,"Fast delivery, good quality.",2026-02-19
+1,1,5,Excellent!,2026-05-09
+17,8,2,"Average, could be better.",2026-03-27
+21,7,4,Excellent!,2026-08-21
+17,5,2,Works as expected.,2026-07-26
+7,14,2,"Average, could be better.",2026-07-28
+2,14,2,Great value.,2026-03-09

@@ -1,0 +1,16 @@
+id,first_name,last_name,email,phone,is_active,created_at
+1,Aarav,Sharma,aarav.sharma@example.com,+91 9853464097,true,2026-01-10 09:00:00
+2,Diya,Patel,diya.patel@example.com,+91 9830246633,true,2026-02-11 09:03:00
+3,Rohan,Iyer,rohan.iyer@example.com,+91 9862992312,true,2026-03-12 09:06:00
+4,Isha,Khan,isha.khan@example.com,+91 9897366946,true,2026-04-13 09:09:00
+5,Kabir,Mehta,kabir.mehta@example.com,+91 9816480894,true,2026-05-14 09:12:00
+6,Meera,Reddy,meera.reddy@example.com,+91 9819722233,true,2026-06-15 09:15:00
+7,Arjun,Das,arjun.das@example.com,+91 9881924865,true,2026-07-16 09:18:00
+8,Sara,Nair,sara.nair@example.com,+91 9822633920,true,2026-08-17 09:21:00
+9,Vikram,Joshi,vikram.joshi@example.com,+91 9859081935,true,2026-09-18 09:24:00
+10,Ananya,Gupta,ananya.gupta@example.com,+91 9888220482,true,2026-01-19 09:27:00
+11,Neha,Singh,neha.singh@example.com,+91 9817784483,true,2026-02-20 09:30:00
+12,Rahul,Rao,rahul.rao@example.com,+91 9878106871,true,2026-03-21 09:33:00
+13,Priya,Kulkarni,priya.kulkarni@example.com,+91 9838816302,true,2026-04-22 09:36:00
+14,Karan,Bose,karan.bose@example.com,+91 9815032582,false,2026-05-23 09:39:00
+15,Zoya,Shah,zoya.shah@example.com,+91 9821535642,true,2026-06-24 09:42:00

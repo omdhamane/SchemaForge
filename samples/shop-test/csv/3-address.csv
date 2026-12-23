@@ -1,0 +1,21 @@
+id,customer_id,line1,city,postal_code,country,is_default
+1,1,"108 MG Road, Block A",Delhi,110001,India,true
+2,2,"62 MG Road, Block A",Pune,411001,India,true
+3,3,"142 MG Road, Block A",Pune,411001,India,true
+4,3,"16 MG Road, Block B",Delhi,110001,India,false
+5,4,"32 MG Road, Block A",Chennai,600001,India,true
+6,5,"162 MG Road, Block A",Mumbai,400001,India,true
+7,6,"150 MG Road, Block A",Hyderabad,500001,India,true
+8,6,"148 MG Road, Block B",Pune,411001,India,false
+9,7,"102 MG Road, Block A",Chennai,600001,India,true
+10,8,"250 MG Road, Block A",Pune,411001,India,true
+11,9,"12 MG Road, Block A",Mumbai,400001,India,true
+12,9,"220 MG Road, Block B",Chennai,600001,India,false
+13,10,"75 MG Road, Block A",Mumbai,400001,India,true
+14,11,"37 MG Road, Block A",Delhi,110001,India,true
+15,12,"31 MG Road, Block A",Chennai,600001,India,true
+16,12,"79 MG Road, Block B",Chennai,600001,India,false
+17,13,"209 MG Road, Block A",Chennai,600001,India,true
+18,14,"47 MG Road, Block A",Hyderabad,500001,India,true
+19,15,"149 MG Road, Block A",Pune,411001,India,true
+20,15,"164 MG Road, Block B",Chennai,600001,India,false

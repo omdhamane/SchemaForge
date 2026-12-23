@@ -212,5 +212,6 @@ async def import_sql_route(request: Request) -> Response:
             "summary": result.summary,
             "report": result.report,
             "dialect": result.dialect,
+            "inserts": result.inserts,
         },
     )

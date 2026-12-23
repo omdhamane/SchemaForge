@@ -7,9 +7,9 @@ indexes in ascending ID order of the fixture (the generator's order), foreign ke
 columns. Defaults are compared in their canonical spelling, and an identity column's default is
 ignored, because the generator writes neither differently (feature 003 FR-018, FR-019).
 
-Feature 010: a script with rows ends with INSERT statements, which SQL import skips (one SF-I001
-each; data import is out of scope). The schema round-trips, and regenerating gives the golden
-script without its rows.
+Feature 010: a script with rows ends with INSERT statements. Feature 014: SQL import reads them
+as rows (`inserts`), with an empty report; every fixture row comes back with the same values. The
+schema round-trips, and regenerating from the schema alone gives the golden script without rows.
 """
 
 from pathlib import Path
@@ -94,21 +94,45 @@ def normalized(model: Model) -> dict[str, Any]:
     return {"tables": out_tables, "foreignKeys": fks}
 
 
-def _import(script: str, rows: int = 0) -> Model:
+def _import(script: str) -> tuple[Model, list[dict[str, Any]]]:
     result = import_sql(script.encode())
-    assert [item["code"] for item in result.report] == ["SF-I001"] * rows
-    return Model.model_validate(result.document)
+    assert result.report == []
+    return Model.model_validate(result.document), result.inserts
 
 
-def _rows(model: Model) -> int:
-    return 0 if model.data is None else sum(len(t.rows) for t in model.data.tables.values())
+def _fixture_rows(model: Model) -> dict[str, list[list[tuple[str, str | None]]]]:
+    """Table name → each row as sorted (column name, value) pairs, in row order."""
+    if model.data is None:
+        return {}
+    tables = {t.id: t for t in model.schema_.tables}
+    out: dict[str, list[list[tuple[str, str | None]]]] = {}
+    for table_id, data in model.data.tables.items():
+        names = {c.id: c.name for c in tables[table_id].columns}
+        out[tables[table_id].name] = [
+            sorted((names[k], v) for k, v in row.values.items()) for row in data.rows
+        ]
+    return out
+
+
+def _insert_rows(inserts: list[dict[str, Any]]) -> dict[str, list[list[tuple[str, str | None]]]]:
+    out: dict[str, list[list[tuple[str, str | None]]]] = {}
+    for insert in inserts:
+        for row in insert["rows"]:
+            pairs = [
+                (name, value)
+                for name, value in zip(insert["columns"], row["values"], strict=True)
+                if not isinstance(value, dict)
+            ]
+            out.setdefault(insert["table"], []).append(sorted(pairs))
+    return out
 
 
 @pytest.mark.parametrize("script", SCRIPTS, ids=lambda p: p.stem)
 def test_golden_script_round_trips(script: Path) -> None:
     text = script.read_text(encoding="utf-8")
     fixture = parse_document((FX / "valid" / f"{script.stem}.json").read_bytes())
-    imported = _import(text, _rows(fixture))
+    imported, inserts = _import(text)
+    assert _insert_rows(inserts) == _fixture_rows(fixture)
     assert normalized(imported) == normalized(fixture)
     schema_only = fixture.model_copy(update={"data": None})
     assert render(imported, build_plan(imported)) == render(schema_only, build_plan(schema_only))
@@ -119,7 +143,7 @@ def test_golden_script_round_trips(script: Path) -> None:
 def test_perf_model_round_trips() -> None:
     fixture = parse_document(PERF.read_bytes())
     script = render(fixture, build_plan(fixture))
-    imported = _import(script)
+    imported, _ = _import(script)
     assert normalized(imported) == normalized(fixture)
     assert render(imported, build_plan(imported)) == script
 

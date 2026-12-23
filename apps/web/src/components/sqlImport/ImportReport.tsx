@@ -1,12 +1,14 @@
 /**
  * The import report (feature 007; FR-003, FR-036, contracts/import-ui.md §2): groups in the order
- * "Not imported", "Changed", "Skipped", each a list of "Line n: message", and "Copy report".
+ * "Not imported", "Imported with problems" (feature 014), "Changed", "Skipped", each a list of "Line n: message", and "Copy report".
  */
 import { useState } from "react";
 import type { ReportItem, ReportSeverity } from "@/app/sqlImport/requestImport";
 
 const GROUPS: Array<{ severity: ReportSeverity; title: string }> = [
   { severity: "error", title: "Not imported" },
+  // Feature 014: rows that were imported but fail a data check (fix them in the data editor).
+  { severity: "flagged", title: "Imported with problems" },
   { severity: "changed", title: "Changed" },
   { severity: "skipped", title: "Skipped" },
 ];
@@ -44,7 +46,7 @@ export function ImportReport({
           <section key={severity} aria-labelledby={`import-report-${severity}`}>
             <Heading
               id={`import-report-${severity}`}
-              className={`text-body-sm font-semibold ${severity === "error" ? "text-error" : "text-ink"}`}
+              className={`text-body-sm font-semibold ${severity === "error" || severity === "flagged" ? "text-error" : "text-ink"}`}
             >
               {title} ({items.length})
             </Heading>

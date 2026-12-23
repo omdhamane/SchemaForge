@@ -134,9 +134,10 @@
     "indexes": 1,
     "relationships": 1,
     "statements": 19,
-    "skipped": 24,
+    "skipped": 23,
     "changed": 1,
-    "errors": 0
+    "errors": 0,
+    "rows": 1
   },
   "report": [
     {
@@ -303,13 +304,6 @@
     {
       "code": "SF-I001",
       "severity": "skipped",
-      "line": 32,
-      "message": "`INSERT` isn't imported.",
-      "column": 1
-    },
-    {
-      "code": "SF-I001",
-      "severity": "skipped",
       "line": 33,
       "message": "`COPY` isn't imported.",
       "column": 1
@@ -327,6 +321,20 @@
       "line": 35,
       "message": "`GRANT` isn't imported.",
       "column": 1
+    }
+  ],
+  "inserts": [
+    {
+      "table": "customer",
+      "line": 32,
+      "column": 1,
+      "columns": ["id", "email"],
+      "rows": [
+        {
+          "line": 32,
+          "values": ["1", "a@example.com"]
+        }
+      ]
     }
   ]
 }
