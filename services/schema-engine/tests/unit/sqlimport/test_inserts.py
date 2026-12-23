@@ -1,4 +1,4 @@
-"""Feature 014 (FR-001 – FR-012): `INSERT … VALUES` statements read as rows.
+"""Feature 014 (FR-001 - FR-012): `INSERT … VALUES` statements read as rows.
 
 Literal values only (numbers, strings with `''`, `E'…'`, `N'…'`, true/false, NULL, DEFAULT), an
 optional column list, several rows per statement, the 1,000-row cap per table, and every form that
@@ -82,15 +82,14 @@ def test_sql_server_strings_brackets_and_go() -> None:
 def test_unread_forms_are_skipped_with_their_line(sql: str, reason: str) -> None:
     inserts, report = run("CREATE TABLE t (a int);\n" + sql)
     assert inserts == []
-    assert [(i["code"], i["line"], i.get("element")) for i in report] == [
-        ("SF-I001", 2, "table t")
-    ]
+    assert [(i["code"], i["line"], i.get("element")) for i in report] == [("SF-I001", 2, "table t")]
     assert reason in report[0]["message"]
 
 
 def test_sql_server_output_and_function_calls_are_skipped() -> None:
     inserts, report = run(
-        "INSERT INTO t (a) OUTPUT inserted.a VALUES (1)\nGO\nINSERT INTO t (a) VALUES (GETDATE())\n",
+        "INSERT INTO t (a) OUTPUT inserted.a VALUES (1)\nGO\n"
+        "INSERT INTO t (a) VALUES (GETDATE())\n",
         "sqlserver",
     )
     assert inserts == []
@@ -107,9 +106,7 @@ def test_rows_beyond_1000_per_table_are_reported_once() -> None:
     rows = ",\n".join(f"({n})" for n in range(1, 1006))
     inserts, report = run(f"INSERT INTO t (a) VALUES\n{rows};\nINSERT INTO T (a) VALUES (9);")
     assert sum(len(i["rows"]) for i in inserts) == 1000
-    assert [(i["code"], i["severity"], i["line"]) for i in report] == [
-        ("SF-I016", "skipped", 1002)
-    ]
+    assert [(i["code"], i["severity"], i["line"]) for i in report] == [("SF-I016", "skipped", 1002)]
     # `T` folds to `t` in PostgreSQL: its row counts toward the same table.
     assert "6 more rows aren't imported" in report[0]["message"]
 

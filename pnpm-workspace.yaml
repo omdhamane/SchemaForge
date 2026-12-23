@@ -19,3 +19,7 @@ overrides:
   # jsdom 31 (web unit tests only). jsdom asks for ^8.1.0, so this only moves the lock to 8.1.1.
   # Added 2026-12-22; remove once jsdom requires parse5 >= 8.1.1.
   "parse5": "^8.1.1"
+  # GHSA-67xj-gfww-g738 (postcss-selector-parser >= 7.0.0 < 7.1.8, quadratic selector parsing;
+  # moderate, flagged by the OSV scanner), via stylelint (lint only). Added 2026-12-23; remove
+  # once stylelint requires postcss-selector-parser >= 7.1.8.
+  "postcss-selector-parser": "^7.1.8"

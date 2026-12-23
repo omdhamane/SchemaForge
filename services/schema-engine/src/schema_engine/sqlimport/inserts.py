@@ -1,4 +1,4 @@
-"""`INSERT … VALUES` statements read as table rows (feature 014; FR-001 – FR-012).
+"""`INSERT … VALUES` statements read as table rows (feature 014; FR-001 - FR-012).
 
 Only literal values are read: numbers, strings (`''` escapes; `E'…'` and dollar quotes in
 PostgreSQL, `N'…'` in SQL Server), `true`/`false`, `NULL` and `DEFAULT`. Nothing is evaluated or
@@ -62,7 +62,7 @@ class Insert:
         }
 
 
-class InsertSkipped(Exception):
+class InsertSkippedError(Exception):
     """The statement is valid SQL but not rows this import reads; `reason` says why."""
 
     def __init__(self, reason: str) -> None:
@@ -83,14 +83,14 @@ def read_insert(
     """Reads `[INTO] table [(columns)] VALUES (…), (…)` after `INSERT`.
 
     `table_name` and `column_name` read a (qualified) name with the dialect's rules and return a
-    `Ref`. Raises `InsertSkipped` for supported-but-unread forms and `parse_error(…)` for text
+    `Ref`. Raises `InsertSkippedError` for supported-but-unread forms and `parse_error(…)` for text
     that isn't an INSERT the parser understands.
     """
     c.accept_word("into")
     table = table_name()
     try:
         return _rest(c, head, table.name, column_name, tsql, parse_error)
-    except InsertSkipped as skip:
+    except InsertSkippedError as skip:
         skip.table = table.name
         raise
 
@@ -109,20 +109,22 @@ def _rest(
     if c.at_op("("):
         nxt = c.peek(1)
         if nxt is not None and nxt.is_word("select", "with", "values"):
-            raise InsertSkipped("INSERT … SELECT isn't imported; only INSERT … VALUES rows are")
+            raise InsertSkippedError(
+                "INSERT … SELECT isn't imported; only INSERT … VALUES rows are"
+            )
         c.expect_op("(")
         columns = [column_name().name]
         while c.accept_op(","):
             columns.append(column_name().name)
         c.expect_op(")")
     if c.at_word("select", "with", "table") or c.at_word("exec", "execute"):
-        raise InsertSkipped("INSERT … SELECT isn't imported; only INSERT … VALUES rows are")
+        raise InsertSkippedError("INSERT … SELECT isn't imported; only INSERT … VALUES rows are")
     if c.at_word("default"):
-        raise InsertSkipped("INSERT … DEFAULT VALUES isn't imported")
+        raise InsertSkippedError("INSERT … DEFAULT VALUES isn't imported")
     if c.at_word("overriding"):
-        raise InsertSkipped("OVERRIDING … VALUE isn't imported")
+        raise InsertSkippedError("OVERRIDING … VALUE isn't imported")
     if c.at_word("output"):
-        raise InsertSkipped("OUTPUT isn't imported")
+        raise InsertSkippedError("OUTPUT isn't imported")
     if not c.accept_word("values"):
         raise parse_error("Expected VALUES.", c.peek() or c.last())
     insert = Insert(table, head.line, head.column, columns)
@@ -136,9 +138,9 @@ def _rest(
         if not c.accept_op(","):
             break
     if c.at_word("on"):
-        raise InsertSkipped("ON CONFLICT isn't imported")
+        raise InsertSkippedError("ON CONFLICT isn't imported")
     if c.at_word("returning"):
-        raise InsertSkipped("RETURNING isn't imported")
+        raise InsertSkippedError("RETURNING isn't imported")
     if not c.done:
         raise parse_error("Unexpected text after the VALUES list.", c.peek())
     return insert
@@ -173,7 +175,7 @@ def _value(c: Any, tsql: bool, parse_error: Callable[[str, Token | None], Except
             return _end_of_value(c, None, token, parse_error)
         if token.value == "default":
             return _end_of_value(c, DEFAULT, token, parse_error)
-    raise InsertSkipped(_expression(token))
+    raise InsertSkippedError(_expression(token))
 
 
 def _end_of_value(
@@ -185,7 +187,7 @@ def _end_of_value(
     nxt = c.peek()
     if nxt is None:
         raise parse_error("The statement ends too early.", c.last())
-    raise InsertSkipped(_expression(token))
+    raise InsertSkippedError(_expression(token))
 
 
 def _expression(token: Token) -> str:

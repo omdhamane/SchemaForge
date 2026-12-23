@@ -84,7 +84,8 @@ describe("openapi/schema-engine.v1.yaml", () => {
     expect(Object.keys(op.requestBody?.content ?? {})).toEqual(["text/plain"]);
     const result = op.responses["200"]?.content?.["application/json"]?.schema;
     // Feature 012: the rules the script was read with, and the optional `dialect` query parameter.
-    expect(result?.required).toEqual(["document", "summary", "report", "dialect"]);
+    // Feature 014: the INSERT rows as read.
+    expect(result?.required).toEqual(["document", "summary", "report", "dialect", "inserts"]);
     const dialect = (op.parameters ?? []).find((p) => p.name === "dialect");
     expect(dialect?.in).toBe("query");
     expect(dialect?.required).toBe(false);

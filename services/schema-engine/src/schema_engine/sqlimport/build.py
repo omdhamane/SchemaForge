@@ -396,7 +396,7 @@ def build(
             builder.create_table(statement)
         elif isinstance(statement, AlterTable):
             builder.queue_alter(statement)
-        else:
+        elif isinstance(statement, CreateIndex):
             builder.queue_index(statement)
     for pending in builder.pending:
         builder.attach(pending)

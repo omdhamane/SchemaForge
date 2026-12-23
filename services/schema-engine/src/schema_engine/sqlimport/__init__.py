@@ -62,7 +62,9 @@ def _rows(parsed: list[Any], report: Report, fold: bool) -> tuple[list[Any], lis
     return ddl, inserts
 
 
-def _summary(document: dict[str, Any], count: int, report: Report, inserts: list[Insert]):
+def _summary(
+    document: dict[str, Any], count: int, report: Report, inserts: list[Insert]
+) -> dict[str, Any]:
     result = summary(document, count, report)
     result["rows"] = sum(len(i.rows) for i in inserts)
     return result

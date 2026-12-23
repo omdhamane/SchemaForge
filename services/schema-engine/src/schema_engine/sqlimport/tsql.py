@@ -14,7 +14,7 @@ model are accepted without a report item: `CLUSTERED`, `NONCLUSTERED`, `ASC`, `W
 import re
 from dataclasses import dataclass
 
-from schema_engine.sqlimport.inserts import InsertSkipped, read_insert
+from schema_engine.sqlimport.inserts import InsertSkippedError, read_insert
 from schema_engine.sqlimport.inserts import skipped as insert_skipped
 from schema_engine.sqlimport.lexer import Kind, Token
 from schema_engine.sqlimport.limits import MAX_STATEMENTS, Deadline, ImportRefusedError
@@ -714,7 +714,7 @@ class _Parser:
                 )
             self.skipped(statement)
             return None
-        except InsertSkipped as skip:
+        except InsertSkippedError as skip:
             self.report.rollback(mark)
             insert_skipped(self.report, head, skip.table, skip.reason)
             return None

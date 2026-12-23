@@ -8,7 +8,7 @@ parsing goes on with the next one. Names are resolved to tables and columns late
 from dataclasses import dataclass, field
 from typing import Literal
 
-from schema_engine.sqlimport.inserts import Insert, InsertSkipped, read_insert
+from schema_engine.sqlimport.inserts import Insert, InsertSkippedError, read_insert
 from schema_engine.sqlimport.inserts import skipped as insert_skipped
 from schema_engine.sqlimport.lexer import Kind, Token
 from schema_engine.sqlimport.limits import MAX_DEPTH, Deadline
@@ -657,7 +657,7 @@ class _Parser:
                 )
             self.skipped(statement)
             return None
-        except InsertSkipped as skip:
+        except InsertSkippedError as skip:
             self.report.rollback(mark)
             insert_skipped(self.report, head, skip.table, skip.reason)
             return None
