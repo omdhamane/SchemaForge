@@ -51,6 +51,7 @@ import { PageLoading } from "@/components/common/Skeleton";
 import { ImportSqlDialog } from "@/components/dialogs/ImportSqlDialog";
 import { requestImport } from "@/app/sqlImport/requestImport";
 import { createImportSqlStore } from "@/app/sqlImport/store";
+import { importSqlRows } from "@/domain/commands/dataCommands";
 import { downloadBlob } from "@/app/export/download";
 import { createMeasure } from "@/app/export/measure";
 import { renderPng } from "@/app/export/png";
@@ -144,6 +145,16 @@ const sqlImport = createImportSqlStore({
           ok: false,
           message: result.kind === "refused" ? result.message : "The schema couldn't be created.",
         };
+  }, // Feature 014: an INSERT-only script adds its rows to the schema open in the editor.
+  openSchema() {
+    const route = appNavigation.getState().route.name;
+    const signedIn = appSession.getState().status === "signedIn";
+    if (route !== "editor" && !(route === "home" && !signedIn)) return null;
+    return editorStore.getState().model;
+  },
+  addRows(rows) {
+    const result = editorStore.getState().dispatch(importSqlRows(rows));
+    return result.ok ? { ok: true } : { ok: false, reason: result.reason };
   },
 });
 

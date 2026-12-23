@@ -4,6 +4,8 @@
  * PostgreSQL or SQL Server), then "Read script". Step 2: what will be imported, the
  * report, and (signed in) the project name; "Import" or "Import with n problems". The polite
  * announcement lives outside the dialog, so "Imported n tables." is heard after it closes.
+ * Feature 014: the rows per table from INSERT statements; an INSERT-only script read in the editor
+ * adds its rows to the open schema ("Add rows").
  */
 import { useEffect, useId, useRef } from "react";
 import { useStore } from "zustand";
@@ -72,11 +74,15 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
   }, [state.step]);
 
   const bytes = new TextEncoder().encode(state.text).byteLength;
-  const errors = state.summary?.errors ?? 0;
+  const errors = state.problems;
+  const rowsMode = state.mode === "rows";
   // Another dialect (SF-I015, e.g. SQL Server): its message leads the review.
   const dialect = state.report.find((item) => item.code === "SF-I015");
   // Nothing to import: Import is disabled and says why (no empty project or model).
-  const nothing = state.step === "review" && (state.summary?.tables ?? 0) === 0;
+  const nothing =
+    state.step === "review" &&
+    (rowsMode ? state.rowTotal === 0 : (state.summary?.tables ?? 0) === 0);
+  const action = rowsMode ? "Add rows" : "Import";
 
   return (
     <>
@@ -219,14 +225,41 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
                   {dialect.message}
                 </p>
               ) : null}
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-body-sm sm:grid-cols-3">
-                {SUMMARY_LABELS.map(([key, label]) => (
-                  <div key={key} className="flex justify-between gap-2">
-                    <dt className="text-muted-foreground">{label}</dt>
-                    <dd className="font-medium">{state.summary?.[key] ?? 0}</dd>
-                  </div>
-                ))}
-              </dl>
+              {rowsMode ? (
+                <p className="text-body-sm text-ink" data-testid="import-rows-mode">
+                  The script creates no tables. Its rows will be added to the schema open in the
+                  editor, after the rows already there.
+                </p>
+              ) : (
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-body-sm sm:grid-cols-3">
+                  {SUMMARY_LABELS.map(([key, label]) => (
+                    <div key={key} className="flex justify-between gap-2">
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd className="font-medium">{state.summary?.[key] ?? 0}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {state.rowCounts.length > 0 ? (
+                <section aria-labelledby={`${ids}-rows`}>
+                  <h3 id={`${ids}-rows`} className="text-title font-semibold">
+                    Rows ({state.rowTotal.toLocaleString("en-US")})
+                  </h3>
+                  <dl
+                    className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-body-sm sm:grid-cols-3"
+                    data-testid="import-row-counts"
+                  >
+                    {state.rowCounts.map((count) => (
+                      <div key={count.tableId} className="flex justify-between gap-2">
+                        <dt className="truncate text-muted-foreground" title={count.table}>
+                          {count.table}
+                        </dt>
+                        <dd className="font-medium">{count.rows.toLocaleString("en-US")}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              ) : null}
               <section aria-labelledby={`${ids}-report`}>
                 <h3 id={`${ids}-report`} className="text-title font-semibold">
                   Report
@@ -235,7 +268,7 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
                   <ImportReport report={state.report} headingLevel={4} />
                 </div>
               </section>
-              {signedIn ? (
+              {signedIn && !rowsMode ? (
                 <div className="flex flex-col gap-1">
                   <label htmlFor={`${ids}-name`} className="text-body-sm font-medium">
                     Schema name
@@ -259,9 +292,16 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
                   ) : null}
                 </div>
               ) : null}
+              {rowsMode && state.projectError ? (
+                <p role="alert" className="text-sm font-medium text-error">
+                  {state.projectError}
+                </p>
+              ) : null}
               {nothing ? (
                 <p id={`${ids}-nothing`} className="text-sm text-ink">
-                  Nothing would be imported: the script has no table SchemaForge can read.
+                  {rowsMode
+                    ? "Nothing would be added: none of the rows fit the open schema."
+                    : "Nothing would be imported: the script has no table SchemaForge can read."}
                 </p>
               ) : null}
               <DialogFooter>
@@ -283,8 +323,8 @@ export function ImportSqlDialog({ store, signedIn }: { store: ImportSqlStore; si
                   aria-describedby={nothing ? `${ids}-nothing` : undefined}
                 >
                   {errors > 0
-                    ? `Import with ${errors} problem${errors === 1 ? "" : "s"}`
-                    : "Import"}
+                    ? `${action} with ${errors} problem${errors === 1 ? "" : "s"}`
+                    : action}
                 </button>
               </DialogFooter>
             </form>

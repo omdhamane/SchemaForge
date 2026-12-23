@@ -137,7 +137,7 @@ test("the report lists what isn't imported, reachable by keyboard (US2)", async 
   await openFromFileMenu(page);
   await script(page).fill(MIXED_SQL);
   await dialog(page).getByRole("button", { name: "Read script" }).click();
-  await expect(dialog(page).getByRole("heading", { name: "Skipped (24)" })).toBeVisible();
+  await expect(dialog(page).getByRole("heading", { name: "Skipped (23)" })).toBeVisible();
   await expect(dialog(page).getByRole("heading", { name: "Changed (1)" })).toBeVisible();
   await expect(dialog(page)).toContainText("Line 29:");
   await expect(dialog(page)).toContainText("`CREATE VIEW` isn't imported.");

@@ -1,0 +1,9 @@
+id,name,parent_id
+1,Electronics,
+2,Books,
+3,Home,
+4,Phones,1
+5,Laptops,1
+6,Fiction,2
+7,Kitchen,3
+8,Accessories,1

@@ -29,6 +29,8 @@ class Code(StrEnum):
     MODIFIER_DROPPED = "SF-I013"
     IDENTITY_OPTIONS_DROPPED = "SF-I014"
     OTHER_DIALECT = "SF-I015"
+    # Feature 014: INSERT rows beyond 1,000 for a table.
+    ROW_LIMIT = "SF-I016"
 
 
 SEVERITY: dict[Code, Severity] = {
@@ -47,6 +49,7 @@ SEVERITY: dict[Code, Severity] = {
     Code.MODIFIER_DROPPED: "changed",
     Code.IDENTITY_OPTIONS_DROPPED: "changed",
     Code.OTHER_DIALECT: "error",
+    Code.ROW_LIMIT: "skipped",
 }
 
 

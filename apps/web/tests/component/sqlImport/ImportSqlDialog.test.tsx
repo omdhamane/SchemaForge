@@ -201,3 +201,80 @@ describe("ImportSqlDialog — review", () => {
     expect(textarea()).toHaveFocus();
   });
 });
+
+describe("ImportSqlDialog — rows from INSERT statements (feature 014)", () => {
+  const empty = { ...summary, tables: 0, columns: 0, primaryKeys: 0, relationships: 0, errors: 0 };
+  const inserts = [
+    {
+      table: "customer",
+      line: 7,
+      column: 1,
+      columns: null,
+      rows: [
+        { line: 7, values: ["1"] },
+        { line: 8, values: ["2"] },
+      ],
+    },
+    { table: "order", line: 9, column: 1, columns: ["id"], rows: [{ line: 9, values: ["1"] }] },
+  ];
+
+  it("shows the rows per table and imports them with the new model", async () => {
+    const { deps } = setup({}, false, {
+      kind: "ready",
+      model: startModel(),
+      summary: { ...summary, errors: 0 },
+      report: [],
+      inserts,
+    });
+    await userEvent.type(textarea(), "x");
+    await userEvent.click(within(dialog()).getByRole("button", { name: "Read script" }));
+    const rows = await within(dialog()).findByRole("heading", { name: "Rows (3)" });
+    expect(rows).toBeInTheDocument();
+    const counts = within(dialog()).getByTestId("import-row-counts");
+    expect(counts).toHaveTextContent("customer2");
+    expect(counts).toHaveTextContent("order1");
+    await userEvent.click(within(dialog()).getByRole("button", { name: "Import" }));
+    await waitFor(() => expect(deps.openLocal).toHaveBeenCalled());
+    const model = vi.mocked(deps.openLocal).mock.calls[0]![0];
+    expect(Object.values(model.data!.tables).map((t) => t!.rows.length)).toEqual([2, 1]);
+  });
+
+  it("adds an INSERT-only script's rows to the open schema", async () => {
+    const addRows = vi.fn<NonNullable<ImportSqlDeps["addRows"]>>(() => ({ ok: true }));
+    const { store, deps } = setup({ openSchema: () => startModel(), addRows }, true, {
+      kind: "ready",
+      model: { ...startModel(), schema: { ...startModel().schema, tables: [], foreignKeys: [] } },
+      summary: empty,
+      report: [],
+      inserts,
+    });
+    await userEvent.type(textarea(), "x");
+    await userEvent.click(within(dialog()).getByRole("button", { name: "Read script" }));
+    expect(await within(dialog()).findByTestId("import-rows-mode")).toBeInTheDocument();
+    expect(within(dialog()).queryByRole("textbox", { name: "Schema name" })).toBeNull();
+    await userEvent.click(within(dialog()).getByRole("button", { name: "Add rows" }));
+    expect(addRows).toHaveBeenCalledTimes(1);
+    expect(Object.values(addRows.mock.calls[0]![0])).toHaveLength(2);
+    expect(deps.createProject).not.toHaveBeenCalled();
+    expect(store.getState().announcement).toBe("Added 3 rows to 2 tables.");
+  });
+
+  it("lists INSERTs for tables that exist nowhere and has nothing to add", async () => {
+    setup({ openSchema: () => null }, false, {
+      kind: "ready",
+      model: { ...startModel(), schema: { ...startModel().schema, tables: [], foreignKeys: [] } },
+      summary: empty,
+      report: [],
+      inserts,
+    });
+    await userEvent.type(textarea(), "x");
+    await userEvent.click(within(dialog()).getByRole("button", { name: "Read script" }));
+    expect(
+      await within(dialog()).findByText(/There's no table customer; its 2 rows on lines 7–8/),
+    ).toBeInTheDocument();
+    expect(within(dialog()).getByRole("button", { name: "Import" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+});

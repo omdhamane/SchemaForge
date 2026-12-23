@@ -1,0 +1,24 @@
+id,category_id,sku,name,description,price,stock,is_available
+1,4,SKU-1001,Galaxy A55,Galaxy A55 – test product for SchemaForge.,1265.85,70,true
+2,4,SKU-1002,Pixel 9a,Pixel 9a – test product for SchemaForge.,505.42,79,true
+3,4,SKU-1003,iPhone 16,iPhone 16 – test product for SchemaForge.,1298.07,68,true
+4,4,SKU-1004,Redmi Note 14,Redmi Note 14 – test product for SchemaForge.,16886.08,59,true
+5,5,SKU-1005,ThinkPad E14,ThinkPad E14 – test product for SchemaForge.,97620.86,46,true
+6,5,SKU-1006,MacBook Air M4,MacBook Air M4 – test product for SchemaForge.,2373.26,23,true
+7,5,SKU-1007,Inspiron 15,Inspiron 15 – test product for SchemaForge.,1190.37,38,true
+8,5,SKU-1008,Swift Go 14,Swift Go 14 – test product for SchemaForge.,54945.28,43,true
+9,6,SKU-1009,The Silent Patient,The Silent Patient – test product for SchemaForge.,28726.67,9,true
+10,6,SKU-1010,Project Hail Mary,Project Hail Mary – test product for SchemaForge.,500.19,21,true
+11,6,SKU-1011,Circe,Circe – test product for SchemaForge.,4651.05,62,false
+12,6,SKU-1012,Klara and the Sun,Klara and the Sun – test product for SchemaForge.,14524.56,85,true
+13,7,SKU-1013,Steel Pressure Cooker,Steel Pressure Cooker – test product for SchemaForge.,525.40,73,true
+14,7,SKU-1014,Nonstick Pan 28cm,Nonstick Pan 28cm – test product for SchemaForge.,4839.15,44,true
+15,7,SKU-1015,Electric Kettle,Electric Kettle – test product for SchemaForge.,89939.15,102,true
+16,7,SKU-1016,Chef Knife Set,Chef Knife Set – test product for SchemaForge.,27411.66,11,true
+17,8,SKU-1017,USB-C Charger 65W,USB-C Charger 65W – test product for SchemaForge.,2486.05,85,true
+18,8,SKU-1018,Wireless Mouse,Wireless Mouse – test product for SchemaForge.,455.15,89,true
+19,8,SKU-1019,Laptop Sleeve 14,Laptop Sleeve 14 – test product for SchemaForge.,2572.54,87,true
+20,8,SKU-1020,Bluetooth Earbuds,Bluetooth Earbuds – test product for SchemaForge.,28706.62,49,true
+21,2,SKU-1021,Clean Code,Clean Code – test product for SchemaForge.,4521.66,59,true
+22,2,SKU-1022,Designing Data-Intensive Applications,Designing Data-Intensive Applications – test product for SchemaForge.,4667.11,14,false
+23,3,SKU-1023,Cotton Bedsheet Set,Cotton Bedsheet Set – test product for SchemaForge.,27352.81,98,true

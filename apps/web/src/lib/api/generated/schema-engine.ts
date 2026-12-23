@@ -128,8 +128,28 @@ export interface components {
              * @enum {string}
              */
             dialect: "postgresql" | "sqlserver";
+            /** @description The rows of the script's INSERT ... VALUES statements, as read (feature 014). Not matched to tables: the editor matches them to the model or the open schema and checks them. */
+            inserts: components["schemas"]["ImportInsert"][];
+        };
+        ImportInsert: {
+            /** @description The table name as written (folded in PostgreSQL). */
+            table: string;
+            line: number;
+            column: number;
+            /** @description The column list, or null when it was left out (then the table's column order). */
+            columns: string[] | null;
+            rows: components["schemas"]["ImportInsertRow"][];
+        };
+        ImportInsertRow: {
+            line: number;
+            values: (string | null | {
+                /** @enum {boolean} */
+                default: true;
+            })[];
         };
         ImportSummary: {
+            /** @description Rows read from INSERT statements (feature 014); absent from older engines. */
+            rows?: number;
             tables: number;
             columns: number;
             primaryKeys: number;
