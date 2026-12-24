@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { UserMenu } from "./UserMenu";
 
-export type HeaderVariant = "editor" | "dashboard" | "auth" | "notFound";
+export type HeaderVariant = "editor" | "dashboard" | "manage" | "auth" | "notFound";
 
 export const onDarkButtonClass = [
   "inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium",
@@ -52,8 +52,11 @@ function Brand({
       onClick={onClick}
       className="flex items-center gap-2.5 rounded-md text-title font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring-on-dark"
     >
-      <span aria-hidden="true" className="inline-block size-6 rounded-md bg-header-accent" />
-      SchemaForge
+      <span
+        aria-hidden="true"
+        className="inline-block size-6 shrink-0 rounded-md bg-header-accent"
+      />
+      <span className="hidden sm:inline">SchemaForge</span>
     </a>
   );
   // The editor has no other page heading; elsewhere the page's own h1 names it.
@@ -67,7 +70,7 @@ function HelpButton() {
     <>
       <button type="button" className={onDarkButtonClass} onClick={() => setOpen(true)}>
         <CircleHelp aria-hidden="true" className="size-4" />
-        Help
+        <span className="sr-only sm:not-sr-only">Help</span>
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
@@ -124,6 +127,7 @@ export function AppHeader({
   session,
   navigate,
   onProjects,
+  onManage,
   children,
 }: {
   variant: HeaderVariant;
@@ -131,6 +135,8 @@ export function AppHeader({
   navigate: (path: string) => void;
   /** "Projects" from the editor: asks about unsaved changes first (nav.projects). */
   onProjects?: () => void;
+  /** Feature 015: "Manage schemas" from the editor (asks about unsaved changes first). */
+  onManage?: () => void;
   children?: ReactNode;
 }) {
   const signedIn = useStore(session, (s) => s.status === "signedIn");
@@ -144,7 +150,7 @@ export function AppHeader({
       tabIndex={-1}
       className="flex shrink-0 flex-col bg-header text-header-foreground focus:outline-none"
     >
-      <div className="flex h-header items-center gap-6 px-6">
+      <div className="flex h-header min-w-0 items-center gap-3 px-3 sm:gap-6 sm:px-6">
         <Brand
           variant={variant}
           onClick={(event) => {
@@ -157,7 +163,7 @@ export function AppHeader({
           }}
         />
         {signedIn ? (
-          <nav aria-label="Main">
+          <nav aria-label="Main" className="flex min-w-0 gap-1">
             <a
               href="/"
               aria-current={variant === "dashboard" ? "page" : undefined}
@@ -173,9 +179,25 @@ export function AppHeader({
             >
               Schemas
             </a>
+            <a
+              href="/schemas"
+              aria-current={variant === "manage" ? "page" : undefined}
+              onClick={
+                onManage
+                  ? (event) => {
+                      event.preventDefault();
+                      onManage();
+                    }
+                  : go("/schemas")
+              }
+              className={`${onDarkButtonClass} aria-[current=page]:bg-header-hover`}
+            >
+              <span className="hidden md:inline">Manage schemas</span>
+              <span className="md:hidden">Manage</span>
+            </a>
           </nav>
         ) : null}
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
           {variant === "editor" ? <ShortcutsButton /> : <HelpButton />}
           <UserMenu session={session} navigate={navigate} />
         </div>

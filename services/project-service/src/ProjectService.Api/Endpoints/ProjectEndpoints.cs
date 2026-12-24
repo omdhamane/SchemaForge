@@ -19,7 +19,10 @@ public static class ProjectEndpoints
         var projects = endpoints.MapGroup("/api/v1/projects");
         projects.MapGet(string.Empty, ListAsync);
         projects.MapPost(string.Empty, CreateAsync);
+        // Feature 015: Manage schemas. A literal segment wins over {projectId}.
+        projects.MapGet("/overview", OverviewAsync);
         projects.MapGet("/{projectId}", GetAsync);
+        projects.MapDelete("/{projectId}", DeleteAsync);
         projects.MapPatch("/{projectId}", UpdateAsync);
         projects.MapPost("/{projectId}/duplicate", DuplicateAsync);
         projects.MapGet("/{projectId}/revisions", ListRevisionsAsync);
@@ -38,6 +41,34 @@ public static class ProjectEndpoints
 
         var list = await service.ListAsync(Owner(context), archivedText == "true", context.RequestAborted).ConfigureAwait(false);
         return Results.Json(new { projects = list.Select(Project) });
+    }
+
+    private static async Task<IResult> OverviewAsync(HttpContext context, ProjectsService service)
+    {
+        var list = await service.OverviewAsync(Owner(context), context.RequestAborted).ConfigureAwait(false);
+        return Results.Json(new
+        {
+            projects = list.Select(o => new
+            {
+                id = o.Project.Id,
+                name = o.Project.Name,
+                archived = o.Project.Archived,
+                createdAt = o.Project.CreatedAt,
+                updatedAt = o.Project.UpdatedAt,
+                latestRevision = o.Project.LatestRevision,
+                revisions = o.Revisions,
+                storageBytes = o.StorageBytes,
+                tables = o.Tables,
+                rows = o.Rows,
+            }),
+        });
+    }
+
+    /// <summary>Feature 015: permanent delete; 204, or 404 exactly as for an unknown project.</summary>
+    private static async Task<IResult> DeleteAsync(HttpContext context, string projectId, ProjectsService service)
+    {
+        var result = await service.DeleteAsync(Owner(context), projectId, context.RequestAborted).ConfigureAwait(false);
+        return result.Ok ? Results.NoContent() : Error(context, result, projectId);
     }
 
     private static async Task<IResult> CreateAsync(HttpContext context, ProjectsService service)

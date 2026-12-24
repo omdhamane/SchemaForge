@@ -3,7 +3,14 @@
  * header with the account menu, three quick-action cards, search, the Projects / Archived tabs and
  * the project table with its row actions. Keyboard operable throughout; design tokens only.
  */
-import { Archive, ArrowDownWideNarrow, ArrowUpNarrowWide, FolderOpen, Search } from "lucide-react";
+import {
+  Archive,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  FolderOpen,
+  Search,
+  Settings2,
+} from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useStore } from "zustand";
 import type { ProjectsStore, ProjectsView } from "@/app/projects/projectsStore";
@@ -25,6 +32,7 @@ import { SkeletonCards } from "@/components/common/Skeleton";
 import { AppHeader } from "@/components/shell/AppHeader";
 import { ProjectCard, type ProjectCardActions } from "./ProjectCard";
 import { QuickActions } from "./QuickActions";
+import { SchemaSearch } from "./SchemaSearch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,6 +51,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PAGE_COLUMN, PAGE_MAIN } from "@/components/shell/PageScroll";
 
 export interface DashboardActions {
   open(projectId: string): void;
@@ -69,7 +78,7 @@ function directionLabel(sort: DashboardSort, direction: SortDirection): string {
 
 const secondaryButton = `inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground ${focusRing}`;
 
-interface NameDialogProps {
+export interface NameDialogProps {
   open: boolean;
   title: string;
   description: string;
@@ -79,7 +88,7 @@ interface NameDialogProps {
   onSubmit(name: string): Promise<{ ok: true } | { ok: false; message: string }>;
 }
 
-function NameDialog(props: NameDialogProps) {
+export function NameDialog(props: NameDialogProps) {
   return (
     <Dialog open={props.open} onOpenChange={(next) => (next ? undefined : props.onCancel())}>
       <DialogContent>
@@ -117,12 +126,14 @@ function NameForm({
   }
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)}>
+    // `contents`: the header, field and footer lay out in the dialog's grid, so the footer's
+    // negative margins reach the dialog's edges without overflowing the form (feature 015).
+    <form noValidate onSubmit={(event) => void submit(event)} className="contents">
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
-      <div className="my-4">
+      <div>
         <label htmlFor={`${ids}-name`} className="block text-sm font-medium">
           Schema name
         </label>
@@ -270,190 +281,203 @@ export function Dashboard({
         : plural(list.length);
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div className={PAGE_COLUMN}>
       <AppHeader variant="dashboard" session={session} navigate={navigate} />
 
-      <main className="mx-auto w-full max-w-310 flex-1 p-6">
-        <h1 ref={heading} tabIndex={-1} className="text-display font-semibold focus:outline-none">
-          Schemas
-        </h1>
-        <p className="mt-1 text-title text-muted-foreground">How can we help you design?</p>
-        <div className="mt-4 max-w-2xl">
-          <label htmlFor={`${ids}-search`} className="block text-body-sm font-medium">
-            Search schemas
-          </label>
-          <div className="relative mt-1">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-3 left-3 size-5 text-muted-foreground"
-            />
-            <input
-              id={`${ids}-search`}
-              type="search"
-              value={state.query}
-              onChange={(event) => projects.getState().setQuery(event.target.value)}
-              className={`h-11 w-full rounded-input border border-sf-input-border bg-surface pr-3 pl-10 text-body ${focusRing}`}
+      <main className={PAGE_MAIN}>
+        <div className="mx-auto w-full max-w-310 p-6">
+          <h1 ref={heading} tabIndex={-1} className="text-display font-semibold focus:outline-none">
+            Schemas
+          </h1>
+          <p className="mt-1 text-title text-muted-foreground">How can we help you design?</p>
+          <div className="mt-4 max-w-2xl">
+            <SchemaSearch
+              query={state.query}
+              results={state.status === "ready" ? list : []}
+              now={currentTime}
+              onQueryChange={(query) => projects.getState().setQuery(query)}
+              onOpen={openProject}
+              onShowAll={() => document.getElementById(`${ids}-panel`)?.focus()}
             />
           </div>
-        </div>
 
-        <div className="mt-6">
-          <QuickActions
-            recent={continueWith}
-            onNew={() => setDialog({ kind: "new" })}
-            onImport={startImport}
-            onOpenLocal={actions.openLocalFile}
-            onImportSql={actions.importSql}
-            onContinue={(project) => openProject(project)}
-          />
-        </div>
-
-        {recent.length > 0 ? (
-          <section aria-labelledby={`${ids}-recent`} className="mt-8">
-            <h2 id={`${ids}-recent`} className="text-heading font-semibold">
-              Recent
-            </h2>
-            <ul aria-label="Recent schemas" className={`mt-3 ${gridClass}`}>
-              {recent.map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  now={currentTime}
-                  archived={false}
-                  actions={cardActions}
-                />
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
-          <div role="tablist" aria-label="Schema views" className="flex gap-1">
-            {tab("active", "Schemas")}
-            {tab("archived", "Archived")}
+          <div className="mt-6">
+            <QuickActions
+              recent={continueWith}
+              onNew={() => setDialog({ kind: "new" })}
+              onImport={startImport}
+              onOpenLocal={actions.openLocalFile}
+              onImportSql={actions.importSql}
+              onContinue={(project) => openProject(project)}
+            />
           </div>
-          <div className="flex items-end gap-2">
-            <div>
-              <label htmlFor={`${ids}-sort`} className="block text-body-sm font-medium">
-                Sort by
-              </label>
-              <select
-                id={`${ids}-sort`}
-                value={prefs.dashboardSort}
-                onChange={(event) => {
-                  const sort = event.target.value as DashboardSort;
-                  setPrefs({ dashboardSort: sort, dashboardDirection: defaultDirection(sort) });
+
+          {recent.length > 0 ? (
+            <section aria-labelledby={`${ids}-recent`} className="mt-8">
+              <h2 id={`${ids}-recent`} className="text-heading font-semibold">
+                Recent
+              </h2>
+              <ul aria-label="Recent schemas" className={`mt-3 ${gridClass}`}>
+                {recent.map((project) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    now={currentTime}
+                    archived={false}
+                    actions={cardActions}
+                  />
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <div role="tablist" aria-label="Schema views" className="flex gap-1">
+                {tab("active", "Schemas")}
+                {tab("archived", "Archived")}
+              </div>
+              <a
+                href="/schemas"
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigate("/schemas");
                 }}
-                className={`mt-1 h-9 rounded-input border border-sf-input-border bg-surface px-2 text-body-sm ${focusRing}`}
+                className={`${secondaryButton} gap-1.5`}
               >
-                <option value="lastEdited">Last edited</option>
-                <option value="name">Name</option>
-                <option value="created">Created</option>
-              </select>
+                <Settings2 aria-hidden="true" className="size-4" />
+                Manage schemas
+              </a>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                setPrefs({
-                  dashboardDirection: prefs.dashboardDirection === "asc" ? "desc" : "asc",
-                })
-              }
-              className={`${secondaryButton} gap-1.5`}
+            <div className="flex items-end gap-2">
+              <div>
+                <label htmlFor={`${ids}-sort`} className="block text-body-sm font-medium">
+                  Sort by
+                </label>
+                <select
+                  id={`${ids}-sort`}
+                  value={prefs.dashboardSort}
+                  onChange={(event) => {
+                    const sort = event.target.value as DashboardSort;
+                    setPrefs({ dashboardSort: sort, dashboardDirection: defaultDirection(sort) });
+                  }}
+                  className={`mt-1 h-9 rounded-input border border-sf-input-border bg-surface px-2 text-body-sm ${focusRing}`}
+                >
+                  <option value="lastEdited">Last edited</option>
+                  <option value="name">Name</option>
+                  <option value="created">Created</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setPrefs({
+                    dashboardDirection: prefs.dashboardDirection === "asc" ? "desc" : "asc",
+                  })
+                }
+                className={`${secondaryButton} gap-1.5`}
+              >
+                {prefs.dashboardDirection === "asc" ? (
+                  <ArrowUpNarrowWide aria-hidden="true" className="size-4" />
+                ) : (
+                  <ArrowDownWideNarrow aria-hidden="true" className="size-4" />
+                )}
+                {directionLabel(prefs.dashboardSort, prefs.dashboardDirection)}
+              </button>
+            </div>
+          </div>
+
+          <p role="status" aria-live="polite" className="sr-only">
+            {countText}
+          </p>
+          {notice && (
+            <div
+              role="status"
+              className="mt-4 flex items-center gap-3 rounded-md border border-border bg-surface p-3 text-sm"
             >
-              {prefs.dashboardDirection === "asc" ? (
-                <ArrowUpNarrowWide aria-hidden="true" className="size-4" />
-              ) : (
-                <ArrowDownWideNarrow aria-hidden="true" className="size-4" />
+              <span className="min-w-0 wrap-anywhere">{notice.message}</span>
+              {notice.projectId && (
+                <button
+                  type="button"
+                  className={`font-medium text-primary underline ${focusRing}`}
+                  onClick={() => actions.open(notice.projectId!)}
+                >
+                  Open
+                </button>
               )}
-              {directionLabel(prefs.dashboardSort, prefs.dashboardDirection)}
-            </button>
-          </div>
-        </div>
-
-        <p role="status" aria-live="polite" className="sr-only">
-          {countText}
-        </p>
-        {notice && (
-          <div
-            role="status"
-            className="mt-4 flex items-center gap-3 rounded-md border border-border bg-surface p-3 text-sm"
-          >
-            <span>{notice.message}</span>
-            {notice.projectId && (
-              <button
-                type="button"
-                className={`font-medium text-primary underline ${focusRing}`}
-                onClick={() => actions.open(notice.projectId!)}
-              >
-                Open
-              </button>
-            )}
-          </div>
-        )}
-
-        <div
-          id={`${ids}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${ids}-tab-${state.view}`}
-          aria-busy={state.status === "loading"}
-          className="mt-4"
-        >
-          {state.status === "error" ? (
-            <div className="rounded-card border border-error bg-surface p-4 text-sm">
-              <p>Schemas couldn&apos;t be loaded.</p>
-              <button
-                type="button"
-                className={`${secondaryButton} mt-3`}
-                onClick={() => void projects.getState().load()}
-              >
-                Retry
-              </button>
             </div>
-          ) : state.status === "loading" ? (
-            <SkeletonCards count={6} label="Loading schemas…" />
-          ) : state.projects.length === 0 ? (
-            state.view === "archived" ? (
-              <EmptyState icon={<Archive />} heading="Nothing archived" headingLevel={2}>
-                Archived schemas appear here. Nothing is ever deleted.
-              </EmptyState>
-            ) : (
+          )}
+
+          <div
+            id={`${ids}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${ids}-tab-${state.view}`}
+            aria-busy={state.status === "loading"}
+            tabIndex={-1}
+            className="mt-4 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+          >
+            {state.status === "error" ? (
+              <div className="rounded-card border border-error bg-surface p-4 text-sm">
+                <p>Schemas couldn&apos;t be loaded.</p>
+                <button
+                  type="button"
+                  className={`${secondaryButton} mt-3`}
+                  onClick={() => void projects.getState().load()}
+                >
+                  Retry
+                </button>
+              </div>
+            ) : state.status === "loading" ? (
+              <SkeletonCards count={6} label="Loading schemas…" />
+            ) : state.projects.length === 0 ? (
+              state.view === "archived" ? (
+                <EmptyState icon={<Archive />} heading="Nothing archived" headingLevel={2}>
+                  Archived schemas appear here. Nothing is ever deleted.
+                </EmptyState>
+              ) : (
+                <EmptyState
+                  icon={<FolderOpen />}
+                  heading="No schemas yet"
+                  headingLevel={2}
+                  actions={[
+                    {
+                      label: "Create your first schema",
+                      onClick: () => setDialog({ kind: "new" }),
+                    },
+                    { label: "Import a file", onClick: startImport },
+                  ]}
+                >
+                  Create one or import a file.
+                </EmptyState>
+              )
+            ) : list.length === 0 ? (
               <EmptyState
-                icon={<FolderOpen />}
-                heading="No schemas yet"
+                icon={<Search />}
+                heading={`No schemas match "${state.query.trim()}"`}
                 headingLevel={2}
                 actions={[
-                  { label: "Create your first schema", onClick: () => setDialog({ kind: "new" }) },
-                  { label: "Import a file", onClick: startImport },
+                  { label: "Clear search", onClick: () => projects.getState().setQuery("") },
                 ]}
               >
-                Create one or import a file.
+                Try another name.
               </EmptyState>
-            )
-          ) : list.length === 0 ? (
-            <EmptyState
-              icon={<Search />}
-              heading={`No schemas match "${state.query.trim()}"`}
-              headingLevel={2}
-              actions={[{ label: "Clear search", onClick: () => projects.getState().setQuery("") }]}
-            >
-              Try another name.
-            </EmptyState>
-          ) : (
-            <ul
-              aria-label={state.view === "archived" ? "Archived schemas" : "Schemas"}
-              className={gridClass}
-            >
-              {list.map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  now={currentTime}
-                  archived={state.view === "archived"}
-                  actions={cardActions}
-                />
-              ))}
-            </ul>
-          )}
+            ) : (
+              <ul
+                aria-label={state.view === "archived" ? "Archived schemas" : "Schemas"}
+                className={gridClass}
+              >
+                {list.map((project) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    now={currentTime}
+                    archived={state.view === "archived"}
+                    actions={cardActions}
+                  />
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </main>
 
@@ -504,7 +528,7 @@ export function Dashboard({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
+            <AlertDialogTitle className="wrap-anywhere">
               Archive {dialog.kind === "archive" ? `"${dialog.project.name}"` : "schema"}?
             </AlertDialogTitle>
             <AlertDialogDescription>

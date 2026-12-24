@@ -98,6 +98,20 @@ public sealed class ApiSessionsTests
     }
 
     [Fact]
+    public async Task EndForProject_EndsTheOwnersSessionsOfThatProjectOnly()
+    {
+        var sessions = Use();
+        var session = await StartedAsync(sessions);
+        Assert.Equal(0, await sessions.EndForProjectAsync(Other, Project, "corr", default));
+        Assert.Equal(0, await sessions.EndForProjectAsync(Owner, Guid.CreateVersion7(), "corr", default));
+        Assert.Null(_store.Sessions[session.Id].EndedAt);
+
+        Assert.Equal(1, await sessions.EndForProjectAsync(Owner, Project, "corr", default));
+        Assert.Equal(ApiEndReason.Closed, _store.Sessions[session.Id].EndReason);
+        Assert.Equal(0, await sessions.EndForProjectAsync(Owner, Project, "corr", default));
+    }
+
+    [Fact]
     public async Task Call_PassesTheStructuredRequest_AndAddsTheCorrelationIdToErrors()
     {
         var sessions = Use();
@@ -258,6 +272,9 @@ public sealed class ApiSessionsTests
         }
 
         public Task<ApiSession?> GetAsync(Guid sessionId, CancellationToken cancellationToken) => Task.FromResult(Sessions.GetValueOrDefault(sessionId));
+
+        public Task<IReadOnlyList<Guid>> ActiveAsync(OwnerId owner, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<Guid>>(Sessions.Values.Where(s => s.Owner == owner && s.EndedAt is null).Select(s => s.Id).ToList());
 
         public Task<IReadOnlyList<Guid>> DueAsync(DateTimeOffset now, int max, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<Guid>>([.. Sessions.Values.Where(s => s.EndedAt is null && s.ExpiresAt <= now).Select(s => s.Id)]);

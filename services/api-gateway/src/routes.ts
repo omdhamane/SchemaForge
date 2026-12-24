@@ -7,6 +7,7 @@
  * | POST /api/v1/auth/{sign-up,sign-in,refresh,sign-out} | identity-service | no    | passed |
  * | GET  /api/v1/auth/me                         | identity-service | required     | passed |
  * | GET, POST, PATCH /api/v1/projects, /api/v1/projects/* | project-service | required | dropped |
+ * | DELETE /api/v1/projects/:id (feature 015) | sandbox-orchestrator, then project-service | required | dropped |
  * | POST, GET /api/v1/projects/:id/sandbox-runs[/:runId[/script, /cancel]] | sandbox-orchestrator | required | dropped |
  * | POST /api/v1/projects/:id/api-sessions; GET, DELETE …/:sessionId; GET …/openapi.json; GET, POST …/rest/:table; GET, PATCH, DELETE …/rest/:table/:key | sandbox-orchestrator | required | dropped |
  *
@@ -179,6 +180,37 @@ export async function registerMvp2Routes(app: FastifyInstance, options: Mvp2Rout
           proxy(request, reply, options.projects, "projects", options.projectUrl, projectRules),
       });
     }
+    // Feature 015: a permanent delete first ends the caller's sandbox runs and API sessions of the
+    // project (owner-scoped at the orchestrator, best effort: a failure is logged and never blocks
+    // the delete), then deletes the project and its revisions at project-service.
+    scope.delete<{ Params: { projectId: string } }>(
+      "/api/v1/projects/:projectId",
+      { preHandler: guard(true) },
+      async (request, reply) => {
+        const sandbox = await options.sandbox.forward({
+          method: "DELETE",
+          url: `/api/v1/projects/${encodeURIComponent(request.params.projectId)}/sandbox`,
+          headers: forwardedHeaders(request, {}, { cookie: false, authorization: true }),
+        });
+        if (sandbox.kind !== "response" || sandbox.status !== 204) {
+          request.log.warn(
+            {
+              correlationId: request.id,
+              sandbox: sandbox.kind === "response" ? sandbox.status : sandbox.kind,
+            },
+            "project delete: sandbox cleanup failed",
+          );
+        }
+        return proxy(
+          request,
+          reply,
+          options.projects,
+          "projects",
+          options.projectUrl,
+          projectRules,
+        );
+      },
+    );
   });
 
   // Sandbox runs (feature 005): run requests with their own limit, reads and cancel with the

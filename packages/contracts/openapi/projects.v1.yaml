@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SchemaForge projects API
-  version: 1.0.0
+  version: 1.1.0
   description: >
     Server-saved projects and revisions (feature 004, FR-010 – FR-031, FR-040). Every operation
     requires a valid access token; the owner is always the token's subject. A project of another
@@ -77,6 +77,35 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
         "504": { $ref: "#/components/responses/Error" }
+  /api/v1/projects/overview:
+    get:
+      operationId: projectsOverview
+      summary: >-
+        Manage schemas (feature 015): every project of the signed-in user, active and archived,
+        with its revision count, the total size of its stored revisions and the table and row
+        counts of its latest revision. Most recently modified first.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "200":
+          description: The overview (possibly empty).
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [projects]
+                properties:
+                  projects:
+                    type: array
+                    items: { $ref: "#/components/schemas/ProjectOverview" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
   /api/v1/projects/{projectId}:
     parameters:
       - $ref: "#/components/parameters/ProjectId"
@@ -127,6 +156,25 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "415": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+        "504": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteProject
+      summary: >-
+        Permanently delete a project and all its revisions (feature 015). Through the gateway, the
+        caller's sandbox runs and API sessions of the project are ended first. Owner only: another
+        user's project is answered exactly like an unknown one.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "204":
+          description: Deleted.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Limited" }
         "500": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -368,6 +416,36 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         latestRevision: { type: integer, minimum: 1 }
+    ProjectOverview:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          name,
+          archived,
+          createdAt,
+          updatedAt,
+          latestRevision,
+          revisions,
+          storageBytes,
+          tables,
+          rows,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        archived: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        latestRevision: { type: integer, minimum: 1 }
+        revisions: { type: integer, minimum: 1 }
+        storageBytes:
+          type: integer
+          minimum: 0
+          description: Total UTF-8 size of the stored revision documents (approximate storage).
+        tables: { type: integer, minimum: 0, description: Tables in the latest revision. }
+        rows: { type: integer, minimum: 0, description: Rows in the latest revision. }
     Revision:
       type: object
       additionalProperties: false

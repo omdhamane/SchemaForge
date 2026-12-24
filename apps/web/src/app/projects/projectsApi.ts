@@ -9,6 +9,8 @@ import { createProjectsClient, type ProjectsClient } from "@/lib/api/projectsCli
 
 export type Project = components["schemas"]["Project"];
 export type Revision = components["schemas"]["Revision"];
+/** Feature 015: a project with its counts and size, for Manage schemas. */
+export type ProjectOverview = components["schemas"]["ProjectOverview"];
 type ErrorBody = components["schemas"]["Error"];
 
 /** Failures every call can have. */
@@ -54,6 +56,10 @@ export interface ProjectsApi {
     document: string,
   ): Promise<SaveOutcome>;
   restore(projectId: string, number: number, baseRevision: number): Promise<SaveOutcome>;
+  /** Feature 015: every project (active and archived) with counts and size. */
+  overview(): Promise<Result<{ projects: ProjectOverview[] }>>;
+  /** Feature 015: permanent delete of the project, its revisions, runs and API sessions. */
+  remove(projectId: string): Promise<Result<object>>;
 }
 
 function failure(status: number, error: ErrorBody | undefined): Failure {
@@ -103,6 +109,20 @@ export function createProjectsApi(client: ProjectsClient): ProjectsApi {
           params: { query: { archived } },
         });
         return data ? { kind: "ok", projects: data.projects } : failure(response.status, error);
+      }, down),
+
+    overview: () =>
+      guard(async () => {
+        const { data, error, response } = await client.GET("/api/v1/projects/overview", {});
+        return data ? { kind: "ok", projects: data.projects } : failure(response.status, error);
+      }, down),
+
+    remove: (projectId) =>
+      guard(async () => {
+        const { error, response } = await client.DELETE("/api/v1/projects/{projectId}", {
+          params: { path: { projectId } },
+        });
+        return response.status === 204 ? { kind: "ok" } : failure(response.status, error);
       }, down),
 
     create: (name, kind, document) =>

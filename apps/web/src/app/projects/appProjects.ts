@@ -11,6 +11,7 @@ import { appDocumentSource } from "./documentSource";
 import { createProjectSession } from "./projectSession";
 import { createAppProjectsApi } from "./projectsApi";
 import { createProjectsStore } from "./projectsStore";
+import { createManageStore } from "./manageStore";
 
 export const ARCHIVED_REASON =
   "This schema is archived and read-only. Restore it to the list to edit it.";
@@ -33,6 +34,9 @@ export const appProjectSession = createProjectSession({
 });
 
 export const appProjectsStore = createProjectsStore(appProjectsApi);
+
+/** Feature 015: Manage schemas. */
+export const appManageStore = createManageStore(appProjectsApi);
 
 // An archived server project is read-only in the editor (FR-015, contracts/editor-ui.md §4).
 appDocumentSource.subscribe((state) => {

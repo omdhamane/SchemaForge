@@ -44,3 +44,27 @@ assistive technology, and blocks outside pointer events (an inline style _proper
 - If a future screen needs document scrolling or a Radix component that relies on the scroll lock
   (Select, Popover), revisit this ADR: the stand-in applies to every import of the package.
 - Upgrading Radix requires checking that the `RemoveScroll` props it passes are still accepted.
+
+## Amendment 2026-12-23 (feature 015): pages scroll in their main region
+
+- **Status**: Accepted (amends the Decision; the CSP and the scroll-lock stand-in are unchanged)
+- **Feature**: `specs/015-usability-fixes` (FR-001)
+
+The original decision assumed "the app shell already fills the viewport and the document never
+scrolls". That held for the editor, but the dashboard, sign-in, sign-up and not-found pages grew
+taller than small windows and, with `html, body { overflow: hidden }`, their lower part could not
+be reached at all.
+
+Decision: the document still never scrolls. Every full page is a viewport-high flex column
+(`PAGE_COLUMN` in `apps/web/src/components/shell/PageScroll.ts`): the header, then a `main` with
+`min-h-0 flex-1 overflow-y-auto` (`PAGE_MAIN`) that scrolls by wheel, touch and keyboard once
+focus is inside it (each page moves focus to its heading, which is inside `main`). The editor keeps
+its fixed shell: the canvas pans and zooms, its panels scroll themselves.
+
+Consequences:
+
+- Nothing changes for overlays: there is still no document scroll to lock, so the
+  `react-remove-scroll` stand-in remains correct, and `csp.spec.ts` still guards it.
+- A new full page must use `PAGE_COLUMN` and `PAGE_MAIN`; `ui-page-scroll.spec.ts` checks that the
+  dashboard and Manage schemas scroll to their last element by keyboard, and `ui-overflow.spec.ts`
+  that nothing is cut off at 375, 1280 and 1440 px.

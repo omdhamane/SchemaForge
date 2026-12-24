@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { appNavigation } from "@/app/navigation";
 import { appSession } from "@/app/session/sessionStore";
 import { AppHeader } from "@/components/shell/AppHeader";
+import { PAGE_COLUMN, PAGE_MAIN } from "@/components/shell/PageScroll";
 
 const navigateTo = (path: string) => appNavigation.getState().navigate(path);
 
@@ -23,24 +24,26 @@ export function NotFoundPage({
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div className={PAGE_COLUMN}>
       <AppHeader variant="notFound" session={appSession} navigate={navigateTo} />
-      <main className="flex flex-1 items-center justify-center p-6">
-        <div className="max-w-md rounded-lg border border-border bg-surface p-8 text-center">
-          <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold focus:outline-none">
-            {title}
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">{message}</p>
-          <a
-            href="/"
-            onClick={(event) => {
-              event.preventDefault();
-              onHome();
-            }}
-            className="mt-6 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {linkLabel}
-          </a>
+      <main className={PAGE_MAIN}>
+        <div className="flex min-h-full items-center justify-center p-6">
+          <div className="max-w-md rounded-lg border border-border bg-surface p-8 text-center">
+            <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold focus:outline-none">
+              {title}
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">{message}</p>
+            <a
+              href="/"
+              onClick={(event) => {
+                event.preventDefault();
+                onHome();
+              }}
+              className="mt-6 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {linkLabel}
+            </a>
+          </div>
         </div>
       </main>
     </div>

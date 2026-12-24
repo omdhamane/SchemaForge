@@ -32,6 +32,8 @@ const project = (
 function fakeApi(overrides: Partial<ProjectsApi> = {}): ProjectsApi {
   return {
     list: vi.fn(async () => ({ kind: "ok" as const, projects: [] })),
+    overview: vi.fn(async () => ({ kind: "ok" as const, projects: [] })),
+    remove: vi.fn(async () => ({ kind: "ok" as const })),
     create: vi.fn(async (name: string) => ({
       kind: "ok" as const,
       project: project("new", name, "2026-11-12T00:00:00Z"),

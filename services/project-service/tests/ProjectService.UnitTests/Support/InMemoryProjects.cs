@@ -127,6 +127,64 @@ public sealed class InMemoryProjects : IProjectRepository
         }
     }
 
+    public Task<IReadOnlyList<ProjectOverview>> OverviewAsync(OwnerId owner, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult<IReadOnlyList<ProjectOverview>>(_projects
+                .Where(p => p.Owner == owner)
+                .Select(p => p.Project)
+                .OrderByDescending(p => p.UpdatedAt)
+                .Select(p =>
+                {
+                    var revisions = _revisions[p.Id];
+                    var latest = revisions.First(r => r.Revision.Number == p.LatestRevision).Document;
+                    var (tables, rows) = Counts(latest);
+                    return new ProjectOverview(p, revisions.Count, revisions.Sum(r => (long)r.Revision.SizeBytes), tables, rows);
+                })
+                .ToList());
+        }
+    }
+
+    public Task<bool> DeleteAsync(OwnerId owner, Guid projectId, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            var removed = _projects.RemoveAll(p => p.Owner == owner && p.Project.Id == projectId) > 0;
+            if (removed)
+            {
+                _revisions.Remove(projectId);
+            }
+
+            return Task.FromResult(removed);
+        }
+    }
+
+    public bool HasRevisions(Guid projectId)
+    {
+        lock (_gate)
+        {
+            return _revisions.ContainsKey(projectId);
+        }
+    }
+
+    private static (int Tables, int Rows) Counts(string document)
+    {
+        using var json = System.Text.Json.JsonDocument.Parse(document);
+        var root = json.RootElement;
+        var tables = root.TryGetProperty("schema", out var schema) && schema.TryGetProperty("tables", out var t) ? t.GetArrayLength() : 0;
+        var rows = 0;
+        if (root.TryGetProperty("data", out var data) && data.TryGetProperty("tables", out var byTable))
+        {
+            foreach (var table in byTable.EnumerateObject())
+            {
+                rows += table.Value.GetProperty("rows").GetArrayLength();
+            }
+        }
+
+        return (tables, rows);
+    }
+
     public async Task<IReadOnlyList<RevisionSummary>> ListRevisionsAsync(OwnerId owner, Guid projectId, int? before, int limit, CancellationToken cancellationToken)
     {
         if (await FindAsync(owner, projectId, cancellationToken) is null)

@@ -113,6 +113,12 @@ public sealed class RedisApiSessionStore(IConnectionMultiplexer redis) : IApiSes
         return value.IsNull ? null : Deserialize(value.ToString());
     }
 
+    public async Task<IReadOnlyList<Guid>> ActiveAsync(OwnerId owner, CancellationToken cancellationToken)
+    {
+        var members = await Db.SortedSetRangeByRankAsync(ActiveKey(owner)).ConfigureAwait(false);
+        return members.Select(m => Guid.TryParse(m.ToString(), out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).ToList();
+    }
+
     public async Task<IReadOnlyList<Guid>> DueAsync(DateTimeOffset now, int max, CancellationToken cancellationToken)
     {
         var members = await Db.SortedSetRangeByScoreAsync(DueKey, double.NegativeInfinity, now.ToUnixTimeMilliseconds(), take: max).ConfigureAwait(false);

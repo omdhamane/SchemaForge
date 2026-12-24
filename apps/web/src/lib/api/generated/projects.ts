@@ -22,6 +22,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manage schemas (feature 015): every project of the signed-in user, active and archived, with its revision count, the total size of its stored revisions and the table and row counts of its latest revision. Most recently modified first. */
+        get: operations["projectsOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{projectId}": {
         parameters: {
             query?: never;
@@ -36,7 +53,8 @@ export interface paths {
         get: operations["getProject"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Permanently delete a project and all its revisions (feature 015). Through the gateway, the caller's sandbox runs and API sessions of the project are ended first. Owner only: another user's project is answered exactly like an unknown one. */
+        delete: operations["deleteProject"];
         options?: never;
         head?: never;
         /** Rename, archive or restore to the list. Creates no revision. */
@@ -140,6 +158,24 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             latestRevision: number;
+        };
+        ProjectOverview: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            archived: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            latestRevision: number;
+            revisions: number;
+            /** @description Total UTF-8 size of the stored revision documents (approximate storage). */
+            storageBytes: number;
+            /** @description Tables in the latest revision. */
+            tables: number;
+            /** @description Rows in the latest revision. */
+            rows: number;
         };
         Revision: {
             number: number;
@@ -602,6 +638,36 @@ export interface operations {
             504: components["responses"]["Error"];
         };
     };
+    projectsOverview: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The overview (possibly empty). */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        projects: components["schemas"]["ProjectOverview"][];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            429: components["responses"]["Limited"];
+            500: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+            504: components["responses"]["Error"];
+        };
+    };
     getProject: {
         parameters: {
             query?: never;
@@ -625,6 +691,36 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Project"];
                 };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            429: components["responses"]["Limited"];
+            500: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+            504: components["responses"]["Error"];
+        };
+    };
+    deleteProject: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                /** @description Not a UUID → 404 PROJECT_NOT_FOUND, like an unknown project. */
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];

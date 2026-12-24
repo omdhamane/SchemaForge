@@ -183,6 +183,43 @@ public sealed class ProjectStore(IDbContextFactory<ProjectsDbContext> contexts, 
         return rows.Select(r => new RevisionSummary(r.Number, RevisionKinds.Parse(r.Kind) ?? RevisionKind.Manual, r.RestoredFrom, r.CreatedAt, r.SizeBytes)).ToList();
     }
 
+    public async Task<IReadOnlyList<ProjectOverview>> OverviewAsync(OwnerId owner, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        // One query: counts and sizes from revisions, table and row counts from the latest document.
+        var rows = await db.Database.SqlQuery<OverviewRow>($$"""
+            SELECT p.id AS "Id", p.name AS "Name", p.archived_at AS "ArchivedAt", p.created_at AS "CreatedAt",
+                   p.updated_at AS "UpdatedAt", p.latest_revision AS "LatestRevision",
+                   (SELECT count(*)::int FROM revisions r WHERE r.project_id = p.id) AS "Revisions",
+                   (SELECT coalesce(sum(r.size_bytes), 0)::bigint FROM revisions r WHERE r.project_id = p.id) AS "StorageBytes",
+                   coalesce(jsonb_array_length(d.doc #> '{schema,tables}'), 0) AS "Tables",
+                   coalesce((SELECT sum(jsonb_array_length(t.value -> 'rows'))::int
+                             FROM jsonb_each(coalesce(d.doc #> '{data,tables}', '{}'::jsonb)) t), 0) AS "Rows"
+            FROM projects p
+            CROSS JOIN LATERAL (SELECT r.document::jsonb AS doc FROM revisions r
+                                WHERE r.project_id = p.id AND r.number = p.latest_revision) d
+            WHERE p.owner_id = {{owner.Value}}
+            ORDER BY p.updated_at DESC, p.id
+            """).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(r => new ProjectOverview(
+            new ProjectSummary(r.Id, r.Name, r.ArchivedAt is not null, r.CreatedAt, r.UpdatedAt, r.LatestRevision),
+            r.Revisions,
+            r.StorageBytes,
+            r.Tables,
+            r.Rows)).ToList();
+    }
+
+    public async Task<bool> DeleteAsync(OwnerId owner, Guid projectId, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        // The runtime role can't delete revisions; delete_project (migration DeleteProject) can,
+        // for one project of one owner at a time.
+        var deleted = await db.Database
+            .SqlQuery<bool>($"SELECT delete_project({owner.Value}, {projectId}) AS \"Value\"")
+            .SingleAsync(cancellationToken).ConfigureAwait(false);
+        return deleted;
+    }
+
     /// <summary>Why a guarded update matched nothing, read after the fact (research R10 step 4).</summary>
     private async Task<StoreOutcome> Explain(OwnerId owner, Guid projectId, int baseRevision, byte[] hash, CancellationToken cancellationToken)
     {
@@ -220,6 +257,19 @@ public sealed class ProjectStore(IDbContextFactory<ProjectsDbContext> contexts, 
         CreatedAt = now,
     };
 }
+
+/// <summary>One row of <see cref="ProjectStore.OverviewAsync"/>.</summary>
+public sealed record OverviewRow(
+    Guid Id,
+    string Name,
+    DateTimeOffset? ArchivedAt,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt,
+    int LatestRevision,
+    int Revisions,
+    long StorageBytes,
+    int Tables,
+    int Rows);
 
 /// <summary>Adapts <see cref="DocumentChecker"/> to the Application port.</summary>
 public sealed class DocumentChecks(DocumentChecker checker) : IDocumentChecks

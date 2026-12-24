@@ -32,7 +32,9 @@ test.describe("US2 consistent shell @stack", () => {
     await signUp(page);
     const dashboardHelp = await helpBox(page, "Help");
     await expect(
-      banner(page).getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Schemas" }),
+      banner(page)
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: "Schemas", exact: true }),
     ).toHaveAttribute("aria-current", "page");
     await expectNoA11yViolations(page);
 

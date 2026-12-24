@@ -46,9 +46,9 @@ export function SkeletonCards({ count, label }: { count: number; label: string }
 /** A centred loading view for a whole page (session check, opening a project). */
 export function PageLoading({ label }: { label: string }) {
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
+    <div className="flex h-screen flex-col bg-canvas">
       <div aria-hidden="true" className="h-header shrink-0 bg-header" />
-      <div className="flex flex-1 items-center justify-center p-6">
+      <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-6">
         <LoadingStatus label={label} />
         <div aria-hidden="true" className="w-full max-w-sm space-y-3">
           <Skeleton className="h-6 w-1/2" />

@@ -65,7 +65,7 @@ export function ProjectCard({
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger
             aria-label={`Actions for ${project.name}`}
-            className={`relative z-10 -mt-1 -mr-2 inline-flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-muted ${focusRing}`}
+            className={`relative z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-muted ${focusRing}`}
           >
             <MoreHorizontal aria-hidden="true" className="size-4" />
           </DropdownMenuTrigger>

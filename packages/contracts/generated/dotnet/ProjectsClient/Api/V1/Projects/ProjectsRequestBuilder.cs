@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using SchemaForge.Contracts.ProjectsClient.Api.V1.Projects.Item;
+using SchemaForge.Contracts.ProjectsClient.Api.V1.Projects.Overview;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -15,6 +16,11 @@ namespace SchemaForge.Contracts.ProjectsClient.Api.V1.Projects
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ProjectsRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The overview property</summary>
+        public global::SchemaForge.Contracts.ProjectsClient.Api.V1.Projects.Overview.OverviewRequestBuilder Overview
+        {
+            get => new global::SchemaForge.Contracts.ProjectsClient.Api.V1.Projects.Overview.OverviewRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>Gets an item from the SchemaForge.Contracts.ProjectsClient.api.v1.projects.item collection</summary>
         /// <param name="position">Not a UUID → 404 PROJECT_NOT_FOUND, like an unknown project.</param>
         /// <returns>A <see cref="global::SchemaForge.Contracts.ProjectsClient.Api.V1.Projects.Item.WithProjectItemRequestBuilder"/></returns>

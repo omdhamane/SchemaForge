@@ -24,6 +24,25 @@ public static class SandboxRunEndpoints
         endpoints.MapGet(Runs + "/{runId}", GetAsync);
         endpoints.MapGet(Runs + "/{runId}/script", ScriptAsync);
         endpoints.MapPost(Runs + "/{runId}/cancel", CancelAsync);
+        endpoints.MapDelete("/api/v1/projects/{projectId}/sandbox", ForgetAsync);
+    }
+
+    /// <summary>
+    /// Feature 015: called by the gateway before a project is deleted permanently. Ends the
+    /// caller's API sessions of the project and deletes (or cancels) the caller's runs of it. Owner
+    /// only by construction: only the token subject's sessions and runs are touched. 204 always,
+    /// also for an unknown project, so nothing is revealed.
+    /// </summary>
+    private static async Task<IResult> ForgetAsync(HttpContext context, string projectId, SandboxRuns runs, ApiSessions sessions, CancellationToken cancellationToken)
+    {
+        if (Guid.TryParse(projectId, out var project))
+        {
+            var owner = UserAuthenticationMiddleware.Owner(context);
+            await sessions.EndForProjectAsync(owner, project, context.TraceIdentifier, cancellationToken).ConfigureAwait(false);
+            await runs.ForgetProjectAsync(owner, project, cancellationToken).ConfigureAwait(false);
+        }
+
+        return Results.NoContent();
     }
 
     private static async Task<IResult> RequestAsync(HttpContext context, string projectId, SandboxRuns runs, CancellationToken cancellationToken)

@@ -19,6 +19,7 @@ export function Header() {
       session={appSession}
       navigate={(path) => appNavigation.getState().navigate(path)}
       onProjects={toProjects}
+      onManage={() => commandRegistry.run("nav.manageSchemas")}
     >
       <EditorBar
         source={appDocumentSource}

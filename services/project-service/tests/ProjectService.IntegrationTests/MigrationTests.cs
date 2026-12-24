@@ -66,6 +66,35 @@ public sealed class MigrationTests(PostgresFixture database)
     }
 
     [Fact]
+    public async Task AppRole_CanDeleteOnlyThroughDeleteProject_ForTheGivenOwner()
+    {
+        await using var connection = await Open();
+        await using var transaction = await connection.BeginTransactionAsync();
+        const string insert = """
+            INSERT INTO projects (id, owner_id, name, created_at, updated_at, latest_revision, latest_hash)
+                VALUES ('00000000-0000-7000-8000-0000000000d1', '00000000-0000-7000-8000-0000000000a1', 'Delete check', now(), now(), 1, decode('00', 'hex'));
+            INSERT INTO revisions (project_id, number, kind, document, content_hash, size_bytes, created_at)
+                VALUES ('00000000-0000-7000-8000-0000000000d1', 1, 'create', '{}', decode('00', 'hex'), 2, now());
+            """;
+        await using (var command = new NpgsqlCommand(insert, connection, transaction))
+        {
+            await command.ExecuteNonQueryAsync();
+        }
+
+        async Task<bool> Delete(string owner)
+        {
+            await using var command = new NpgsqlCommand($"SELECT delete_project('{owner}', '00000000-0000-7000-8000-0000000000d1')", connection, transaction);
+            return (bool)(await command.ExecuteScalarAsync())!;
+        }
+
+        Assert.False(await Delete("00000000-0000-7000-8000-0000000000b2"));
+        Assert.True(await Delete("00000000-0000-7000-8000-0000000000a1"));
+        await using var count = new NpgsqlCommand("SELECT count(*) FROM revisions WHERE project_id = '00000000-0000-7000-8000-0000000000d1'", connection, transaction);
+        Assert.Equal(0L, (long)(await count.ExecuteScalarAsync())!);
+        await transaction.RollbackAsync();
+    }
+
+    [Fact]
     public async Task AppRole_CanCreateProjectsAndAppendRevisions()
     {
         await using var connection = await Open();

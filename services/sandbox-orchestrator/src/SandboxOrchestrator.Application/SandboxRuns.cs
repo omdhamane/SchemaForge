@@ -233,6 +233,29 @@ public sealed class SandboxRuns(IProjects projects, IEngine engine, IRunStore st
         return new CancelResult(ReadOutcome.Found, current.Run ?? stored);
     }
 
+    /// <summary>
+    /// Feature 015: the project is being deleted permanently. The owner's finished runs of it are
+    /// deleted at once; queued and running ones are cancelled and expire after their retention.
+    /// Returns how many runs were found.
+    /// </summary>
+    public async Task<int> ForgetProjectAsync(OwnerId owner, Guid projectId, CancellationToken cancellationToken)
+    {
+        var runs = await store.ListAsync(owner, projectId, int.MaxValue, cancellationToken).ConfigureAwait(false);
+        foreach (var stored in runs)
+        {
+            if (stored.Run.IsFinished)
+            {
+                await store.DeleteAsync(stored.Run, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                await CancelAsync(owner, projectId, stored.Run.Id, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        return runs.Count;
+    }
+
     private string Timeline(string template) =>
         template.Replace("{0}", clock.GetUtcNow().UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
 

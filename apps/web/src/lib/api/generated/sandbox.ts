@@ -92,6 +92,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{projectId}/sandbox": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Feature 015: called by the gateway before a project is deleted permanently. Ends the caller's API sessions of the project and deletes the caller's finished runs of it; queued and running runs are cancelled and expire after their retention. Only the token subject's sessions and runs are touched, so the answer is 204 for any project ID. */
+        delete: operations["forgetProjectSandbox"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{projectId}/api-sessions": {
         parameters: {
             query?: never;
@@ -591,6 +612,29 @@ export interface operations {
             404: components["responses"]["Error"];
             410: components["responses"]["Error"];
             503: components["responses"]["Limited"];
+        };
+    };
+    forgetProjectSandbox: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done (also when there was nothing to end or delete). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
         };
     };
     startApiSession: {

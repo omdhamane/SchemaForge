@@ -378,6 +378,46 @@ public sealed class ProjectEndpointsTests : IDisposable
         Assert.Equal("PROJECT_ARCHIVED", await Code(await RestoreAsync(_ana, id, 1, 2)));
     }
 
+    [Fact]
+    public async Task Delete_RemovesTheProjectAndAllItsRevisions_OwnerOnly()
+    {
+        var id = await CreateAsync(_ana);
+        Assert.Equal(HttpStatusCode.Created, (await SaveAsync(_ana, id, 1, Variant("client"))).StatusCode);
+        var other = await CreateAsync(_ana, "Keep");
+
+        // Ben: 404 PROJECT_NOT_FOUND, as for an unknown ID; nothing is deleted.
+        var refused = await _ben.DeleteAsync(new Uri($"/api/v1/projects/{id}", UriKind.Relative));
+        Assert.Equal((HttpStatusCode.NotFound, "PROJECT_NOT_FOUND"), (refused.StatusCode, await Code(refused)));
+        Assert.Equal(2, (await HistoryAsync(id)).Count);
+
+        var deleted = await _ana.DeleteAsync(new Uri($"/api/v1/projects/{id}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Empty(await HistoryAsync(id));
+        Assert.Equal(HttpStatusCode.NotFound, (await _ana.GetAsync(new Uri($"/api/v1/projects/{id}", UriKind.Relative))).StatusCode);
+        Assert.Equal(["Keep"], await NamesAsync(_ana));
+        Assert.Single(await HistoryAsync(other));
+    }
+
+    [Fact]
+    public async Task Overview_CountsTablesRowsRevisionsAndSize_OfTheCallersProjects()
+    {
+        var withRows = File.ReadAllText(Path.Combine(Fixtures, "valid", "data-basic.json"));
+        var id = await CreateAsync(_ana, "Data", withRows, "import");
+        await CreateAsync(_ben, "Other");
+
+        var overview = (await Json(await _ana.GetAsync(new Uri("/api/v1/projects/overview", UriKind.Relative))))
+            .GetProperty("projects").EnumerateArray().ToList();
+        var entry = Assert.Single(overview);
+        Assert.Equal(id, entry.GetProperty("id").GetString());
+        using var model = JsonDocument.Parse(withRows);
+        var tables = model.RootElement.GetProperty("schema").GetProperty("tables").GetArrayLength();
+        var rows = model.RootElement.GetProperty("data").GetProperty("tables").EnumerateObject().Sum(t => t.Value.GetProperty("rows").GetArrayLength());
+        Assert.Equal(tables, entry.GetProperty("tables").GetInt32());
+        Assert.Equal(rows, entry.GetProperty("rows").GetInt32());
+        Assert.Equal(1, entry.GetProperty("revisions").GetInt32());
+        Assert.True(entry.GetProperty("storageBytes").GetInt64() > 0);
+    }
+
     /// <summary>Every revision's number, kind and hash, read directly as the app role.</summary>
     private async Task<List<string>> HistoryAsync(string id)
     {

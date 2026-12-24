@@ -9,7 +9,9 @@ import { expectNoA11yViolations } from "./support/a11y";
 const home = (page: Page) =>
   page.getByRole("banner").getByRole("link", { name: "SchemaForge home" });
 const schemasLink = (page: Page) =>
-  page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Schemas" });
+  page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Schemas", exact: true });
 
 async function signedIn(page: Page) {
   await page.route("**/api/v1/auth/refresh", (route) =>

@@ -63,6 +63,9 @@ public interface IApiSessionStore
     Task<ApiSession?> GetAsync(Guid sessionId, CancellationToken cancellationToken);
 
     /// <summary>Sessions that haven't been marked ended and whose expiry has passed.</summary>
+    /// <summary>Feature 015: the IDs of the owner's active sessions (the per-owner quota set).</summary>
+    Task<IReadOnlyList<Guid>> ActiveAsync(OwnerId owner, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<Guid>> DueAsync(DateTimeOffset now, int max, CancellationToken cancellationToken);
 }
 
@@ -198,6 +201,26 @@ public sealed class ApiSessions(IProjects projects, IEngine engine, IApiSessionS
 
         await EndSessionAsync(session, ApiEndReason.Closed, correlationId, cancellationToken).ConfigureAwait(false);
         return true;
+    }
+
+    /// <summary>
+    /// Feature 015: the project is being deleted permanently; ends every active session of the
+    /// owner for that project. Returns how many were ended.
+    /// </summary>
+    public async Task<int> EndForProjectAsync(OwnerId owner, Guid projectId, string correlationId, CancellationToken cancellationToken)
+    {
+        var ended = 0;
+        foreach (var id in await store.ActiveAsync(owner, cancellationToken).ConfigureAwait(false))
+        {
+            var session = await GetAsync(owner, projectId, id, cancellationToken).ConfigureAwait(false);
+            if (session is { EndedAt: null })
+            {
+                await EndSessionAsync(session, ApiEndReason.Closed, correlationId, cancellationToken).ConfigureAwait(false);
+                ended++;
+            }
+        }
+
+        return ended;
     }
 
     /// <summary>One call of the generated API (spec FR-010 – FR-021). Null when the session isn't the caller's.</summary>

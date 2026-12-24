@@ -129,6 +129,21 @@ public sealed class SandboxRunsTests
         Assert.Empty(_store.Runs);
     }
 
+    [Fact]
+    public async Task ForgetProject_DeletesFinishedRunsAndCancelsUnfinishedOnes_OfTheOwnerOnly()
+    {
+        var finished = await QueuedRun();
+        await Runs().CancelAsync(Ana, _project, finished.Id, default);
+        var queued = await QueuedRun();
+        var bens = (await Runs().RequestAsync(Ben, "t", _project, null, "c", default)).Accepted!.Run;
+
+        Assert.Equal(2, await Runs().ForgetProjectAsync(Ana, _project, default));
+
+        Assert.DoesNotContain(finished.Id, _store.Runs);
+        Assert.Equal(RunStatus.Cancelled, (await _store.GetAsync(queued.Id, default))!.Run.Status);
+        Assert.Equal(RunStatus.Queued, (await _store.GetAsync(bens.Id, default))!.Run.Status);
+    }
+
     private async Task<Run> QueuedRun() => (await Runs().RequestAsync(Ana, "t", _project, null, "c", default)).Accepted!.Run;
 
     [Fact]
