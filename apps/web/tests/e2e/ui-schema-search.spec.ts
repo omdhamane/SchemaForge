@@ -52,3 +52,14 @@ test("Esc closes, no results says so", async ({ page }) => {
   await expect(input).toHaveValue("zzz");
   await expect(input).toBeFocused();
 });
+
+test("with no results, the list does not cover the grid's Clear search button", async ({
+  page,
+}) => {
+  const input = page.getByRole("combobox", { name: "Search schemas" });
+  await input.fill("zzz");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(input).toHaveValue("");
+  await expect(page.getByRole("listbox")).toBeHidden();
+});
