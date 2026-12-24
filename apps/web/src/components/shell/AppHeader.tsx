@@ -1,6 +1,6 @@
 /**
  * The one header on every route (feature 006, T024; FR-001, FR-004, FR-005, contracts/layout.md
- * §1): 64 px navy bar with the gold mark and "SchemaForge", the main navigation ("Projects",
+ * §1): 64 px navy bar with the EVERSANA logo and "SchemaForge", the main navigation ("Projects",
  * signed in), and on the right Help first (WCAG 3.2.6 Consistent Help), then the account menu or
  * Sign in / Sign up. The editor passes its editor bar as `children`, so both bars form one
  * `banner` landmark.
@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { EversanaLogo } from "./EversanaLogo";
 import { UserMenu } from "./UserMenu";
 
 export type HeaderVariant = "editor" | "dashboard" | "manage" | "auth" | "notFound";
@@ -35,7 +36,7 @@ function isPlainClick(event: MouseEvent): boolean {
 }
 
 /**
- * The mark and "SchemaForge": a link to the home page (`/`) on every page; signed in that is the
+ * The EVERSANA logo and "SchemaForge": a link to the home page (`/`) on every page; signed in that is the
  * Schemas dashboard, signed out the local editor. In the editor it is also the page's h1.
  */
 function Brand({
@@ -50,12 +51,10 @@ function Brand({
       href="/"
       aria-label="SchemaForge home"
       onClick={onClick}
-      className="flex items-center gap-2.5 rounded-md text-title font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring-on-dark"
+      className="flex items-center gap-3 rounded-md text-title font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring-on-dark"
     >
-      <span
-        aria-hidden="true"
-        className="inline-block size-6 shrink-0 rounded-md bg-header-accent"
-      />
+      <EversanaLogo className="h-7 w-auto shrink-0" />
+      <span aria-hidden="true" className="hidden h-6 w-px bg-header-foreground/40 sm:inline-block" />
       <span className="hidden sm:inline">SchemaForge</span>
     </a>
   );
