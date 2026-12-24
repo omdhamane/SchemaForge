@@ -132,8 +132,12 @@ test("2.4.11 — a focused table at each canvas edge isn't covered by the overla
     // Reach the table with the keyboard (Home, then → in name order), as a keyboard user would.
     await canvas(page).locator("[data-table-id]").first().focus();
     await page.keyboard.press("Home");
-    for (let i = 0; i < index; i++) await page.keyboard.press("ArrowRight");
-    await expect(node(page, name)).toBeFocused();
+    await expect(node(page, corners[0]![0])).toBeFocused();
+    // One step at a time: each → pans to the next table, which is rendered only once on screen.
+    for (let i = 1; i <= index; i++) {
+      await page.keyboard.press("ArrowRight");
+      await expect(node(page, corners[i]![0])).toBeFocused();
+    }
     await page.waitForTimeout(100);
     const table = (await node(page, name).boundingBox())!;
     const area = (await canvas(page).boundingBox())!;

@@ -129,11 +129,32 @@ public sealed class QuotaTests : IAsyncLifetime
     public async Task TwentyConcurrentRequests_OfOneUser_ReserveExactlyOne()
     {
         var host = Host();
+        await WarmUpAsync(host);
         using var client = host.CreateTrustedClient(Guid.CreateVersion7());
         var responses = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => RequestAsync(client)));
-        Assert.Equal(1, responses.Count(r => r.StatusCode == HttpStatusCode.Accepted));
-        Assert.Equal(19, responses.Count(r => (int)r.StatusCode == 429));
+        var statuses = string.Join(", ", responses.Select(r => (int)r.StatusCode).Order());
+        Assert.True(responses.Count(r => r.StatusCode == HttpStatusCode.Accepted) == 1, $"Expected exactly one 202; got {statuses}");
+        Assert.True(responses.Count(r => (int)r.StatusCode == 429) == 19, $"Expected nineteen 429s; got {statuses}");
         Assert.Single(await Jobs.DrainAsync(_broker));
+    }
+
+    /// <summary>
+    /// One accepted run from another user, retried while the host's first broker and Redis
+    /// connections come up (slow on CI runners), then drained: the concurrency test then measures
+    /// the reservation, not a cold start.
+    /// </summary>
+    private async Task WarmUpAsync(ServiceFactory host)
+    {
+        using var warm = host.CreateTrustedClient(Guid.CreateVersion7());
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        HttpStatusCode status;
+        while ((status = (await RequestAsync(warm)).StatusCode) != HttpStatusCode.Accepted && DateTimeOffset.UtcNow < deadline)
+        {
+            await Task.Delay(250);
+        }
+
+        Assert.Equal(HttpStatusCode.Accepted, status);
+        await Jobs.DrainAsync(_broker);
     }
 
     [Theory]

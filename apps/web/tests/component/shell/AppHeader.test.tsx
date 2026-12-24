@@ -28,9 +28,9 @@ function renderHeader(
 }
 
 describe("AppHeader", () => {
-  it("shows the gold mark as decoration next to the product name", () => {
+  it("shows the EVERSANA logo as decoration next to the product name", () => {
     const { banner } = renderHeader("dashboard");
-    expect(banner.querySelector(".bg-header-accent")).toHaveAttribute("aria-hidden", "true");
+    expect(within(banner).getByTestId("eversana-logo")).toHaveAttribute("aria-hidden", "true");
     expect(within(banner).getByRole("link", { name: "SchemaForge home" })).toHaveAttribute(
       "href",
       "/",
