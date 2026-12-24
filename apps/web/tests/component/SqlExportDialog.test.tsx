@@ -18,7 +18,7 @@ function setup(result: SqlResult | Promise<SqlResult>, model: Model = emptyModel
   const request = vi.fn(async () => result);
   const store = createSqlExportStore({
     getModel: () => model,
-    getFileName: () => "shop.schemaforge.json",
+    getSource: () => ({ kind: "local", fileName: "shop.schemaforge.json" }),
     request,
   });
   const onActivateIssue = vi.fn();
@@ -281,7 +281,7 @@ describe("unavailable (US3, T064)", () => {
     const request = vi.fn(async () => results.shift()!);
     const store = createSqlExportStore({
       getModel: () => emptyModelWithTable(),
-      getFileName: () => null,
+      getSource: () => ({ kind: "local", fileName: null }),
       request,
     });
     render(<SqlExportDialog store={store} onActivateIssue={vi.fn()} />);
@@ -311,7 +311,7 @@ describe("the model is never changed (FR-005)", () => {
     const before = editor.getState();
     const store = createSqlExportStore({
       getModel: () => editor.getState().model,
-      getFileName: () => null,
+      getSource: () => ({ kind: "local", fileName: null }),
       request: async () => result,
     });
     await act(async () => {

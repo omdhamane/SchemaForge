@@ -184,7 +184,7 @@ test.describe("Try API", () => {
     // Download OpenAPI saves the file.
     const download = page.waitForEvent("download");
     await dialog(page).getByRole("button", { name: "Download OpenAPI" }).click();
-    expect((await download).suggestedFilename()).toBe("schemaforge-api-r2.openapi.json");
+    expect((await download).suggestedFilename()).toBe("Shop.openapi.json");
 
     // Closing ends the session.
     await page.keyboard.press("Escape");

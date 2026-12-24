@@ -105,8 +105,8 @@ test.describe("US6 local files, signed in @stack", () => {
     await page.keyboard.press(`${mod}+S`);
     await expect
       .poll(async () => Object.keys(await savedFiles(page)))
-      .toContain("untitled.schemaforge.json");
-    const saved = (await savedFiles(page))["untitled.schemaforge.json"]!;
+      .toContain("schema.schemaforge.json");
+    const saved = (await savedFiles(page))["schema.schemaforge.json"]!;
     expect(saved).toContain("local_table");
     await stageFile(page, "again.schemaforge.json", saved);
     await page.keyboard.press(`${mod}+O`);

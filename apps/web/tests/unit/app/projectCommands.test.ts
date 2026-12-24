@@ -96,7 +96,7 @@ describe("Save to file… (US6 AS2)", () => {
     await make().saveToFile();
     expect(files.save).toHaveBeenCalledWith(serialize(editor.getState().model), {
       saveAs: true,
-      suggestedName: "Shop- v2.schemaforge.json",
+      suggestedName: "Shop v2.schemaforge.json",
     });
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(selectIsDirty(editor.getState())).toBe(true);

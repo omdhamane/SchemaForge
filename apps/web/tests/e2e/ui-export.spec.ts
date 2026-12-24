@@ -133,14 +133,14 @@ test("US4 — keyboard only: shortcut, options, Escape, palette, announcement", 
   expect(await cspViolations(page)).toEqual([]);
 });
 
-test("US4 AS3 — a model that was never saved is exported as untitled", async ({ page }) => {
+test("US4 AS3 — a model that was never saved is exported as schema", async ({ page }) => {
   await page
     .getByRole("complementary", { name: "Modeling Tools" })
     .getByRole("button", { name: "Add Table" })
     .click();
   await chooseOptions(page, { format: "PNG", scale: "1x" });
   const { download } = await runExport(page);
-  expect(download.suggestedFilename()).toBe("untitled.png");
+  expect(download.suggestedFilename()).toBe("schema.png");
 });
 
 test("FR-001 — Export image… is in the File menu and the shortcuts help", async ({ page }) => {

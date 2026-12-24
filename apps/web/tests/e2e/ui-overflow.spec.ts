@@ -81,12 +81,18 @@ for (const size of WIDTHS) {
       const scroller = grid.locator("xpath=..");
       expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
       const box = (await scroller.boundingBox())!;
-      // Sideways: the row numbers stay at the left edge.
+      // Sideways: the selection checkboxes stay at the left edge and the row numbers right after
+      // them (feature 017 added the checkbox column).
       // Polled: on a slow runner the sticky cells settle a frame or two after the scroll.
-      await scroller.evaluate((el) => el.scrollTo({ left: 400, behavior: "instant" }));
+      const checkboxCell = grid.getByRole("gridcell").first();
       const rowNumber = grid.getByRole("rowheader").first();
+      const numberX = (await rowNumber.boundingBox())!.x;
+      await scroller.evaluate((el) => el.scrollTo({ left: 400, behavior: "instant" }));
       await expect
-        .poll(async () => Math.abs((await rowNumber.boundingBox())!.x - box.x))
+        .poll(async () => Math.abs((await checkboxCell.boundingBox())!.x - box.x))
+        .toBeLessThanOrEqual(2);
+      await expect
+        .poll(async () => Math.abs((await rowNumber.boundingBox())!.x - numberX))
         .toBeLessThanOrEqual(2);
       // Down: the header row stays at the top.
       await scroller.evaluate((el) => el.scrollTo({ left: 0, top: 300, behavior: "instant" }));

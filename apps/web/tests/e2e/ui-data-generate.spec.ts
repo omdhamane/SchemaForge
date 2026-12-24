@@ -56,7 +56,7 @@ test("US2 — parents first, still valid, deterministic for a seed (keyboard)", 
   const before = (await grid.getByRole("row").nth(3).textContent()) ?? "";
 
   // Undo, then the same seed again: the same rows (AS4).
-  await grid.getByRole("gridcell").first().click();
+  await grid.getByRole("gridcell").nth(1).click();
   await page.keyboard.press("Control+Z");
   await expect(page.getByTestId("data-row-count")).toContainText("2 of 1,000 rows");
   await page.keyboard.press("Escape");

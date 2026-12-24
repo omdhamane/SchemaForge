@@ -245,7 +245,7 @@ describe("file actions", () => {
     await actions().save(false);
     expect(files.saved).toEqual([serialize(editor.getState().model)]);
     expect(selectIsDirty(editor.getState())).toBe(false);
-    expect(ui.getState().fileName).toBe("untitled.schemaforge.json");
+    expect(ui.getState().fileName).toBe("schema.schemaforge.json");
   });
 
   it("does not mark the model saved when the user cancels saving", async () => {

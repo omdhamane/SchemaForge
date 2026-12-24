@@ -1,6 +1,6 @@
 /** T007, T019 (feature 008; FR-022, FR-023): file names and PNG limits. */
 import { describe, expect, it } from "vitest";
-import { imageFileName } from "@/domain/export/fileName";
+import { imageFileName, sanitizeSchemaName, schemaFileName } from "@/domain/export/fileName";
 import { pngSize, pngTooLarge } from "@/domain/export/pngLimits";
 
 describe("imageFileName", () => {
@@ -9,17 +9,41 @@ describe("imageFileName", () => {
       "shop.svg",
     );
     expect(imageFileName({ kind: "local", fileName: "Shop.JSON" }, "png")).toBe("Shop.png");
-    expect(imageFileName({ kind: "local", fileName: null }, "png")).toBe("untitled.png");
+    expect(imageFileName({ kind: "local", fileName: null }, "png")).toBe("schema.png");
   });
 
-  it("uses the project name, replacing characters file systems refuse", () => {
+  it("uses the project name, removing characters file systems refuse", () => {
     expect(imageFileName({ kind: "server", projectName: "Online Shop" }, "png")).toBe(
       "Online Shop.png",
     );
-    expect(imageFileName({ kind: "server", projectName: "a/b:c*?\u0001" }, "svg")).toBe(
-      "a_b_c___.svg",
-    );
-    expect(imageFileName({ kind: "server", projectName: " .. " }, "svg")).toBe("untitled.svg");
+    expect(imageFileName({ kind: "server", projectName: "a/b:c*?\u0001" }, "svg")).toBe("abc.svg");
+    expect(imageFileName({ kind: "server", projectName: " .. " }, "svg")).toBe("schema.svg");
+  });
+});
+
+describe("sanitizeSchemaName (feature 017 FR-009)", () => {
+  it.each([
+    ["Shop: Orders/2026", "Shop Orders2026"],
+    ['  a\\b"c<d>e|f?g*  ', "abcdefg"],
+    ["\u0007tab\tname", "tabname"],
+    ["name...", "name"],
+    ['/:*?"<>|', "schema"],
+    ["   ", "schema"],
+    [null, "schema"],
+  ])("%j → %j", (raw, expected) => {
+    expect(sanitizeSchemaName(raw)).toBe(expected);
+  });
+
+  it("cuts to 100 characters and trims again", () => {
+    expect(sanitizeSchemaName("x".repeat(150))).toHaveLength(100);
+    expect(sanitizeSchemaName(`${"y".repeat(99)} z`)).toBe("y".repeat(99));
+  });
+
+  it("appends the right extension for every download kind", () => {
+    const shop = { kind: "server", projectName: "Shop" } as const;
+    for (const ext of ["schemaforge.json", "sql", "svg", "png", "openapi.json", "csv"])
+      expect(schemaFileName(shop, ext)).toBe(`Shop.${ext}`);
+    expect(schemaFileName({ kind: "local", fileName: null }, "csv")).toBe("schema.csv");
   });
 });
 

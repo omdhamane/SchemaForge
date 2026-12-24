@@ -98,8 +98,8 @@ test.describe("with the File System Access API", () => {
   test("1 — Save writes the schema and, separately, the layout", async ({ page }) => {
     await buildModel(page);
     await press(page, "Mod+S");
-    await expect(header(page)).toContainText("untitled.schemaforge.json");
-    const saved = (await files(page))["untitled.schemaforge.json"] as string;
+    await expect(header(page)).toContainText("schema.schemaforge.json");
+    const saved = (await files(page))["schema.schemaforge.json"] as string;
     const json = JSON.parse(saved) as {
       schema: { tables: unknown[]; foreignKeys: unknown[] };
       layout: { tables: Record<string, unknown> };
@@ -116,7 +116,7 @@ test.describe("with the File System Access API", () => {
   }) => {
     await buildModel(page);
     await press(page, "Mod+S");
-    const first = (await files(page))["untitled.schemaforge.json"] as string;
+    const first = (await files(page))["schema.schemaforge.json"] as string;
     const labels = await nodes(page).evaluateAll((els) =>
       els.map((e) => [
         e.getAttribute("aria-label"),
@@ -226,7 +226,7 @@ test.describe("with the File System Access API", () => {
     await name.press("Enter");
     await expect(header(page).getByRole("status")).toContainText(/1 error/);
     await press(page, "Mod+S");
-    const saved = (await files(page))["untitled.schemaforge.json"] as string;
+    const saved = (await files(page))["schema.schemaforge.json"] as string;
     await page.reload();
     await stage(page, "broken.schemaforge.json", saved);
     await press(page, "Mod+O");
@@ -239,7 +239,7 @@ test.describe("with the File System Access API", () => {
   }) => {
     await createTable(page, "a", [["id", "bigint"]], ["id"]);
     await press(page, "Mod+S");
-    const saved = (await files(page))["untitled.schemaforge.json"] as string;
+    const saved = (await files(page))["schema.schemaforge.json"] as string;
     await stage(page, "a.schemaforge.json", saved);
     await press(page, "Mod+O");
     await expect(nodes(page)).toHaveCount(1);
@@ -274,7 +274,7 @@ test.describe("without the File System Access API (download/upload fallback)", (
     const downloadEvent = page.waitForEvent("download");
     await press(page, "Mod+S");
     const download = await downloadEvent;
-    expect(download.suggestedFilename()).toBe("untitled.schemaforge.json");
+    expect(download.suggestedFilename()).toBe("schema.schemaforge.json");
     const stream = await download.createReadStream();
     const chunks: Buffer[] = [];
     for await (const chunk of stream) chunks.push(chunk as Buffer);

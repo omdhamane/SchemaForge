@@ -62,7 +62,8 @@ const cell = (page: Page, column: string, row: number) =>
     .getByRole("row")
     .nth(row)
     .getByRole("gridcell")
-    .nth(["id", "name", "active"].indexOf(column));
+    // The first cell of a row holds its selection checkbox (feature 017).
+    .nth(1 + ["id", "name", "active"].indexOf(column));
 
 async function openGrid(page: Page) {
   const table = page.locator("[data-table-id]").first();
@@ -109,7 +110,8 @@ test("US1 — add rows, type values, NULL and default, delete, undo and redo, by
   await cell(page, "name", 2).click();
   await page.keyboard.press("Delete");
   await expect(cell(page, "name", 2)).toHaveText("NULL");
-  await dialog(page).getByRole("button", { name: "Use default" }).click();
+  await dialog(page).getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Use default" }).click();
   await expect(cell(page, "name", 2)).toHaveText("default");
   await expectNoA11yViolations(page);
 
@@ -181,4 +183,116 @@ test("US1 AS6 — the 1,001st row is refused", async ({ page }) => {
   await expect(page.getByTestId("data-announcement")).toHaveText(
     "A table holds at most 1,000 rows.",
   );
+});
+
+/** Feature 017 (US1 – US3): row selection, delete with a count, one undo step, the toolbar. */
+test("017 — select rows by click, Shift+click, Space and Ctrl+A; delete them in one undo step", async ({
+  page,
+}) => {
+  const rows = Array.from({ length: 6 }, (_, n) => ({
+    id: ids("row", n + 1),
+    values: { [ids("col", 1)]: String(n + 1) },
+  }));
+  await openModel(page, "people.schemaforge.json", personModel(rows));
+  await openGrid(page);
+  const box = (row: number) => dialog(page).getByRole("checkbox", { name: `Select row ${row}` });
+  const bar = page.getByTestId("data-selection-bar");
+
+  // Toolbar: primary actions, a More menu, the sandbox check as the primary button.
+  const toolbar = dialog(page).getByRole("toolbar", { name: "Rows" });
+  for (const name of [
+    "Add row",
+    "Delete selected",
+    "Undo",
+    "Redo",
+    "More",
+    "Check data in sandbox",
+  ])
+    await expect(toolbar.getByRole("button", { name })).toBeVisible();
+  await expect(toolbar.getByRole("button", { name: "Delete selected" })).toBeDisabled();
+  await toolbar.getByRole("button", { name: "More" }).click();
+  for (const name of [
+    "Set NULL",
+    "Use default",
+    "Import CSV…",
+    "Generate sample rows…",
+    "Export CSV",
+  ])
+    await expect(page.getByRole("menuitem", { name })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Click, then Shift+click a range: rows 2 – 4.
+  await box(2).click();
+  await box(4).click({ modifiers: ["Shift"] });
+  await expect(bar).toContainText("3 selected");
+  await expect(grid(page).getByRole("row", { selected: true })).toHaveCount(3);
+  // Ctrl+click adds one without clearing.
+  await box(6).click({ modifiers: ["Control"] });
+  await expect(bar).toContainText("4 selected");
+  await expect(dialog(page).getByRole("checkbox", { name: "Select all rows" })).toHaveJSProperty(
+    "indeterminate",
+    true,
+  );
+  await expectNoA11yViolations(page);
+
+  // Clear; then Space toggles the active row and Ctrl+A selects all.
+  await bar.getByRole("button", { name: "Clear" }).click();
+  await expect(bar).toBeHidden();
+  await cell(page, "id", 1).click();
+  await page.keyboard.press("Space");
+  await expect(bar).toContainText("1 selected");
+  await page.keyboard.press("Control+A");
+  await expect(bar).toContainText("6 selected");
+  await expect(dialog(page).getByRole("checkbox", { name: "Select all rows" })).toBeChecked();
+
+  // Delete asks with the count; cancel keeps the rows.
+  await page.keyboard.press("Delete");
+  const confirm = page.getByRole("alertdialog", { name: "Delete 6 rows?" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(grid(page).getByRole("row")).toHaveCount(7);
+
+  // Select rows 1 – 3 and delete them; one undo brings all three back, redo removes them again.
+  await page.keyboard.press("Control+A");
+  await box(4).click();
+  await box(5).click();
+  await box(6).click();
+  await expect(bar).toContainText("3 selected");
+  await bar.getByRole("button", { name: "Delete selected" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Delete 3 rows?" })
+    .getByRole("button", {
+      name: "Delete 3 rows",
+    })
+    .click();
+  await expect(grid(page).getByRole("row")).toHaveCount(4);
+  await expect(cell(page, "id", 1)).toHaveText("4");
+  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page).locator('[role="gridcell"]:focus')).toHaveCount(1);
+  await dialog(page).getByRole("button", { name: "Undo" }).click();
+  await expect(grid(page).getByRole("row")).toHaveCount(7);
+  await dialog(page).getByRole("button", { name: "Redo" }).click();
+  await expect(grid(page).getByRole("row")).toHaveCount(4);
+  await cell(page, "id", 1).click();
+  await page.keyboard.press("Control+Z");
+  await expect(grid(page).getByRole("row")).toHaveCount(7);
+  await page.keyboard.press("Control+Shift+Z");
+  await expect(grid(page).getByRole("row")).toHaveCount(4);
+  expect(await cspViolations(page)).toEqual([]);
+});
+
+test("017 — Export CSV downloads the rows as <schema>.csv", async ({ page }) => {
+  await openModel(
+    page,
+    "Shop.schemaforge.json",
+    personModel([{ id: ids("row", 1), values: { [ids("col", 1)]: "1", [ids("col", 2)]: "A,b" } }]),
+  );
+  await openGrid(page);
+  await dialog(page).getByRole("button", { name: "More" }).click();
+  const pending = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Export CSV" }).click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe("Shop.csv");
+  const { readFile } = await import("node:fs/promises");
+  expect(await readFile((await download.path())!, "utf8")).toBe('id,name,active\r\n1,"A,b",\r\n');
 });

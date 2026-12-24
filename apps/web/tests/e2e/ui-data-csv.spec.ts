@@ -35,7 +35,8 @@ test.beforeEach(async ({ page }) => {
 test("US1 — a semicolon CSV with a BOM: matched headers, a marked problem, append and undo", async ({
   page,
 }) => {
-  await grid(page).getByRole("button", { name: "Import CSV…" }).click();
+  await grid(page).getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Import CSV…" }).click();
   await expect(csvDialog(page)).toBeVisible();
   const csv =
     '﻿ID;Name;e-mail\r\n10;"Smith; John";js@example.com\r\n11;Ann;\r\nx;Bob;b@example.com\r\n';
@@ -69,14 +70,15 @@ test("US1 — a semicolon CSV with a BOM: matched headers, a marked problem, app
   await expect(page.getByTestId("data-announcement")).toHaveText(
     "Imported 3 rows from people.csv.",
   );
-  await grid(page).getByRole("gridcell").first().click();
+  await grid(page).getByRole("gridcell").nth(1).click();
   await page.keyboard.press("Control+Z");
   await expect(page.getByTestId("data-row-count")).toContainText("3 of 1,000 rows");
   expect(await cspViolations(page)).toEqual([]);
 });
 
 test("US1 AS4 — Replace swaps the table's rows", async ({ page }) => {
-  await grid(page).getByRole("button", { name: "Import CSV…" }).click();
+  await grid(page).getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Import CSV…" }).click();
   await chooseFile(page, "two.csv", Buffer.from("id,name\n20,Zed\n21,Yan\n", "utf8"));
   await csvDialog(page).getByRole("radio", { name: "Replace the table's rows" }).check();
   await csvDialog(page).getByRole("button", { name: "Import", exact: true }).click();
@@ -86,7 +88,8 @@ test("US1 AS4 — Replace swaps the table's rows", async ({ page }) => {
 test("US1 AS5 — invalid UTF-8 and a file without data rows over the limit are refused", async ({
   page,
 }) => {
-  await grid(page).getByRole("button", { name: "Import CSV…" }).click();
+  await grid(page).getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Import CSV…" }).click();
   await chooseFile(page, "bad.csv", Buffer.from([0x69, 0x64, 0x0a, 0xff, 0xfe]));
   await expect(csvDialog(page).getByRole("alert")).toHaveText("The file isn't valid UTF-8 text.");
   await chooseFile(page, "big.csv", Buffer.from(`id\n${"1\n".repeat(1001)}`, "utf8"));

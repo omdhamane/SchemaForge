@@ -30,6 +30,7 @@ export function ConfirmDeleteDialog() {
         <AlertDialogContent
           onCloseAutoFocus={(event) => {
             event.preventDefault();
+            if (request.focusAfter) return request.focusAfter();
             const target = request.returnFocus;
             if (target?.isConnected) target.focus();
             else focusCanvas();

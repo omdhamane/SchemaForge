@@ -55,6 +55,7 @@ import { requestImport } from "@/app/sqlImport/requestImport";
 import { createImportSqlStore } from "@/app/sqlImport/store";
 import { importSqlRows } from "@/domain/commands/dataCommands";
 import { downloadBlob } from "@/app/export/download";
+import { schemaFileName, type SchemaSource } from "@/domain/export/fileName";
 import { createMeasure } from "@/app/export/measure";
 import { renderPng } from "@/app/export/png";
 import { createExportStore } from "@/app/export/store";
@@ -74,9 +75,16 @@ import { ArchivedBanner } from "@/components/shell/ProjectStatus";
 
 // Registered once at module load, before the first render, so controls know which commands exist.
 const unsavedGuard = createUnsavedGuard(editorStore, uiStore);
+/** The open schema, which names every download (feature 017 FR-009). */
+const schemaSource = (): SchemaSource => {
+  const source = appDocumentSource.getState().source;
+  return source.kind === "server"
+    ? { kind: "server", projectName: source.name }
+    : { kind: "local", fileName: uiStore.getState().fileName };
+};
 const sqlExportStore = appSqlExportStore({
   getModel: () => editorStore.getState().model,
-  getFileName: () => uiStore.getState().fileName,
+  getSource: schemaSource,
   request: (model) => requestSql(model),
 });
 const focusIssue = createFocusIssue(editorStore, uiStore);
@@ -112,6 +120,7 @@ const sandbox = createSandboxController({
  */
 const tryApi = createTryApiStore({
   api: createAppTryApi(appSession),
+  fileName: (extension) => schemaFileName(schemaSource(), extension),
   download: (blob, fileName) => downloadBlob(blob, fileName),
 });
 appDocumentSource.subscribe((state) => {
@@ -163,12 +172,7 @@ const sqlImport = createImportSqlStore({
 /** "Export image" (feature 008): SVG or PNG of the diagram, entirely in the browser. */
 const imageExport = createExportStore({
   model: () => editorStore.getState().model,
-  source: () => {
-    const source = appDocumentSource.getState().source;
-    return source.kind === "server"
-      ? { kind: "server", projectName: source.name }
-      : { kind: "local", fileName: uiStore.getState().fileName };
-  },
+  source: schemaSource,
   view: () => readCanvasView(),
   measure: () => createMeasure(),
   renderPng: (scene, options) => renderPng(scene, options),

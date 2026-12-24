@@ -80,6 +80,8 @@ const ENDED: Record<string, string> = {
 export function createTryApiStore(deps: {
   api: TryApiApi;
   download(blob: Blob, fileName: string): void;
+  /** Download name for `extension` (feature 017: the sanitized schema name). */
+  fileName?(extension: string): string;
   now?: () => number;
 }): TryApiStore {
   const now = deps.now ?? (() => Date.now());
@@ -220,7 +222,7 @@ export function createTryApiStore(deps: {
         }
         deps.download(
           new Blob([result.text], { type: "application/json" }),
-          `schemaforge-api-r${current.session.revision}.openapi.json`,
+          deps.fileName?.("openapi.json") ?? "schema.openapi.json",
         );
       },
     };
