@@ -82,13 +82,18 @@ for (const size of WIDTHS) {
       expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
       const box = (await scroller.boundingBox())!;
       // Sideways: the row numbers stay at the left edge.
-      await scroller.evaluate((el) => el.scrollTo({ left: 400 }));
-      const number = (await grid.getByRole("rowheader").first().boundingBox())!;
-      expect(Math.abs(number.x - box.x)).toBeLessThanOrEqual(2);
+      // Polled: on a slow runner the sticky cells settle a frame or two after the scroll.
+      await scroller.evaluate((el) => el.scrollTo({ left: 400, behavior: "instant" }));
+      const rowNumber = grid.getByRole("rowheader").first();
+      await expect
+        .poll(async () => Math.abs((await rowNumber.boundingBox())!.x - box.x))
+        .toBeLessThanOrEqual(2);
       // Down: the header row stays at the top.
-      await scroller.evaluate((el) => el.scrollTo({ left: 0, top: 300 }));
-      const header = (await grid.getByRole("columnheader", { name: "#" }).boundingBox())!;
-      expect(Math.abs(header.y - box.y)).toBeLessThanOrEqual(2);
+      await scroller.evaluate((el) => el.scrollTo({ left: 0, top: 300, behavior: "instant" }));
+      const header = grid.getByRole("columnheader", { name: "#" });
+      await expect
+        .poll(async () => Math.abs((await header.boundingBox())!.y - box.y))
+        .toBeLessThanOrEqual(2);
       if (size.width === 1280) await expectNoA11yViolations(page);
     });
   });
