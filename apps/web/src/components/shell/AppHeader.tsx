@@ -54,7 +54,10 @@ function Brand({
       className="flex items-center gap-3 rounded-md text-title font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring-on-dark"
     >
       <EversanaLogo className="h-7 w-auto shrink-0" />
-      <span aria-hidden="true" className="hidden h-6 w-px bg-header-foreground/40 sm:inline-block" />
+      <span
+        aria-hidden="true"
+        className="hidden h-6 w-px bg-header-foreground/40 sm:inline-block"
+      />
       <span className="hidden sm:inline">SchemaForge</span>
     </a>
   );
