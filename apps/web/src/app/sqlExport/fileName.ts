@@ -1,10 +1,9 @@
+import { schemaFileName, type SchemaSource } from "@/domain/export/fileName";
+
 /**
- * Download name for generated SQL (FR-003): the model file name without its extension plus
- * `.sql`, or `untitled.sql` for a model that was never saved. SchemaForge files are usually named
- * `<name>.schemaforge.json`; that double extension is removed as a whole.
+ * Download name for generated SQL (FR-003; feature 017 FR-009): the sanitized schema name plus
+ * `.sql`, or `schema.sql` when the schema has no name (a never-saved model).
  */
-export function sqlFileName(modelFileName: string | null): string {
-  if (!modelFileName) return "untitled.sql";
-  const base = modelFileName.replace(/\.schemaforge\.json$/i, "").replace(/\.json$/i, "");
-  return `${base || "untitled"}.sql`;
+export function sqlFileName(source: SchemaSource): string {
+  return schemaFileName(source, "sql");
 }

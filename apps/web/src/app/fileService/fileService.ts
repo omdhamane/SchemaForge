@@ -8,7 +8,8 @@ import { createFallbackFileService } from "./fallback";
 import { createFsAccessFileService } from "./fsAccess";
 
 export const FILE_EXTENSION = ".schemaforge.json";
-export const DEFAULT_FILE_NAME = `untitled${FILE_EXTENSION}`;
+/** Suggested name for a never-saved model (feature 017: the `schema` fallback). */
+export const DEFAULT_FILE_NAME = `schema${FILE_EXTENSION}`;
 
 export { isValidPickerExtension } from "./pickerExtension";
 

@@ -120,7 +120,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-const savedFile = (page: Page, name = "untitled.schemaforge.json") =>
+const savedFile = (page: Page, name = "schema.schemaforge.json") =>
   page.evaluate(
     (n) =>
       (window as unknown as { __sf: { files: Record<string, string> } }).__sf.files[n] as string,

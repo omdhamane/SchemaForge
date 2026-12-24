@@ -17,6 +17,7 @@ import type { DocumentSourceStore } from "./projects/documentSource";
 import type { FileActions } from "./registerFileCommands";
 import type { EditorStore } from "./store";
 import type { UiStore } from "./ui";
+import { schemaFileName } from "@/domain/export/fileName";
 import { emptyModel } from "@/domain/model";
 import { serialize } from "@/domain/serialization/serialize";
 
@@ -72,7 +73,7 @@ export function createProjectAwareFileActions(deps: ProjectAwareDeps): FileActio
       const current = deps.source.getState().source;
       const suggestedName =
         current.kind === "server"
-          ? `${current.name.replace(/[\\/:*?"<>|]+/g, "-")}.schemaforge.json`
+          ? schemaFileName({ kind: "server", projectName: current.name }, "schemaforge.json")
           : (deps.ui.getState().fileName ?? DEFAULT_FILE_NAME);
       const saved = await deps.files.save(serialize(deps.editor.getState().model), {
         saveAs: true,

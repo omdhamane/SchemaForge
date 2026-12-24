@@ -68,7 +68,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await createTable(page, "customer", ["id"], ["id"]);
   await page.keyboard.press(`${mod}+S`);
-  const start = (await savedFiles(page))["untitled.schemaforge.json"] as string;
+  const start = (await savedFiles(page))["schema.schemaforge.json"] as string;
   await page.reload();
   await stageFile(page, "shop.schemaforge.json", start);
   await page.getByRole("banner").getByRole("button", { name: "Open" }).click();

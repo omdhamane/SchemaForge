@@ -8,7 +8,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { elementName } from "@/app/sqlExport/elementName";
-import { sqlFileName } from "@/app/sqlExport/fileName";
 import type { SqlExportStore } from "@/app/sqlExport/store";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -185,7 +184,7 @@ function Preview({ store }: { store: SqlExportStore }) {
         <Button
           type="button"
           className={focusRing}
-          onClick={() => download(sql, sqlFileName(fileName))}
+          onClick={() => download(sql, fileName ?? "schema.sql")}
         >
           Download
         </Button>

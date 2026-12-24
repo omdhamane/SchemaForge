@@ -184,13 +184,18 @@ describe("requestSql when export is unavailable (US3, T064)", () => {
 
 describe("sqlFileName", () => {
   it.each([
-    [null, "untitled.sql"],
+    [null, "schema.sql"],
     ["shop.schemaforge.json", "shop.sql"],
     ["shop.json", "shop.sql"],
     ["My Model.SchemaForge.JSON", "My Model.sql"],
     ["model", "model.sql"],
     ["archive.v2.json", "archive.v2.sql"],
   ])("%s → %s", (fileName, expected) => {
-    expect(sqlFileName(fileName)).toBe(expected);
+    expect(sqlFileName({ kind: "local", fileName })).toBe(expected);
+  });
+  it("uses the server project's name, sanitized", () => {
+    expect(sqlFileName({ kind: "server", projectName: "Shop: Orders/2026 " })).toBe(
+      "Shop Orders2026.sql",
+    );
   });
 });

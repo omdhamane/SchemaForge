@@ -211,10 +211,15 @@ describe("tryApiStore", () => {
     });
 
     const download = vi.fn();
-    const store = createTryApiStore({ now: clock, api: fakeApi(), download });
+    const store = createTryApiStore({
+      now: clock,
+      api: fakeApi(),
+      download,
+      fileName: (extension) => `Shop.${extension}`,
+    });
     await store.getState().openDialog("p-1");
     await store.getState().downloadOpenApi();
-    expect(download).toHaveBeenCalledWith(expect.any(Blob), "schemaforge-api-r4.openapi.json");
+    expect(download).toHaveBeenCalledWith(expect.any(Blob), "Shop.openapi.json");
     expect(failureText({ kind: "unavailable" })).toMatch(/can't be reached/);
   });
 });

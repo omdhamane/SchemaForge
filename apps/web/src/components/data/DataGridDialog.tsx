@@ -4,12 +4,45 @@
  * and default, paste from a spreadsheet, and the live data checks per cell. Every change is a data
  * command, so undo/redo, dirty tracking, Save and autosave include the rows.
  */
-import { useEffect, useId, useMemo, useRef, type KeyboardEvent } from "react";
+import {
+  ChevronDown,
+  Download,
+  Eraser,
+  FileUp,
+  FlaskConical,
+  MoreHorizontal,
+  Plus,
+  Redo2,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Undo2,
+  X,
+} from "lucide-react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { useStore } from "zustand";
 import { commandRegistry } from "@/app/commands";
 import { dataGridStore, type Cell } from "@/app/data/store";
-import { useEditor, useEditorStoreApi } from "@/app/store";
+import { downloadBlob } from "@/app/export/download";
+import { appDocumentSource } from "@/app/projects/documentSource";
+import { selectCanRedo, selectCanUndo, useEditor, useEditorStoreApi } from "@/app/store";
+import { uiStore } from "@/app/ui";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   addRow,
   deleteRows,
@@ -21,13 +54,17 @@ import {
   type CellInput,
 } from "@/domain/commands/dataCommands";
 import { formatDataType } from "@/domain/dataTypes";
+import { rowsToCsv } from "@/domain/data/csvExport";
 import { parseTsv } from "@/domain/data/tsv";
+import { schemaFileName, type SchemaSource } from "@/domain/export/fileName";
 import type { Column, Table } from "@/domain/model";
 import type { Issue } from "@/domain/validation/engine";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
-const toolButton = `inline-flex min-h-8 items-center rounded-md border border-input bg-surface px-3 text-sm text-ink hover:bg-muted disabled:opacity-60 ${focusRing}`;
+const toolButton = `inline-flex min-h-8 items-center gap-1.5 rounded-md border border-input bg-surface px-3 text-sm text-ink hover:bg-muted disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0 ${focusRing}`;
+const primaryButton = `inline-flex min-h-8 items-center gap-1.5 rounded-md border border-primary bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0 ${focusRing}`;
+const menuItem = "gap-2 [&_svg]:size-4";
 const NUMERIC = new Set([
   "smallint",
   "integer",
@@ -40,6 +77,59 @@ const NUMERIC = new Set([
 
 const cellId = (grid: string, row: number, column: number) => `${grid}-r${row}-c${column}`;
 const n = (value: number) => value.toLocaleString("en-US");
+const rowsText = (count: number) => `${n(count)} row${count === 1 ? "" : "s"}`;
+
+/** The open schema, which names the CSV download (feature 017 FR-009). */
+function schemaSource(): SchemaSource {
+  const source = appDocumentSource.getState().source;
+  return source.kind === "server"
+    ? { kind: "server", projectName: source.name }
+    : { kind: "local", fileName: uiStore.getState().fileName };
+}
+
+function ToolButton({
+  icon,
+  children,
+  primary,
+  ...props
+}: { icon: ReactNode; primary?: boolean } & React.ComponentProps<"button">) {
+  return (
+    <button type="button" className={primary ? primaryButton : toolButton} {...props}>
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+/** The header's "select all" checkbox: checked, mixed (some rows) or unchecked. */
+function SelectAllBox({
+  checked,
+  mixed,
+  disabled,
+  onChange,
+}: {
+  checked: boolean;
+  mixed: boolean;
+  disabled: boolean;
+  onChange(): void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = mixed;
+  }, [mixed]);
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      tabIndex={-1}
+      aria-label="Select all rows"
+      checked={checked}
+      disabled={disabled}
+      onChange={onChange}
+      className={`size-4 accent-primary ${focusRing}`}
+    />
+  );
+}
 
 function CellEditor({
   column,
@@ -134,6 +224,15 @@ function DataGrid({ table }: { table: Table }) {
   const columns = table.columns;
   const tableRef = useRef<HTMLTableElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
+  const canUndo = useEditor(selectCanUndo);
+  const canRedo = useEditor(selectCanRedo);
+  const selected = useStore(dataGridStore, (s) => s.selected);
+  const rowIds = useMemo(() => rows.map((r) => r.id), [rows]);
+  const selectedIds = useMemo(() => rowIds.filter((id) => selected.has(id)), [rowIds, selected]);
+  const allSelected = rows.length > 0 && selectedIds.length === rows.length;
+
+  // Rows that went away (delete, undo) leave the selection.
+  useEffect(() => dataGridStore.getState().pruneSelection(rowIds), [rowIds]);
 
   const rowIssues = useMemo(
     () => issues.filter((i): i is Issue => i.targetKind === "row" && i.tableId === table.id),
@@ -217,6 +316,46 @@ function DataGrid({ table }: { table: Table }) {
       dataGridStore.getState().setActive(clamp({ row: active.row, column: active.column }));
     }
   };
+  const toggleAll = () => {
+    const grid = dataGridStore.getState();
+    if (allSelected) grid.clearSelection();
+    else grid.selectAll(rowIds);
+    grid.say(allSelected ? "Selection cleared." : `${rowsText(rows.length)} selected.`);
+  };
+  const onCheck = (event: ChangeEvent<HTMLInputElement>, rowId: string) => {
+    const grid = dataGridStore.getState();
+    // Shift+click selects the range from the last clicked row; click and Ctrl+click toggle one.
+    if ((event.nativeEvent as MouseEvent).shiftKey) grid.selectRange(rowId, rowIds);
+    else grid.toggleRow(rowId);
+  };
+  const deleteSelected = () => {
+    const ids = selectedIds;
+    if (ids.length === 0) return;
+    const what = rowsText(ids.length);
+    uiStore.getState().openConfirm({
+      title: `Delete ${what}?`,
+      description: `The ${ids.length === 1 ? "selected row" : `${n(ids.length)} selected rows`} will be removed from ${table.name || "(unnamed)"}. You can undo this.`,
+      items: [],
+      confirmLabel: `Delete ${what}`,
+      onConfirm: () => {
+        if (!dispatch(deleteRows(table.id, ids))) return;
+        dataGridStore.getState().clearSelection();
+        dataGridStore.getState().say(`${what} deleted.`);
+      },
+      // Back to the grid: the active cell (kept inside the grid), or Add row when it is empty.
+      focusAfter: () => dataGridStore.getState().setActive(dataGridStore.getState().active),
+    });
+  };
+  const history = (command: "model.undo" | "model.redo") => {
+    commandRegistry.run(command);
+    dataGridStore.getState().setActive(dataGridStore.getState().active, false);
+  };
+  const exportCsv = () => {
+    const csv = rowsToCsv(columns, rows);
+    const name = schemaFileName(schemaSource(), "csv");
+    downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), name);
+    dataGridStore.getState().say(`Exported ${rowsText(rows.length)} as ${name}.`);
+  };
   const startEdit = (initial?: string) => {
     if (!activeRow || !activeColumn) return;
     const current = activeRow.values[activeColumn.id];
@@ -262,6 +401,24 @@ function DataGrid({ table }: { table: Table }) {
     ];
     if (handled.includes(event.key) || (event.key.length === 1 && !mod && !event.altKey)) {
       event.stopPropagation();
+    }
+    // Feature 017: Space toggles the active row, Ctrl+A selects all, Delete deletes the selection.
+    if (event.key === " " && !mod && !event.altKey && !event.shiftKey) {
+      event.preventDefault();
+      if (activeRow) dataGridStore.getState().toggleRow(activeRow.id);
+      return;
+    }
+    if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      event.stopPropagation();
+      dataGridStore.getState().selectAll(rowIds);
+      dataGridStore.getState().say(`${rowsText(rows.length)} selected.`);
+      return;
+    }
+    if (event.key === "Delete" && !mod && selectedIds.length > 0) {
+      event.preventDefault();
+      deleteSelected();
+      return;
     }
     const move = (cell: Cell) => {
       event.preventDefault();
@@ -341,63 +498,126 @@ function DataGrid({ table }: { table: Table }) {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-col gap-3">
-      <div role="toolbar" aria-label="Rows" className="flex flex-wrap items-center gap-2">
-        <button
+      <div
+        role="toolbar"
+        aria-label="Rows"
+        className="flex flex-wrap items-center gap-2 border-b border-border pb-3"
+      >
+        <ToolButton
           ref={addRef}
-          type="button"
-          className={toolButton}
+          icon={<Plus aria-hidden="true" />}
           onClick={addRowAfter}
           disabled={rows.length >= MAX_ROWS}
         >
           Add row
-        </button>
-        <button
-          type="button"
-          className={toolButton}
-          onClick={deleteActiveRow}
-          disabled={!activeRow}
+        </ToolButton>
+        <ToolButton
+          icon={<Trash2 aria-hidden="true" />}
+          onClick={deleteSelected}
+          disabled={selectedIds.length === 0}
         >
-          Delete row
-        </button>
-        <button
-          type="button"
-          className={toolButton}
-          onClick={() => setActiveValue(null)}
-          disabled={!activeRow || !activeColumn}
+          Delete selected
+        </ToolButton>
+        <ToolButton
+          icon={<Undo2 aria-hidden="true" />}
+          onClick={() => history("model.undo")}
+          disabled={!canUndo}
+          aria-keyshortcuts="Control+Z"
+          title="Undo (Ctrl+Z)"
         >
-          Set NULL
-        </button>
-        <button
-          type="button"
-          className={toolButton}
-          onClick={() => setActiveValue(undefined)}
-          disabled={!activeRow || !activeColumn}
+          Undo
+        </ToolButton>
+        <ToolButton
+          icon={<Redo2 aria-hidden="true" />}
+          onClick={() => history("model.redo")}
+          disabled={!canRedo}
+          aria-keyshortcuts="Control+Shift+Z"
+          title="Redo (Ctrl+Shift+Z)"
         >
-          Use default
-        </button>
-        <button
-          type="button"
-          className={toolButton}
+          Redo
+        </ToolButton>
+        <DropdownMenu>
+          <DropdownMenuTrigger className={toolButton}>
+            <MoreHorizontal aria-hidden="true" />
+            More
+            <ChevronDown aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-auto min-w-52">
+            <DropdownMenuItem
+              className={menuItem}
+              disabled={!activeRow || !activeColumn}
+              onSelect={() => setActiveValue(null)}
+            >
+              <Eraser aria-hidden="true" />
+              Set NULL
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className={menuItem}
+              disabled={!activeRow || !activeColumn}
+              onSelect={() => setActiveValue(undefined)}
+            >
+              <RotateCcw aria-hidden="true" />
+              Use default
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className={menuItem}
+              onSelect={() => dataGridStore.getState().openCsv(table.id)}
+            >
+              <FileUp aria-hidden="true" />
+              Import CSV…
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className={menuItem}
+              onSelect={() => dataGridStore.getState().openGenerate(table.id)}
+            >
+              <Sparkles aria-hidden="true" />
+              Generate sample rows…
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className={menuItem}
+              disabled={columns.length === 0}
+              onSelect={exportCsv}
+            >
+              <Download aria-hidden="true" />
+              Export CSV
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <ToolButton
+          primary
+          icon={<FlaskConical aria-hidden="true" />}
+          className={`${primaryButton} ml-auto`}
           disabled={!sandboxEnabled}
           onClick={() => commandRegistry.run("data.checkInSandbox")}
         >
           Check data in sandbox
-        </button>
-        <button
-          type="button"
-          className={toolButton}
-          onClick={() => dataGridStore.getState().openCsv(table.id)}
-        >
-          Import CSV…
-        </button>
-        <button
-          type="button"
-          className={toolButton}
-          onClick={() => dataGridStore.getState().openGenerate(table.id)}
-        >
-          Generate sample rows…
-        </button>
-        <span className="ml-auto text-sm text-muted-foreground" data-testid="data-row-count">
+        </ToolButton>
+      </div>
+      <div className="flex min-h-8 flex-wrap items-center gap-3 text-sm">
+        {selectedIds.length > 0 ? (
+          <div
+            role="group"
+            aria-label="Selection"
+            className="flex items-center gap-2 rounded-md bg-accent px-2 py-1 text-accent-foreground"
+            data-testid="data-selection-bar"
+          >
+            <span className="font-medium">{n(selectedIds.length)} selected</span>
+            <ToolButton icon={<Trash2 aria-hidden="true" />} onClick={deleteSelected}>
+              Delete selected
+            </ToolButton>
+            <ToolButton
+              icon={<X aria-hidden="true" />}
+              onClick={() => {
+                dataGridStore.getState().clearSelection();
+                dataGridStore.getState().say("Selection cleared.");
+              }}
+            >
+              Clear
+            </ToolButton>
+          </div>
+        ) : null}
+        <span className="ml-auto text-muted-foreground" data-testid="data-row-count">
           {n(rows.length)} of {n(MAX_ROWS)} rows ·{" "}
           {rowIssues.length === 0
             ? "no problems"
@@ -413,18 +633,32 @@ function DataGrid({ table }: { table: Table }) {
             role="grid"
             aria-label={`Rows of ${table.name || "(unnamed)"}`}
             aria-rowcount={rows.length + 1}
-            aria-colcount={columns.length + 1}
+            aria-colcount={columns.length + 2}
+            aria-multiselectable="true"
             onKeyDown={onKeyDown}
             onPaste={onPaste}
             className="w-max min-w-full border-collapse text-sm"
           >
-            <thead className="sticky top-0 z-20 bg-muted">
+            <thead className="sticky top-0 z-20 bg-muted shadow-[inset_0_-1px_0_var(--color-border)]">
               <tr role="row" aria-rowindex={1}>
                 <th
                   role="columnheader"
                   aria-colindex={1}
                   scope="col"
-                  className="sticky left-0 z-10 w-12 bg-muted px-2 py-1 text-left font-semibold text-muted-foreground"
+                  className="sticky left-0 z-10 w-10 min-w-10 bg-muted px-3 py-1 text-left"
+                >
+                  <SelectAllBox
+                    checked={allSelected}
+                    mixed={selectedIds.length > 0 && !allSelected}
+                    disabled={rows.length === 0}
+                    onChange={toggleAll}
+                  />
+                </th>
+                <th
+                  role="columnheader"
+                  aria-colindex={2}
+                  scope="col"
+                  className="sticky left-10 z-10 w-12 bg-muted px-2 py-1 text-left font-semibold text-muted-foreground"
                 >
                   #
                 </th>
@@ -432,7 +666,7 @@ function DataGrid({ table }: { table: Table }) {
                   <th
                     key={column.id}
                     role="columnheader"
-                    aria-colindex={c + 2}
+                    aria-colindex={c + 3}
                     scope="col"
                     className={`${columnWidth(column)} px-2 py-1 text-left font-semibold whitespace-nowrap text-ink`}
                   >
@@ -457,12 +691,32 @@ function DataGrid({ table }: { table: Table }) {
             </thead>
             <tbody>
               {rows.map((row, r) => (
-                <tr key={row.id} role="row" aria-rowindex={r + 2}>
+                <tr
+                  key={row.id}
+                  role="row"
+                  aria-rowindex={r + 2}
+                  aria-selected={selected.has(row.id)}
+                  className="bg-surface even:bg-sf-surface-muted aria-selected:bg-accent"
+                >
+                  <td
+                    role="gridcell"
+                    aria-colindex={1}
+                    className="sticky left-0 z-10 w-10 min-w-10 border-t border-border bg-inherit px-3 py-1 align-top"
+                  >
+                    <input
+                      type="checkbox"
+                      tabIndex={-1}
+                      aria-label={`Select row ${r + 1}`}
+                      checked={selected.has(row.id)}
+                      onChange={(event) => onCheck(event, row.id)}
+                      className={`size-4 accent-primary ${focusRing}`}
+                    />
+                  </td>
                   <th
                     role="rowheader"
-                    aria-colindex={1}
+                    aria-colindex={2}
                     scope="row"
-                    className="sticky left-0 z-10 border-t border-border bg-popover px-2 py-1 text-right font-normal whitespace-nowrap text-muted-foreground"
+                    className="sticky left-10 z-10 border-t border-border bg-inherit px-2 py-1 text-right font-normal whitespace-nowrap text-muted-foreground"
                   >
                     {r + 1}
                     {(byCell.get(`${row.id} `) ?? []).length > 0 ? (
@@ -488,7 +742,7 @@ function DataGrid({ table }: { table: Table }) {
                         key={column.id}
                         id={cellId(grid, r, c)}
                         role="gridcell"
-                        aria-colindex={c + 2}
+                        aria-colindex={c + 3}
                         tabIndex={isActive && draft === null ? 0 : -1}
                         aria-invalid={problems.length > 0 || undefined}
                         aria-describedby={describedBy}
@@ -637,7 +891,8 @@ export function DataGridDialog() {
           </DialogTitle>
           <DialogDescription className="text-muted-foreground">
             Rows saved with the model. Arrow keys move, Enter edits, Delete sets NULL, Ctrl+Enter
-            adds a row, Ctrl+V pastes from a spreadsheet.
+            adds a row, Ctrl+V pastes from a spreadsheet. Space selects a row, Ctrl+A selects all,
+            Delete removes the selected rows, Ctrl+Z undoes.
           </DialogDescription>
           {table ? <DataGrid table={table} /> : null}
         </DialogContent>

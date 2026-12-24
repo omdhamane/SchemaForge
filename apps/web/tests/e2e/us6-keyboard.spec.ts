@@ -181,10 +181,8 @@ test("keyboard only: two tables with keys, a relationship, move, validation focu
   await expect(header(page)).toContainText(/unsaved changes/i);
   await page.keyboard.press(`${mod}+S`);
   await expect(header(page)).not.toContainText(/unsaved changes/i);
-  await expect
-    .poll(async () => (await savedFiles(page))["untitled.schemaforge.json"])
-    .toBeDefined();
-  const saved = (await savedFiles(page))["untitled.schemaforge.json"];
+  await expect.poll(async () => (await savedFiles(page))["schema.schemaforge.json"]).toBeDefined();
+  const saved = (await savedFiles(page))["schema.schemaforge.json"];
   const file = JSON.parse(saved!) as { schema: { tables: unknown[]; foreignKeys: unknown[] } };
   expect(file.schema.tables).toHaveLength(2);
   expect(file.schema.foreignKeys).toHaveLength(1);

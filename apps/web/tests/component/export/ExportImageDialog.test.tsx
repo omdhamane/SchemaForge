@@ -143,7 +143,7 @@ describe("ExportImageDialog", () => {
 
   it("names a server project's file after the project, safely (FR-023)", () => {
     setup({ source: { kind: "server", projectName: "a/b:c" } });
-    expect(within(dialog()).getByTestId("export-summary")).toHaveTextContent("a_b_c.svg");
+    expect(within(dialog()).getByTestId("export-summary")).toHaveTextContent("abc.svg");
   });
 
   it("remembers the options for the next time (FR-003)", async () => {

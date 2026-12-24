@@ -19,6 +19,8 @@ export interface ConfirmRequest {
   onConfirm(): void;
   /** Element to focus when the dialog closes; falls back to the canvas tab stop if detached. */
   returnFocus: HTMLElement | null;
+  /** Feature 017: moves focus when the dialog closes instead of `returnFocus` (data grid rows). */
+  focusAfter?(): void;
 }
 
 export interface RelationshipRequest {

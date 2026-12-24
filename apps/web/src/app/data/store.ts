@@ -40,6 +40,17 @@ export interface DataGridState {
   openCsv(tableId: string): void;
   openGenerate(tableId: string | null): void;
   closeEntryDialogs(): void;
+  /** Feature 017: selected rows by ID (never saved), and the anchor of a Shift+click range. */
+  selected: ReadonlySet<string>;
+  anchor: string | null;
+  /** Toggles one row; it becomes the range anchor. */
+  toggleRow(rowId: string): void;
+  /** Selects the rows between the anchor and `rowId` (in `order`), adding to the selection. */
+  selectRange(rowId: string, order: readonly string[]): void;
+  selectAll(order: readonly string[]): void;
+  clearSelection(): void;
+  /** Drops selected IDs that are no longer rows (after a delete or undo). */
+  pruneSelection(existing: readonly string[]): void;
 }
 
 export type DataGridStore = StoreApi<DataGridState>;
@@ -62,13 +73,16 @@ export function createDataGridStore(): DataGridStore {
     open: (tableId, at) =>
       set({
         tableId,
+        selected: get().tableId === tableId ? get().selected : new Set(),
+        anchor: get().tableId === tableId ? get().anchor : null,
         active: { row: 0, column: 0 },
         draft: null,
         pendingTarget: at ?? null,
         returnFocus: get().tableId ? get().returnFocus : activeElement(),
         focusRequest: get().focusRequest + 1,
       }),
-    close: () => set({ tableId: null, draft: null, pendingTarget: null }),
+    close: () =>
+      set({ tableId: null, draft: null, pendingTarget: null, selected: new Set(), anchor: null }),
     setActive: (active, focus = true) =>
       set({ active, draft: null, focusRequest: get().focusRequest + (focus ? 1 : 0) }),
     setDraft: (draft) => set({ draft }),
@@ -79,6 +93,35 @@ export function createDataGridStore(): DataGridStore {
     openCsv: (csvTableId) => set({ csvTableId, generateFor: null }),
     openGenerate: (tableId) => set({ generateFor: { tableId }, csvTableId: null }),
     closeEntryDialogs: () => set({ csvTableId: null, generateFor: null }),
+    selected: new Set(),
+    anchor: null,
+    toggleRow: (rowId) => {
+      const selected = new Set(get().selected);
+      if (!selected.delete(rowId)) selected.add(rowId);
+      set({ selected, anchor: rowId });
+    },
+    selectRange: (rowId, order) => {
+      const anchor = get().anchor;
+      const from = anchor === null ? -1 : order.indexOf(anchor);
+      const to = order.indexOf(rowId);
+      if (to < 0) return;
+      if (from < 0) return get().toggleRow(rowId);
+      const selected = new Set(get().selected);
+      for (const id of order.slice(Math.min(from, to), Math.max(from, to) + 1)) selected.add(id);
+      set({ selected });
+    },
+    selectAll: (order) => set({ selected: new Set(order) }),
+    clearSelection: () => set({ selected: new Set(), anchor: null }),
+    pruneSelection: (existing) => {
+      const { selected, anchor } = get();
+      const keep = new Set(existing);
+      if ([...selected].every((id) => keep.has(id)) && (anchor === null || keep.has(anchor)))
+        return;
+      set({
+        selected: new Set([...selected].filter((id) => keep.has(id))),
+        anchor: anchor !== null && keep.has(anchor) ? anchor : null,
+      });
+    },
   }));
 }
 

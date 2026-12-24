@@ -6,7 +6,9 @@
  * model or its undo history (FR-005).
  */
 import { createStore, type StoreApi } from "zustand";
+import type { SchemaSource } from "@/domain/export/fileName";
 import type { Model } from "@/domain/model";
+import { sqlFileName } from "./fileName";
 import type { Issue } from "@/domain/validation/engine";
 import type { SqlResult } from "./requestSql";
 
@@ -37,7 +39,8 @@ export type SqlExportStore = StoreApi<SqlExportState>;
 
 export interface SqlExportDeps {
   getModel(): Model;
-  getFileName(): string | null;
+  /** The open schema, for the download name. */
+  getSource(): SchemaSource;
   request(model: Model): Promise<SqlResult>;
 }
 
@@ -56,7 +59,7 @@ export function createSqlExportStore(deps: SqlExportDeps): SqlExportStore {
         status: "requesting",
         hasTables: model.schema.tables.length > 0,
         model,
-        fileName: deps.getFileName(),
+        fileName: sqlFileName(deps.getSource()),
       });
       const result = await deps.request(model);
       // A closed dialog or a newer request makes this answer irrelevant.
