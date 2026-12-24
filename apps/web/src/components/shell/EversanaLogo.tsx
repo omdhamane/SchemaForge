@@ -1,19 +1,26 @@
 /**
  * The EVERSANA horizontal logo, reversed (white wordmark, orange mark) for the navy header.
  * Paths come from EVERSANA_Logo_H_RGB_W_REV.svg; the viewBox is cropped to the artwork.
+ * `markOnly` draws just the orange mark (for narrow screens, where the wordmark doesn't fit).
  * Decorative: the surrounding link carries the accessible name.
  */
-export function EversanaLogo({ className }: { className?: string }) {
+export function EversanaLogo({
+  className,
+  markOnly = false,
+}: {
+  className?: string;
+  markOnly?: boolean;
+}) {
   return (
     <svg
-      data-testid="eversana-logo"
+      data-testid={markOnly ? "eversana-mark" : "eversana-logo"}
       aria-hidden="true"
       focusable="false"
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="108 254 588 104"
+      viewBox={markOnly ? "108 254 119 104" : "108 254 588 104"}
       className={className}
     >
-      <g className="fill-header-foreground">
+      <g className={markOnly ? "hidden" : "fill-header-foreground"}>
         <path d="M256.9,304.4h26.6v3.2h-26.6v17.9h28.7v3.4h-32.1v-45.4h31.3v3.3h-27.9V304.4z" />
         <path d="M341.6,283.4L322.9,329h-3.8l-18.7-45.5h3.8l16.8,41.5l16.8-41.5H341.6z" />
         <path d="M392.2,328.8h-32.6c0-15.1,0-30.3,0-45.4h32v4.3h-27.4V304h26.2v4.2h-26.2v16.3h28V328.8z" />
