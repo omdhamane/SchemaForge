@@ -81,7 +81,7 @@ import security-headers.caddy
 	# Single-page app routes (feature 004, research R12, contracts/editor-ui.md §1): these paths
 	# get the index page, so a project link (/projects/<id>) opens the app. Every other unknown
 	# path stays a 404 (feature 002, http-surface.md).
-	@app path /editor /sign-in /sign-up /projects/*
+	@app path /editor /sign-in /sign-up /schemas /projects/*
 	handle @app {
 		rewrite * /index.html
 		file_server
