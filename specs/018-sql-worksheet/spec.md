@@ -279,13 +279,13 @@ minutes pass, the database and both of its roles are dropped. Later queries answ
 - **FR-031**: Per worker: at most 4 worksheet queries run at once. A query beyond that is refused
   at once with 503 `WORKSHEET_CAPACITY` and `Retry-After: 2`; it is not queued, and doesn't count
   against the hourly quota.
+- **FR-032**: Every limit in FR-021, FR-030 and FR-031 is a setting with these defaults: timeout
+  30 s, 10,000 rows, 5 MB, 60 queries per user per hour, 2 per user at once, 4 per worker at once.
 - **FR-033**: Logs, traces and metrics never contain a query's SQL text or result values. They
   record only:
   - the query's length and SHA-256 fingerprint;
   - the outcome code, row count and truncation;
   - the duration.
-- **FR-032**: Every limit in FR-021, FR-030 and FR-031 is a setting with these defaults: timeout
-  30 s, 10,000 rows, 5 MB, 60 queries per user per hour, 2 per user at once, 4 per worker at once.
 
 **Isolation (sandbox-db)**
 
@@ -308,11 +308,11 @@ minutes pass, the database and both of its roles are dropped. Later queries answ
   reason.
 - **FR-053**: Closing the worksheet ends the session. Leaving the page tries to end it too.
   While a query runs, **Run** becomes **Cancel**.
-- **FR-055**: The SQL text is kept in memory per project for the page's lifetime, so closing and
-  reopening the worksheet keeps it. It is not saved to the server or to browser storage.
 - **FR-054**: Everything is reachable and usable by keyboard, including leaving the editor
   (Escape, then Tab). The editor is a labelled textbox. Results and errors are announced politely,
   and every state passes axe (WCAG 2.2 AA).
+- **FR-055**: The SQL text is kept in memory per project for the page's lifetime, so closing and
+  reopening the worksheet keeps it. It is not saved to the server or to browser storage.
 
 **Governance**
 

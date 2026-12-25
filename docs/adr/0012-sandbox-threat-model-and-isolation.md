@@ -61,7 +61,9 @@ So the script MUST be treated as **untrusted code**.
 3. The containment suite (`infra/compose/verify-sandbox.mjs`) is the evidence for this decision.
    It runs in `tools\verify.cmd full` and CI, and every control above must keep a probe.
 4. Expanding what the sandbox accepts (user-typed SQL, data, other engines) needs a new ADR
-   (Constitution IV.6).
+   (Constitution IV.6). ADR-0017 (Try API: structured requests, parameterized SQL) and ADR-0018
+   (SQL Worksheet: user-typed read-only queries, contained by a read-only role, a read-only
+   cursor, a hardened template and the watchdog) are such expansions.
 5. **Session lifetime (amended 2026-12-20, ADR-0017).** A run database is dropped when its run
    ends. An API session database (`specs/013-try-api`) lives at most 15 minutes from start,
    absolute. It is torn down when the user ends the session or closes the editor, by the worker's
