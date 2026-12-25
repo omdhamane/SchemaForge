@@ -46,6 +46,7 @@ if /i "%~1"=="full" (
   set SF_SIGN_IN_CLIENT_FAILURE_LIMIT=1000
   set SF_AUTH_RATE_LIMIT_PER_MINUTE=1000
   set SF_SANDBOX_RATE_LIMIT_PER_MINUTE=1000
+  set SF_SANDBOX_WORKSHEET_RATE_LIMIT_PER_MINUTE=1000
   call :step compose-up     docker compose up --build -d --wait
   call :step verify-stack   node infra/compose/verify-stack.mjs
   call :step verify-isolation node infra/compose/verify-isolation.mjs
@@ -57,6 +58,7 @@ if /i "%~1"=="full" (
   set SF_SIGN_IN_CLIENT_FAILURE_LIMIT=
   set SF_AUTH_RATE_LIMIT_PER_MINUTE=
   set SF_SANDBOX_RATE_LIMIT_PER_MINUTE=
+  set SF_SANDBOX_WORKSHEET_RATE_LIMIT_PER_MINUTE=
   call :step compose-defaults docker compose up -d --wait identity-service api-gateway sandbox-orchestrator
   call :step verify-limits  node infra/compose/verify-stack.mjs --limits
   call :step compose-down   docker compose down

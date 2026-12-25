@@ -74,6 +74,8 @@ services:
       SF_SANDBOX_URL: http://sandbox-orchestrator:8080
       SF_SANDBOX_TOKEN_FILE: /run/sf-sandbox-orchestrator/gateway/token
       SF_SANDBOX_RATE_LIMIT_PER_MINUTE: ${SF_SANDBOX_RATE_LIMIT_PER_MINUTE:-30}
+      # Feature 018: the per-client limit on SQL Worksheet requests.
+      SF_SANDBOX_WORKSHEET_RATE_LIMIT_PER_MINUTE: ${SF_SANDBOX_WORKSHEET_RATE_LIMIT_PER_MINUTE:-120}
       SF_LOG_LEVEL: ${SF_LOG_LEVEL:-info}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       OTEL_SERVICE_NAME: schemaforge-api-gateway

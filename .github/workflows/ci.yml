@@ -265,6 +265,8 @@ jobs:
       SF_AUTH_RATE_LIMIT_PER_MINUTE: "1000"
       # Feature 005: the gateway's per-client limit on sandbox run requests (compose-stack §5).
       SF_SANDBOX_RATE_LIMIT_PER_MINUTE: "1000"
+      # Feature 018: the gateway's per-client limit on SQL Worksheet requests.
+      SF_SANDBOX_WORKSHEET_RATE_LIMIT_PER_MINUTE: "1000"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -366,6 +368,7 @@ jobs:
           SF_SIGN_IN_CLIENT_FAILURE_LIMIT: ""
           SF_AUTH_RATE_LIMIT_PER_MINUTE: ""
           SF_SANDBOX_RATE_LIMIT_PER_MINUTE: ""
+          SF_SANDBOX_WORKSHEET_RATE_LIMIT_PER_MINUTE: ""
         run: |
           docker compose up -d --wait identity-service api-gateway sandbox-orchestrator
           node infra/compose/verify-stack.mjs --limits | tee -a verify-stack.txt

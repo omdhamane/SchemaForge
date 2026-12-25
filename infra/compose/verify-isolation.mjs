@@ -11,6 +11,9 @@
  * 4. A runs the project in the sandbox (feature 005, T054); B calls the sandbox operations with
  *    A's project and run (specs/005-sql-sandbox/contracts/api.md).
  *
+ * 4b. Feature 018: A starts a SQL Worksheet session; B calls every worksheet operation with A's
+ *    project and session (404 WORKSHEET_SESSION_NOT_FOUND, identical to a random ID's).
+ *
  * 5. Feature 015: B deletes A's project (before and while A has a run) and reads the overview;
  *    finally A deletes the project, which removes it with its revisions and runs.
  *
@@ -264,6 +267,65 @@ if (!projectA) {
         : "FAIL",
       String(listedB.status),
     );
+  }
+
+  // Feature 018 (ADR-0018): A's SQL Worksheet session, for B. Every answer is the unknown-ID
+  // answer, and B's query never reaches A's database.
+  const worksheet = await call("POST", `/api/v1/projects/${projectA}/worksheet-sessions`, {
+    token: tokenA,
+    body: {},
+  });
+  const sessionA = worksheet.status === 201 ? worksheet.json?.id : null;
+  if (!sessionA) {
+    record(
+      "worksheet operations",
+      "PENDING",
+      `A's worksheet session didn't start (${worksheet.status} ${worksheet.json?.code ?? ""})`,
+    );
+  } else {
+    const startB = await call("POST", `/api/v1/projects/${projectA}/worksheet-sessions`, {
+      token: tokenB,
+      body: {},
+    });
+    const startRandom = await call("POST", `/api/v1/projects/${randomId}/worksheet-sessions`, {
+      token: tokenB,
+      body: {},
+    });
+    record(
+      "worksheet: start on A's project",
+      startB.status === 404 &&
+        startB.json?.code === "PROJECT_NOT_FOUND" &&
+        shape(startB) === shape(startRandom)
+        ? "PASS"
+        : "FAIL",
+      `${startB.status} ${startB.json?.code ?? ""}`,
+    );
+    const ws = (session) => `/api/v1/projects/${projectA}/worksheet-sessions/${session}`;
+    const query = { queryId: crypto.randomUUID(), sql: "SELECT 1" };
+    const sessionOps = [
+      ["worksheet: get a session", "GET", (s) => ws(s)],
+      ["worksheet: run a query", "POST", (s) => `${ws(s)}/queries`, { body: query }],
+      ["worksheet: cancel a query", "DELETE", (s) => `${ws(s)}/queries/${crypto.randomUUID()}`],
+      ["worksheet: end a session", "DELETE", (s) => ws(s)],
+    ];
+    for (const [name, method, path, options = {}] of sessionOps) {
+      const asB = await call(method, path(sessionA), { token: tokenB, ...options });
+      const random = await call(method, path(crypto.randomUUID()), { token: tokenB, ...options });
+      const malformed = await call(method, path("not-a-uuid"), { token: tokenB, ...options });
+      const ok =
+        asB.status === 404 &&
+        asB.json?.code === "WORKSHEET_SESSION_NOT_FOUND" &&
+        shape(asB) === shape(random) &&
+        shape(asB) === shape(malformed);
+      record(name, ok ? "PASS" : "FAIL", `${asB.status} ${asB.json?.code ?? ""}`);
+    }
+    const stillA = await call("GET", ws(sessionA), { token: tokenA });
+    record(
+      "A's worksheet session is still ready",
+      stillA.status === 200 && stillA.json?.status === "ready" ? "PASS" : "FAIL",
+      `${stillA.status} ${stillA.json?.status ?? ""}`,
+    );
+    await call("DELETE", ws(sessionA), { token: tokenA });
   }
 
   const listB = await call("GET", "/api/v1/projects", { token: tokenB });
