@@ -501,7 +501,7 @@ export interface components {
         };
         WorksheetColumn: {
             name: string;
-            /** @description PostgreSQL's type name */
+            /** @description PostgreSQL's type name, such as integer or character varying. */
             type: string;
         };
         WorksheetLimits: {
