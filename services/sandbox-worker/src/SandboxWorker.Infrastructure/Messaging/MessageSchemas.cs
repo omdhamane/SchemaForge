@@ -29,6 +29,12 @@ public static class MessageSchemas
             "ApiCallRequested" => "api-call-requested.json",
             "ApiCallAnswered" => "api-call-answered.json",
             "ApiSessionEndRequested" => "api-session-end-requested.json",
+            "WorksheetSessionStartRequested" => "worksheet-session-start-requested.json",
+            "WorksheetSessionStarted" => "worksheet-session-started.json",
+            "WorksheetQueryRequested" => "worksheet-query-requested.json",
+            "WorksheetQueryAnswered" => "worksheet-query-answered.json",
+            "WorksheetQueryCancelRequested" => "worksheet-query-cancel-requested.json",
+            "WorksheetSessionEndRequested" => "worksheet-session-end-requested.json",
             _ => null,
         };
         return file is not null
@@ -47,6 +53,6 @@ public static class MessageSchemas
             schemas[name["SandboxSchemas.".Length..]] = JsonSchema.FromText(reader.ReadToEnd());
         }
 
-        return schemas.Count == 11 ? schemas : throw new InvalidOperationException($"Expected 11 message schemas, found {schemas.Count}.");
+        return schemas.Count == 17 ? schemas : throw new InvalidOperationException($"Expected 17 message schemas, found {schemas.Count}.");
     }
 }

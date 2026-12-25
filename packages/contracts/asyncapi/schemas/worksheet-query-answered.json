@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemaforge.local/contracts/asyncapi/sandbox/v1/worksheet-query-answered.json",
+  "title": "WorksheetQueryAnswered",
+  "description": "Worker → orchestrator, the reply to WorksheetQueryRequested (direct reply-to; feature 018). Values are PostgreSQL's text output, or null. user-id must be worker.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "correlationId",
+    "projectId",
+    "idempotencyKey",
+    "sessionId",
+    "queryId",
+    "status",
+    "result",
+    "error",
+    "elapsedMs"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "type": "string",
+      "const": "WorksheetQueryAnswered"
+    },
+    "eventVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "description": "<queryId>:WorksheetQueryAnswered",
+      "pattern": "^[0-9a-f-]{36}:WorksheetQueryAnswered$"
+    },
+    "sessionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "queryId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["ok", "error"]
+    },
+    "result": {
+      "title": "WorksheetResultData",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["columns", "rows", "rowCount", "truncated"],
+      "properties": {
+        "columns": {
+          "type": "array",
+          "maxItems": 1664,
+          "items": {
+            "title": "WorksheetColumn",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "type"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "type": {
+                "type": "string",
+                "maxLength": 128
+              }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "maxItems": 100000,
+          "items": {
+            "type": "array",
+            "items": {
+              "type": ["string", "null"]
+            }
+          }
+        },
+        "rowCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "truncated": {
+          "type": ["string", "null"],
+          "enum": ["rows", "bytes", null]
+        }
+      }
+    },
+    "error": {
+      "title": "WorksheetErrorData",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["code", "message", "position"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "QUERY_TIMEOUT",
+            "QUERY_RESOURCE_LIMIT",
+            "QUERY_ERROR",
+            "QUERY_CANCELLED",
+            "WORKSHEET_SESSION_ENDED",
+            "WORKSHEET_CAPACITY",
+            "WORKSHEET_BUSY"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "position": {
+          "title": "WorksheetPosition",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["offset", "line", "column"],
+          "description": "Where PostgreSQL places the error in the query: 0-based offset, 1-based line and column, in UTF-16 code units.",
+          "properties": {
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "column": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "elapsedMs": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

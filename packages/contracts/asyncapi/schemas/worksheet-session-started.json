@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemaforge.local/contracts/asyncapi/sandbox/v1/worksheet-session-started.json",
+  "title": "WorksheetSessionStarted",
+  "description": "Worker → orchestrator, the reply to WorksheetSessionStartRequested (direct reply-to; feature 018). user-id must be worker.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "correlationId",
+    "projectId",
+    "idempotencyKey",
+    "sessionId",
+    "workerId",
+    "status",
+    "failureMessage",
+    "tables"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "type": "string",
+      "const": "WorksheetSessionStarted"
+    },
+    "eventVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "description": "<sessionId>:WorksheetSessionStarted",
+      "pattern": "^[0-9a-f-]{36}:WorksheetSessionStarted$"
+    },
+    "sessionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workerId": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,40}$"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["ready", "failed"]
+    },
+    "failureMessage": {
+      "type": ["string", "null"],
+      "maxLength": 2000
+    },
+    "tables": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "title": "WorksheetTable",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "columns"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "columns": {
+            "type": "array",
+            "maxItems": 1600,
+            "items": {
+              "title": "WorksheetColumn",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "type"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "type": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

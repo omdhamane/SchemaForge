@@ -56,5 +56,13 @@ namespace SchemaForge.Contracts.SchemaEngineClient.Models
         #pragma warning disable CS1591
         IMPORT_TIMEOUT,
         #pragma warning restore CS1591
+        [EnumMember(Value = "QUERY_TOO_LARGE")]
+        #pragma warning disable CS1591
+        QUERY_TOO_LARGE,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "REQUEST_INVALID")]
+        #pragma warning disable CS1591
+        REQUEST_INVALID,
+        #pragma warning restore CS1591
     }
 }

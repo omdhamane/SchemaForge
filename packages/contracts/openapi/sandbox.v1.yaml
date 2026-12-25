@@ -386,6 +386,126 @@ paths:
         "410": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Limited" }
         "504": { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{projectId}/worksheet-sessions:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/RequestId"
+    post:
+      operationId: startWorksheetSession
+      summary: Start a read-only SQL Worksheet session for a saved revision (latest when revision is null).
+      description: >
+        Feature 018 (ADR-0018). Synchronous: answers when the session's database, cloned from the
+        hardened worksheet template, holds the schema and its rows, and its read-only role exists
+        (at most about 30 s). One active session per user, 10 per hour (WORKSHEET_SESSION_QUOTA).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                revision:
+                  type: [integer, "null"]
+                  minimum: 1
+      responses:
+        "201":
+          description: The session is ready.
+          headers:
+            Location: { schema: { type: string } }
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorksheetSession" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/ModelInvalid" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "503": { $ref: "#/components/responses/Limited" }
+  /api/v1/projects/{projectId}/worksheet-sessions/{sessionId}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/SessionId"
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      operationId: getWorksheetSession
+      summary: The worksheet session, ready or ended.
+      responses:
+        "200":
+          description: The session.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorksheetSession" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: endWorksheetSession
+      summary: End the session now; its database and both roles are dropped.
+      responses:
+        "204":
+          description: Ended (also when it had already ended).
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/projects/{projectId}/worksheet-sessions/{sessionId}/queries:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/SessionId"
+      - $ref: "#/components/parameters/RequestId"
+    post:
+      operationId: runWorksheetQuery
+      summary: Run one read-only query in the session.
+      description: >
+        The schema engine checks the query first (one SELECT, VALUES or TABLE over the session's
+        tables and allowed functions); a refusal is 422 SQL_SYNTAX or QUERY_NOT_ALLOWED with a
+        reason and position, and the database isn't contacted. An allowed query runs as the
+        session's read-only role, in a read-only transaction, as one cursor, for at most 30 s;
+        the first 10,000 rows or 5 MB come back. Per user: 60 queries per hour
+        (WORKSHEET_QUERY_QUOTA) and 2 at once (WORKSHEET_BUSY); per worker: 4 at once
+        (WORKSHEET_CAPACITY, Retry-After 2). Refusals of the gate and of capacity don't count
+        against the hour.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorksheetQuery" }
+      responses:
+        "200":
+          description: The query ran.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorksheetResult" }
+        "400": { $ref: "#/components/responses/WorksheetError" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/WorksheetError" }
+        "410": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/WorksheetError" }
+        "429": { $ref: "#/components/responses/Limited" }
+        "503": { $ref: "#/components/responses/Limited" }
+        "504": { $ref: "#/components/responses/WorksheetError" }
+  /api/v1/projects/{projectId}/worksheet-sessions/{sessionId}/queries/{queryId}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/SessionId"
+      - $ref: "#/components/parameters/QueryId"
+      - $ref: "#/components/parameters/RequestId"
+    delete:
+      operationId: cancelWorksheetQuery
+      summary: Cancel a running query; it answers QUERY_CANCELLED.
+      responses:
+        "202":
+          description: The cancel was sent (also when the query had already finished).
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     accessToken:
@@ -413,6 +533,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    QueryId:
+      name: queryId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     Table:
       name: table
       in: path
@@ -434,9 +559,19 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Limited:
-      description: RATE_LIMITED, RUN_QUOTA, API_SESSION_QUOTA or API_REQUEST_QUOTA (429), or SANDBOX_BUSY or SANDBOX_UNAVAILABLE (503).
+      description: RATE_LIMITED, RUN_QUOTA, API_SESSION_QUOTA, API_REQUEST_QUOTA, WORKSHEET_SESSION_QUOTA, WORKSHEET_QUERY_QUOTA or WORKSHEET_BUSY (429), or SANDBOX_BUSY, SANDBOX_UNAVAILABLE or WORKSHEET_CAPACITY (503).
       headers:
         Retry-After: { $ref: "#/components/headers/RetryAfter" }
+        X-Request-ID: { $ref: "#/components/headers/RequestId" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    WorksheetError:
+      description: >
+        A worksheet query error (feature 018): SQL_SYNTAX or QUERY_NOT_ALLOWED (422, with reason
+        and position), QUERY_RESOURCE_LIMIT (422), QUERY_ERROR (400, with PostgreSQL's sanitised
+        message and position when it has one), QUERY_CANCELLED (409) or QUERY_TIMEOUT (504).
+      headers:
         X-Request-ID: { $ref: "#/components/headers/RequestId" }
       content:
         application/json:
@@ -652,6 +787,98 @@ components:
         maxResponseBytes: { type: integer }
         maxRows: { type: integer }
         requestsPerMinute: { type: integer }
+    WorksheetSession:
+      type: object
+      additionalProperties: false
+      required:
+        [id, projectId, revision, status, createdAt, expiresAt, endedAt, endReason, tables, limits]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        revision: { type: integer, minimum: 1 }
+        status: { type: string, enum: [ready, ended] }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time, description: 15 minutes after createdAt. }
+        endedAt: { type: [string, "null"], format: date-time }
+        endReason: { type: [string, "null"], enum: [closed, expired, lost, null] }
+        tables:
+          type: array
+          items: { $ref: "#/components/schemas/WorksheetTable" }
+        limits: { $ref: "#/components/schemas/WorksheetLimits" }
+    WorksheetTable:
+      type: object
+      additionalProperties: false
+      required: [name, columns]
+      properties:
+        name: { type: string }
+        columns:
+          type: array
+          items: { $ref: "#/components/schemas/WorksheetColumn" }
+    WorksheetColumn:
+      type: object
+      additionalProperties: false
+      required: [name, type]
+      properties:
+        name: { type: string }
+        type:
+          {
+            type: string,
+            description: PostgreSQL's type name,
+            e.g. "integer" or "character varying".,
+          }
+    WorksheetLimits:
+      type: object
+      additionalProperties: false
+      required: [timeoutMs, maxRows, maxBytes, maxQueryBytes, queriesPerHour, concurrentPerUser]
+      properties:
+        timeoutMs: { type: integer }
+        maxRows: { type: integer }
+        maxBytes: { type: integer }
+        maxQueryBytes: { type: integer }
+        queriesPerHour: { type: integer }
+        concurrentPerUser: { type: integer }
+    WorksheetQuery:
+      type: object
+      additionalProperties: false
+      required: [queryId, sql]
+      properties:
+        queryId:
+          type: string
+          format: uuid
+          description: Chosen by the client, so it can cancel the query while it runs.
+        sql:
+          {
+            type: string,
+            minLength: 1,
+            description: "At most 102,400 bytes of UTF-8 (413 QUERY_TOO_LARGE).",
+          }
+    WorksheetResult:
+      type: object
+      additionalProperties: false
+      required: [queryId, columns, rows, rowCount, truncated, elapsedMs]
+      properties:
+        queryId: { type: string, format: uuid }
+        columns:
+          type: array
+          items: { $ref: "#/components/schemas/WorksheetColumn" }
+        rows:
+          type: array
+          description: Values as PostgreSQL's text output; null is SQL NULL.
+          items: { type: array, items: { type: [string, "null"] } }
+        rowCount: { type: integer, minimum: 0 }
+        truncated:
+          type: [string, "null"]
+          enum: [rows, bytes, null]
+          description: rows when only the first maxRows came back, bytes when the maxBytes limit stopped it.
+        elapsedMs: { type: integer, minimum: 0 }
+    WorksheetPosition:
+      type: object
+      additionalProperties: false
+      required: [offset, line, column]
+      properties:
+        offset: { type: integer, minimum: 0, description: "0-based, in UTF-16 code units." }
+        line: { type: integer, minimum: 1 }
+        column: { type: integer, minimum: 1, description: "1-based, in UTF-16 code units." }
     ApiRowPage:
       type: object
       additionalProperties: false
@@ -708,9 +935,39 @@ components:
             - RESPONSE_TOO_LARGE
             - API_TIMEOUT
             - API_ERROR
+            - WORKSHEET_SESSION_NOT_FOUND
+            - WORKSHEET_SESSION_ENDED
+            - WORKSHEET_SESSION_FAILED
+            - WORKSHEET_SESSION_QUOTA
+            - WORKSHEET_QUERY_QUOTA
+            - WORKSHEET_BUSY
+            - WORKSHEET_CAPACITY
+            - SQL_SYNTAX
+            - QUERY_NOT_ALLOWED
+            - QUERY_TOO_LARGE
+            - QUERY_TIMEOUT
+            - QUERY_RESOURCE_LIMIT
+            - QUERY_ERROR
+            - QUERY_CANCELLED
         message: { type: string }
         path: { type: string }
         correlationId: { type: string }
         issues:
           type: array
           items: { $ref: "#/components/schemas/Issue" }
+        reason:
+          type: string
+          description: Feature 018, with QUERY_NOT_ALLOWED and SQL_SYNTAX.
+          enum:
+            - syntax
+            - empty
+            - multiple
+            - not_select
+            - select_into
+            - locking
+            - modifying_cte
+            - catalog
+            - unknown_relation
+            - function
+            - parameter
+        position: { $ref: "#/components/schemas/WorksheetPosition" }

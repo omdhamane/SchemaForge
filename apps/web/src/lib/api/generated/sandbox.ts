@@ -235,6 +235,101 @@ export interface paths {
         patch: operations["updateApiRow"];
         trace?: never;
     };
+    "/api/v1/projects/{projectId}/worksheet-sessions": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a read-only SQL Worksheet session for a saved revision (latest when revision is null).
+         * @description Feature 018 (ADR-0018). Synchronous: answers when the session's database, cloned from the hardened worksheet template, holds the schema and its rows, and its read-only role exists (at most about 30 s). One active session per user, 10 per hour (WORKSHEET_SESSION_QUOTA).
+         */
+        post: operations["startWorksheetSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/worksheet-sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        /** The worksheet session, ready or ended. */
+        get: operations["getWorksheetSession"];
+        put?: never;
+        post?: never;
+        /** End the session now; its database and both roles are dropped. */
+        delete: operations["endWorksheetSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/worksheet-sessions/{sessionId}/queries": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run one read-only query in the session.
+         * @description The schema engine checks the query first (one SELECT, VALUES or TABLE over the session's tables and allowed functions); a refusal is 422 SQL_SYNTAX or QUERY_NOT_ALLOWED with a reason and position, and the database isn't contacted. An allowed query runs as the session's read-only role, in a read-only transaction, as one cursor, for at most 30 s; the first 10,000 rows or 5 MB come back. Per user: 60 queries per hour (WORKSHEET_QUERY_QUOTA) and 2 at once (WORKSHEET_BUSY); per worker: 4 at once (WORKSHEET_CAPACITY, Retry-After 2). Refusals of the gate and of capacity don't count against the hour.
+         */
+        post: operations["runWorksheetQuery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{projectId}/worksheet-sessions/{sessionId}/queries/{queryId}": {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+                queryId: components["parameters"]["QueryId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel a running query; it answers QUERY_CANCELLED. */
+        delete: operations["cancelWorksheetQuery"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -378,6 +473,75 @@ export interface components {
             maxRows: number;
             requestsPerMinute: number;
         };
+        WorksheetSession: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            projectId: string;
+            revision: number;
+            /** @enum {string} */
+            status: "ready" | "ended";
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description 15 minutes after createdAt.
+             */
+            expiresAt: string;
+            /** Format: date-time */
+            endedAt: string | null;
+            /** @enum {string|null} */
+            endReason: "closed" | "expired" | "lost" | null;
+            tables: components["schemas"]["WorksheetTable"][];
+            limits: components["schemas"]["WorksheetLimits"];
+        };
+        WorksheetTable: {
+            name: string;
+            columns: components["schemas"]["WorksheetColumn"][];
+        };
+        WorksheetColumn: {
+            name: string;
+            /** @description PostgreSQL's type name */
+            type: string;
+        };
+        WorksheetLimits: {
+            timeoutMs: number;
+            maxRows: number;
+            maxBytes: number;
+            maxQueryBytes: number;
+            queriesPerHour: number;
+            concurrentPerUser: number;
+        };
+        WorksheetQuery: {
+            /**
+             * Format: uuid
+             * @description Chosen by the client, so it can cancel the query while it runs.
+             */
+            queryId: string;
+            /** @description At most 102,400 bytes of UTF-8 (413 QUERY_TOO_LARGE). */
+            sql: string;
+        };
+        WorksheetResult: {
+            /** Format: uuid */
+            queryId: string;
+            columns: components["schemas"]["WorksheetColumn"][];
+            /** @description Values as PostgreSQL's text output; null is SQL NULL. */
+            rows: (string | null)[][];
+            rowCount: number;
+            /**
+             * @description rows when only the first maxRows came back, bytes when the maxBytes limit stopped it.
+             * @enum {string|null}
+             */
+            truncated: "rows" | "bytes" | null;
+            elapsedMs: number;
+        };
+        WorksheetPosition: {
+            /** @description 0-based, in UTF-16 code units. */
+            offset: number;
+            line: number;
+            /** @description 1-based, in UTF-16 code units. */
+            column: number;
+        };
         ApiRowPage: {
             items: Record<string, never>[];
             limit: number;
@@ -387,11 +551,17 @@ export interface components {
         };
         Error: {
             /** @enum {string} */
-            code: "NOT_SIGNED_IN" | "TOKEN_EXPIRED" | "SERVICE_UNAUTHORIZED" | "PROJECT_NOT_FOUND" | "REVISION_NOT_FOUND" | "RUN_NOT_FOUND" | "RUN_EXPIRED" | "PROJECT_ARCHIVED" | "VALIDATION_FAILED" | "MODEL_INVALID" | "RUN_QUOTA" | "SANDBOX_BUSY" | "SANDBOX_UNAVAILABLE" | "RATE_LIMITED" | "REQUEST_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "ORIGIN_REFUSED" | "SERVICE_UNAVAILABLE" | "UPSTREAM_TIMEOUT" | "NOT_FOUND" | "INTERNAL_ERROR" | "API_SESSION_NOT_FOUND" | "API_SESSION_ENDED" | "API_SESSION_FAILED" | "API_SESSION_QUOTA" | "API_REQUEST_QUOTA" | "TABLE_NOT_FOUND" | "ROW_NOT_FOUND" | "NO_PRIMARY_KEY" | "INVALID_QUERY" | "INVALID_BODY" | "INVALID_KEY" | "UNKNOWN_COLUMN" | "INVALID_VALUE" | "CONSTRAINT_VIOLATION" | "RESPONSE_TOO_LARGE" | "API_TIMEOUT" | "API_ERROR";
+            code: "NOT_SIGNED_IN" | "TOKEN_EXPIRED" | "SERVICE_UNAUTHORIZED" | "PROJECT_NOT_FOUND" | "REVISION_NOT_FOUND" | "RUN_NOT_FOUND" | "RUN_EXPIRED" | "PROJECT_ARCHIVED" | "VALIDATION_FAILED" | "MODEL_INVALID" | "RUN_QUOTA" | "SANDBOX_BUSY" | "SANDBOX_UNAVAILABLE" | "RATE_LIMITED" | "REQUEST_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "ORIGIN_REFUSED" | "SERVICE_UNAVAILABLE" | "UPSTREAM_TIMEOUT" | "NOT_FOUND" | "INTERNAL_ERROR" | "API_SESSION_NOT_FOUND" | "API_SESSION_ENDED" | "API_SESSION_FAILED" | "API_SESSION_QUOTA" | "API_REQUEST_QUOTA" | "TABLE_NOT_FOUND" | "ROW_NOT_FOUND" | "NO_PRIMARY_KEY" | "INVALID_QUERY" | "INVALID_BODY" | "INVALID_KEY" | "UNKNOWN_COLUMN" | "INVALID_VALUE" | "CONSTRAINT_VIOLATION" | "RESPONSE_TOO_LARGE" | "API_TIMEOUT" | "API_ERROR" | "WORKSHEET_SESSION_NOT_FOUND" | "WORKSHEET_SESSION_ENDED" | "WORKSHEET_SESSION_FAILED" | "WORKSHEET_SESSION_QUOTA" | "WORKSHEET_QUERY_QUOTA" | "WORKSHEET_BUSY" | "WORKSHEET_CAPACITY" | "SQL_SYNTAX" | "QUERY_NOT_ALLOWED" | "QUERY_TOO_LARGE" | "QUERY_TIMEOUT" | "QUERY_RESOURCE_LIMIT" | "QUERY_ERROR" | "QUERY_CANCELLED";
             message: string;
             path?: string;
             correlationId: string;
             issues?: components["schemas"]["Issue"][];
+            /**
+             * @description Feature 018, with QUERY_NOT_ALLOWED and SQL_SYNTAX.
+             * @enum {string}
+             */
+            reason?: "syntax" | "empty" | "multiple" | "not_select" | "select_into" | "locking" | "modifying_cte" | "catalog" | "unknown_relation" | "function" | "parameter";
+            position?: components["schemas"]["WorksheetPosition"];
         };
     };
     responses: {
@@ -405,10 +575,20 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description RATE_LIMITED, RUN_QUOTA, API_SESSION_QUOTA or API_REQUEST_QUOTA (429), or SANDBOX_BUSY or SANDBOX_UNAVAILABLE (503). */
+        /** @description RATE_LIMITED, RUN_QUOTA, API_SESSION_QUOTA, API_REQUEST_QUOTA, WORKSHEET_SESSION_QUOTA, WORKSHEET_QUERY_QUOTA or WORKSHEET_BUSY (429), or SANDBOX_BUSY, SANDBOX_UNAVAILABLE or WORKSHEET_CAPACITY (503). */
         Limited: {
             headers: {
                 "Retry-After": components["headers"]["RetryAfter"];
+                "X-Request-ID": components["headers"]["RequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description A worksheet query error (feature 018): SQL_SYNTAX or QUERY_NOT_ALLOWED (422, with reason and position), QUERY_RESOURCE_LIMIT (422), QUERY_ERROR (400, with PostgreSQL's sanitised message and position when it has one), QUERY_CANCELLED (409) or QUERY_TIMEOUT (504). */
+        WorksheetError: {
+            headers: {
                 "X-Request-ID": components["headers"]["RequestId"];
                 [name: string]: unknown;
             };
@@ -434,6 +614,7 @@ export interface components {
         ProjectId: string;
         RunId: string;
         SessionId: string;
+        QueryId: string;
         /** @description The table's path (its name, or schema.name outside public). */
         Table: string;
     };
@@ -969,6 +1150,166 @@ export interface operations {
             413: components["responses"]["Error"];
             429: components["responses"]["Limited"];
             504: components["responses"]["Error"];
+        };
+    };
+    startWorksheetSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    revision?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The session is ready. */
+            201: {
+                headers: {
+                    Location?: string;
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorksheetSession"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            415: components["responses"]["Error"];
+            422: components["responses"]["ModelInvalid"];
+            429: components["responses"]["Limited"];
+            503: components["responses"]["Limited"];
+        };
+    };
+    getWorksheetSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session. */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorksheetSession"];
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    endWorksheetSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ended (also when it had already ended). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    runWorksheetQuery: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorksheetQuery"];
+            };
+        };
+        responses: {
+            /** @description The query ran. */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorksheetResult"];
+                };
+            };
+            400: components["responses"]["WorksheetError"];
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["WorksheetError"];
+            410: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            415: components["responses"]["Error"];
+            422: components["responses"]["WorksheetError"];
+            429: components["responses"]["Limited"];
+            503: components["responses"]["Limited"];
+            504: components["responses"]["WorksheetError"];
+        };
+    };
+    cancelWorksheetQuery: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                sessionId: components["parameters"]["SessionId"];
+                queryId: components["parameters"]["QueryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cancel was sent (also when the query had already finished). */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
         };
     };
 }

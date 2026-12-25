@@ -632,7 +632,7 @@ const databases = (
     "-d",
     "postgres",
     "-c",
-    "SELECT count(*) FROM pg_database WHERE datname NOT IN ('postgres', 'template0', 'template1')",
+    "SELECT count(*) FROM pg_database WHERE datname NOT IN ('postgres', 'template0', 'template1', 'sf_worksheet_template')",
   ]).stdout ?? ""
 ).trim();
 check(
