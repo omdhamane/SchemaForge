@@ -23,6 +23,8 @@ import { createRunStore } from "@/app/sandbox/runStore";
 import { createAppSandboxApi } from "@/app/sandbox/sandboxApi";
 import { createAppTryApi } from "@/app/tryApi/tryApiApi";
 import { createTryApiStore } from "@/app/tryApi/tryApiStore";
+import { createAppWorksheetApi } from "@/app/worksheet/worksheetApi";
+import { createWorksheetStore } from "@/app/worksheet/worksheetStore";
 import { createSandboxController } from "@/app/sandbox/sandboxController";
 import { createFocusIssue } from "@/app/focusIssue";
 import { createFileActions } from "@/app/registerFileCommands";
@@ -70,6 +72,7 @@ import { NotFoundPage } from "@/components/pages/NotFoundPage";
 import { RevisionPanel } from "@/components/revisions/RevisionPanel";
 import { SandboxPanel } from "@/components/sandbox/SandboxPanel";
 import { TryApiDialog } from "@/components/tryApi/TryApiDialog";
+import { WorksheetDialog } from "@/components/worksheet/WorksheetDialog";
 import { AppShell } from "@/components/shell/AppShell";
 import { ArchivedBanner } from "@/components/shell/ProjectStatus";
 
@@ -130,6 +133,19 @@ appDocumentSource.subscribe((state) => {
     void tryApi.getState().close();
 });
 window.addEventListener("pagehide", () => tryApi.getState().endOnUnload());
+
+/**
+ * The SQL Worksheet (feature 018): one read-only worksheet session for the open server project,
+ * ended like Try API's. The SQL text stays in memory per project (FR-055).
+ */
+const worksheet = createWorksheetStore({ api: createAppWorksheetApi(appSession) });
+appDocumentSource.subscribe((state) => {
+  const projectId = worksheet.getState().projectId;
+  if (!projectId) return;
+  if (state.source.kind !== "server" || state.source.projectId !== projectId)
+    void worksheet.getState().close();
+});
+window.addEventListener("pagehide", () => worksheet.getState().endOnUnload());
 
 /** The revision panel's open state (outside React so the command can open it). */
 let setHistoryOpen: (open: boolean) => void = () => undefined;
@@ -197,6 +213,10 @@ registerAppCommands({
     tryApi: () => {
       const source = appDocumentSource.getState().source;
       if (source.kind === "server") void tryApi.getState().openDialog(source.projectId);
+    },
+    worksheet: () => {
+      const source = appDocumentSource.getState().source;
+      if (source.kind === "server") void worksheet.getState().openDialog(source.projectId);
     },
   },
   sqlImport: { open: () => sqlImport.getState().openDialog() },
@@ -297,6 +317,7 @@ function EditorApp() {
       />
       {server ? <SandboxPanel controller={sandbox} runs={sandboxRuns} /> : null}
       {server ? <TryApiDialog store={tryApi} /> : null}
+      {server ? <WorksheetDialog store={worksheet} /> : null}
     </>
   );
 }

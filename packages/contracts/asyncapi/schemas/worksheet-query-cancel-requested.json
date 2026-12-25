@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemaforge.local/contracts/asyncapi/sandbox/v1/worksheet-query-cancel-requested.json",
+  "title": "WorksheetQueryCancelRequested",
+  "description": "Orchestrator → the session's worker on sandbox.api (routing key worker-<id>; feature 018): cancel the query's backend now, as the watchdog does. One-way. user-id must be orchestrator.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "eventVersion",
+    "occurredAt",
+    "correlationId",
+    "projectId",
+    "idempotencyKey",
+    "sessionId",
+    "queryId"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "type": "string",
+      "const": "WorksheetQueryCancelRequested"
+    },
+    "eventVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "description": "<queryId>:WorksheetQueryCancelRequested",
+      "pattern": "^[0-9a-f-]{36}:WorksheetQueryCancelRequested$"
+    },
+    "sessionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "queryId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

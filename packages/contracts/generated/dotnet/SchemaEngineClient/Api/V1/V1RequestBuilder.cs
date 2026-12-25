@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
 using SchemaForge.Contracts.SchemaEngineClient.Api.V1.GenerateSql;
+using SchemaForge.Contracts.SchemaEngineClient.Api.V1.Sql;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -19,6 +20,11 @@ namespace SchemaForge.Contracts.SchemaEngineClient.Api.V1
         public global::SchemaForge.Contracts.SchemaEngineClient.Api.V1.GenerateSql.GenerateSqlRequestBuilder GenerateSql
         {
             get => new global::SchemaForge.Contracts.SchemaEngineClient.Api.V1.GenerateSql.GenerateSqlRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The sql property</summary>
+        public global::SchemaForge.Contracts.SchemaEngineClient.Api.V1.Sql.SqlRequestBuilder Sql
+        {
+            get => new global::SchemaForge.Contracts.SchemaEngineClient.Api.V1.Sql.SqlRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::SchemaForge.Contracts.SchemaEngineClient.Api.V1.V1RequestBuilder"/> and sets the default values.

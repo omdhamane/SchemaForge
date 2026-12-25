@@ -10,6 +10,8 @@
  *             container itself, each with a positive control;
  *   T1        runs through the real path (web → gateway → orchestrator → worker), one worker kill
  *             mid-run, then no run database, role or /tmp entry is left;
+ *   W1        feature 018: a SQL Worksheet session through the real path (allowed, refused and
+ *             failing queries, the end), then no worksheet database or role is left;
  *   T2        a sandbox-db restart leaves an empty data directory and a new admin password.
  *
  *   S1        every stored log and result is free of internal details (SC-007); with
@@ -607,6 +609,97 @@ try {
   record("T1", "FAIL", "runs through the real path", String(error.message ?? error));
 }
 
+// ---- W1: a SQL Worksheet session through the real path (feature 018, ADR-0018) -----------------
+
+try {
+  const token = await newUser("w1");
+  const project = await newProject(token, fixture("valid/minimal.json"), "Sandbox suite worksheet");
+  const base = `/api/v1/projects/${project}/worksheet-sessions`;
+  const started = await call("POST", base, { token, body: {} });
+  const session = started.status === 201 ? started.json : null;
+  check(
+    "W1a",
+    session?.status === "ready" && session.tables.length > 0,
+    "a worksheet session starts from the saved revision, with its tables",
+    `${started.status} ${started.json?.code ?? ""} ${session ? `${session.tables.length} tables` : ""}`,
+  );
+  if (session) {
+    const table = session.tables[0];
+    const quoted = `"${table.name.replaceAll('"', '""')}"`;
+    const query = (sql) =>
+      call("POST", `${base}/${session.id}/queries`, {
+        token,
+        body: { queryId: crypto.randomUUID(), sql },
+      });
+    const ok = await query(`SELECT * FROM ${quoted} LIMIT 5`);
+    check(
+      "W1b",
+      ok.status === 200 &&
+        ok.json?.columns?.length === table.columns.length &&
+        ok.json.columns.every((c, i) => c.name === table.columns[i].name && c.type.length > 0),
+      "an allowed SELECT runs as the read-only role and returns typed columns",
+      `${ok.status} ${ok.json?.code ?? ""} ${ok.json ? `${ok.json.rowCount} rows` : ""}`,
+    );
+    const refusals = [
+      [`DELETE FROM ${quoted}`, "not_select"],
+      ["SELECT * FROM pg_catalog.pg_roles", "catalog"],
+      ["SELECT 1; SELECT 2", "multiple"],
+      ["SELEC 1", "syntax"],
+    ];
+    const refused = [];
+    for (const [sql, reason] of refusals) {
+      const answer = await query(sql);
+      const positioned = reason === "multiple" || reason === "not_select" || answer.json?.position;
+      if (answer.status !== 422 || answer.json?.reason !== reason || !positioned)
+        refused.push(
+          `${sql}: ${answer.status} ${answer.json?.code ?? ""} ${answer.json?.reason ?? ""}`,
+        );
+    }
+    check(
+      "W1c",
+      refused.length === 0,
+      "the engine's gate refuses writes, catalogs, batches and syntax errors with a reason and position",
+      refused.join(" | ") || `${refusals.length} refused`,
+    );
+    const failing = await query("SELECT 1 / 0");
+    check(
+      "W1d",
+      failing.status === 400 &&
+        failing.json?.code === "QUERY_ERROR" &&
+        /division by zero/.test(failing.json?.message ?? "") &&
+        !/sandbox-db|run_[0-9a-f]{32}|ro_[0-9a-f]{32}/.test(failing.text),
+      "a database error is answered 400 QUERY_ERROR with the sanitised message",
+      `${failing.status} ${failing.json?.code ?? ""} ${failing.json?.message ?? ""}`,
+    );
+    const ended = await call("DELETE", `${base}/${session.id}`, { token });
+    const after = await query("SELECT 1");
+    const read = await call("GET", `${base}/${session.id}`, { token });
+    check(
+      "W1e",
+      ended.status === 204 &&
+        after.status === 410 &&
+        after.json?.code === "WORKSHEET_SESSION_ENDED" &&
+        read.json?.status === "ended",
+      "ending the session answers later queries 410 WORKSHEET_SESSION_ENDED",
+      `end ${ended.status}; query ${after.status} ${after.json?.code ?? ""}; status ${read.json?.status ?? read.status}`,
+    );
+  }
+  const deadline = Date.now() + 60_000;
+  let left = leftovers();
+  while ((left?.runs ?? 1) > 0 && Date.now() < deadline) {
+    await sleep(2000);
+    left = leftovers();
+  }
+  check(
+    "W1",
+    left?.runs === 0,
+    "afterwards: no worksheet database, run_ role or ro_ role is left",
+    left ? `runs ${left.runs}` : "no report",
+  );
+} catch (error) {
+  record("W1", "FAIL", "a worksheet session through the real path", String(error.message ?? error));
+}
+
 // ---- T2: a sandbox-db restart starts empty, with a new admin password --------------------------
 
 const adminHash = () =>
@@ -632,7 +725,7 @@ const databases = (
     "-d",
     "postgres",
     "-c",
-    "SELECT count(*) FROM pg_database WHERE datname NOT IN ('postgres', 'template0', 'template1')",
+    "SELECT count(*) FROM pg_database WHERE datname NOT IN ('postgres', 'template0', 'template1', 'sf_worksheet_template')",
   ]).stdout ?? ""
 ).trim();
 check(

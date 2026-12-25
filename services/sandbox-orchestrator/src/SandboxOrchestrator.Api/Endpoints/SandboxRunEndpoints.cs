@@ -29,16 +29,17 @@ public static class SandboxRunEndpoints
 
     /// <summary>
     /// Feature 015: called by the gateway before a project is deleted permanently. Ends the
-    /// caller's API sessions of the project and deletes (or cancels) the caller's runs of it. Owner
+    /// caller's API and worksheet sessions of the project and deletes (or cancels) the caller's runs of it. Owner
     /// only by construction: only the token subject's sessions and runs are touched. 204 always,
     /// also for an unknown project, so nothing is revealed.
     /// </summary>
-    private static async Task<IResult> ForgetAsync(HttpContext context, string projectId, SandboxRuns runs, ApiSessions sessions, CancellationToken cancellationToken)
+    private static async Task<IResult> ForgetAsync(HttpContext context, string projectId, SandboxRuns runs, ApiSessions sessions, WorksheetSessions worksheets, CancellationToken cancellationToken)
     {
         if (Guid.TryParse(projectId, out var project))
         {
             var owner = UserAuthenticationMiddleware.Owner(context);
             await sessions.EndForProjectAsync(owner, project, context.TraceIdentifier, cancellationToken).ConfigureAwait(false);
+            await worksheets.EndForProjectAsync(owner, project, context.TraceIdentifier, cancellationToken).ConfigureAwait(false);
             await runs.ForgetProjectAsync(owner, project, cancellationToken).ConfigureAwait(false);
         }
 

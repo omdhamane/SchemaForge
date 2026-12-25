@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -18,9 +19,23 @@ namespace SandboxWorker.Infrastructure.Messaging;
 /// <c>orchestrator</c> and it matches its JSON Schema. Replies go to the request's
 /// <c>reply-to</c> (RabbitMQ direct reply-to) with user-id <c>worker</c>. Expired sessions are
 /// ended every 15 s, and every session ends when the worker stops.
+/// <para>
+/// Feature 018 (ADR-0018): worksheet sessions use the same queues. A worksheet query is acked at
+/// once and answered from its own task, so a 30 s query holds no dispatch slot, and its cancel
+/// (or another session's call) can arrive while it runs.
+/// </para>
 /// </summary>
-public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions, TimeProvider clock, ILogger<ApiConsumer> logger) : BackgroundService
+public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions, WorksheetSessions worksheets, TimeProvider clock, ILogger<ApiConsumer> logger) : BackgroundService
 {
+    // Worksheet answers carry up to 5 MB of text; non-ASCII stays UTF-8 rather than \uXXXX.
+    private static readonly JsonSerializerOptions AnswerJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    private static readonly HashSet<string> Types = new(StringComparer.Ordinal)
+    {
+        "ApiSessionStartRequested", "ApiCallRequested", "ApiSessionEndRequested",
+        "WorksheetSessionStartRequested", "WorksheetQueryRequested", "WorksheetQueryCancelRequested", "WorksheetSessionEndRequested",
+    };
+
     // Replies and acks share the channel; deliveries are dispatched 4 at a time.
     private readonly SemaphoreSlim _publish = new(1, 1);
 
@@ -80,6 +95,7 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
         finally
         {
             await sessions.EndAllAsync().ConfigureAwait(false);
+            await worksheets.EndAllAsync().ConfigureAwait(false);
             try
             {
                 await reaper.ConfigureAwait(false);
@@ -103,6 +119,12 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
                 {
                     ApiLog.SessionsExpired(logger, ended);
                 }
+
+                var worksheetsEnded = await worksheets.EndExpiredAsync().ConfigureAwait(false);
+                if (worksheetsEnded > 0)
+                {
+                    WorksheetLog.SessionsExpired(logger, worksheetsEnded);
+                }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -116,14 +138,58 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
     {
         ArgumentNullException.ThrowIfNull(channel);
         ArgumentNullException.ThrowIfNull(delivery);
+        // The delivery's body is only valid during this handler: copy what the answer needs.
+        var request = new Request(delivery.BasicProperties.UserId, delivery.Body.ToArray(), delivery.BasicProperties.ReplyTo, delivery.BasicProperties.CorrelationId);
+        if (IsWorksheetQuery(request.Body))
+        {
+            await AckAsync(channel, delivery.DeliveryTag, stoppingToken).ConfigureAwait(false);
+            _ = Task.Run(() => AnswerAndReplyAsync(channel, request, stoppingToken), CancellationToken.None);
+            return;
+        }
+
         try
         {
-            var reply = await AnswerAsync(delivery, stoppingToken).ConfigureAwait(false);
-            if (reply is { } body && !string.IsNullOrEmpty(delivery.BasicProperties.ReplyTo))
+            await AnswerAndReplyAsync(channel, request, stoppingToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await AckAsync(channel, delivery.DeliveryTag, stoppingToken).ConfigureAwait(false);
+        }
+    }
+
+    private sealed record Request(string? UserId, byte[] Body, string? ReplyTo, string? CorrelationId);
+
+    private static bool IsWorksheetQuery(byte[] body)
+    {
+        try
+        {
+            var reader = new Utf8JsonReader(body);
+            if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
+            {
+                return false;
+            }
+
+            using var document = JsonDocument.Parse(body);
+            return document.RootElement.TryGetProperty("eventType", out var type)
+                && type.ValueKind == JsonValueKind.String
+                && type.ValueEquals("WorksheetQueryRequested");
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private async Task AnswerAndReplyAsync(IChannel channel, Request request, CancellationToken stoppingToken)
+    {
+        try
+        {
+            var reply = await AnswerAsync(request.UserId, request.Body, stoppingToken).ConfigureAwait(false);
+            if (reply is { } body && !string.IsNullOrEmpty(request.ReplyTo))
             {
                 var properties = new BasicProperties
                 {
-                    CorrelationId = delivery.BasicProperties.CorrelationId,
+                    CorrelationId = request.CorrelationId,
                     ContentType = "application/json",
                     Type = body.Type,
                     UserId = "worker",
@@ -131,7 +197,7 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
                 await _publish.WaitAsync(stoppingToken).ConfigureAwait(false);
                 try
                 {
-                    await channel.BasicPublishAsync(string.Empty, delivery.BasicProperties.ReplyTo, mandatory: false, properties, body.Bytes, stoppingToken).ConfigureAwait(false);
+                    await channel.BasicPublishAsync(string.Empty, request.ReplyTo, mandatory: false, properties, body.Bytes, stoppingToken).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -143,25 +209,35 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
         {
             WorkerLog.RunFailedUnexpectedly(logger, Guid.Empty, exception.GetType().Name);
         }
+        catch (OperationCanceledException)
+        {
+            // Stopping.
+        }
+    }
+
+    private async Task AckAsync(IChannel channel, ulong deliveryTag, CancellationToken stoppingToken)
+    {
+        await _publish.WaitAsync(stoppingToken).ConfigureAwait(false);
+        try
+        {
+            await channel.BasicAckAsync(deliveryTag, multiple: false, stoppingToken).ConfigureAwait(false);
+        }
         finally
         {
-            await _publish.WaitAsync(stoppingToken).ConfigureAwait(false);
-            try
-            {
-                await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, stoppingToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                _publish.Release();
-            }
+            _publish.Release();
         }
     }
 
     /// <summary>The reply to a request (null for none: refused, or an end request).</summary>
-    public async Task<(string Type, byte[] Bytes)?> AnswerAsync(BasicDeliverEventArgs delivery, CancellationToken stoppingToken)
+    public Task<(string Type, byte[] Bytes)?> AnswerAsync(BasicDeliverEventArgs delivery, CancellationToken stoppingToken)
     {
         ArgumentNullException.ThrowIfNull(delivery);
-        if (!string.Equals(delivery.BasicProperties.UserId, RabbitMqSettings.OrchestratorUser, StringComparison.Ordinal))
+        return AnswerAsync(delivery.BasicProperties.UserId, delivery.Body, stoppingToken);
+    }
+
+    private async Task<(string Type, byte[] Bytes)?> AnswerAsync(string? userId, ReadOnlyMemory<byte> body, CancellationToken stoppingToken)
+    {
+        if (!string.Equals(userId, RabbitMqSettings.OrchestratorUser, StringComparison.Ordinal))
         {
             WorkerLog.MessageRefused(logger, "user-id");
             return null;
@@ -170,7 +246,7 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
         JsonElement message;
         try
         {
-            using var document = JsonDocument.Parse(delivery.Body);
+            using var document = JsonDocument.Parse(body);
             message = document.RootElement.Clone();
         }
         catch (JsonException)
@@ -180,7 +256,7 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
         }
 
         var type = message.TryGetProperty("eventType", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
-        if (type is not ("ApiSessionStartRequested" or "ApiCallRequested" or "ApiSessionEndRequested") || !MessageSchemas.IsValid(type, message))
+        if (type is null || !Types.Contains(type) || !MessageSchemas.IsValid(type, message))
         {
             WorkerLog.MessageRefused(logger, "schema");
             return null;
@@ -225,6 +301,48 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
                     return ("ApiCallAnswered", Answered(request, answer, elapsed, clock.GetUtcNow()));
                 }
 
+            case "WorksheetSessionStartRequested":
+                return await StartWorksheetAsync(message.Deserialize<WorksheetSessionStartRequested>()!, stoppingToken).ConfigureAwait(false);
+
+            case "WorksheetQueryRequested":
+                {
+                    var request = message.Deserialize<WorksheetQueryRequested>()!;
+                    WorksheetOutcome outcome;
+                    try
+                    {
+                        outcome = await worksheets.QueryAsync(request.SessionId, request.QueryId, request.Sql, stoppingToken).ConfigureAwait(false);
+                    }
+                    catch (Exception exception) when (exception is not OperationCanceledException)
+                    {
+                        WorkerLog.RunFailedUnexpectedly(logger, request.SessionId, exception.GetType().Name);
+                        outcome = new WorksheetOutcome(null, new WorksheetFailure(WorksheetRunner.Error, "The sandbox couldn't run the query. Try again."), 0);
+                    }
+
+                    // Never the query text or values (FR-033): its length, fingerprint and outcome.
+                    var fingerprint = WorksheetRunner.Fingerprint(request.Sql);
+                    WorksheetLog.Query(logger, request.SessionId, request.QueryId, request.Sql.Length, fingerprint, outcome.OutcomeCode, outcome.Rows?.Rows.Count ?? 0, outcome.Rows?.Truncated ?? "none", outcome.ElapsedMs);
+                    return ("WorksheetQueryAnswered", QueryAnswered(request, outcome, clock.GetUtcNow()));
+                }
+
+            case "WorksheetQueryCancelRequested":
+                {
+                    var request = message.Deserialize<WorksheetQueryCancelRequested>()!;
+                    var running = worksheets.Cancel(request.SessionId, request.QueryId);
+                    WorksheetLog.QueryCancel(logger, request.SessionId, request.QueryId, running);
+                    return null;
+                }
+
+            case "WorksheetSessionEndRequested":
+                {
+                    var request = message.Deserialize<WorksheetSessionEndRequested>()!;
+                    if (await worksheets.EndAsync(request.SessionId).ConfigureAwait(false))
+                    {
+                        WorksheetLog.SessionEnded(logger, request.SessionId, request.Reason);
+                    }
+
+                    return null;
+                }
+
             default:
                 {
                     var request = message.Deserialize<ApiSessionEndRequested>()!;
@@ -236,6 +354,96 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
                     return null;
                 }
         }
+    }
+
+    private async Task<(string Type, byte[] Bytes)?> StartWorksheetAsync(WorksheetSessionStartRequested request, CancellationToken stoppingToken)
+    {
+        var limits = request.Limits;
+        WorksheetStartResult result;
+        try
+        {
+            result = await worksheets.StartAsync(
+                new WorksheetSessionStart(
+                    request.SessionId,
+                    request.Script,
+                    request.ScriptSha256,
+                    limits.LifetimeSeconds,
+                    limits.ScriptSeconds,
+                    new WorksheetLimits(limits.TimeoutMs, limits.MaxRows, limits.MaxBytes, limits.ConcurrentPerUser)),
+                stoppingToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            WorkerLog.RunFailedUnexpectedly(logger, request.SessionId, exception.GetType().Name);
+            result = WorksheetStartResult.Failed("The sandbox couldn't start the session. Try again.");
+        }
+
+        WorksheetLog.SessionStarted(logger, request.SessionId, result.Ready ? "ready" : "failed");
+        return ("WorksheetSessionStarted", WorksheetStarted(request, settings.WorkerId, result, clock.GetUtcNow()));
+    }
+
+    /// <summary>The WorksheetSessionStarted body; public for the contract tests.</summary>
+    public static byte[] WorksheetStarted(WorksheetSessionStartRequested request, string workerId, WorksheetStartResult result, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(result);
+        return JsonSerializer.SerializeToUtf8Bytes(new WorksheetSessionStarted
+        {
+            EventId = Guid.CreateVersion7(),
+            EventType = "WorksheetSessionStarted",
+            EventVersion = 1,
+            OccurredAt = now,
+            CorrelationId = request.CorrelationId,
+            ProjectId = request.ProjectId,
+            IdempotencyKey = $"{request.SessionId}:WorksheetSessionStarted",
+            SessionId = request.SessionId,
+            WorkerId = workerId,
+            Status = result.Ready ? "ready" : "failed",
+            FailureMessage = result.FailureMessage is { } failure && failure.Length > 2000 ? failure[..2000] : result.FailureMessage,
+            Tables = [.. result.Tables.Select(table => new WorksheetTable
+            {
+                Name = table.Name,
+                Columns = [.. table.Columns.Select(c => new WorksheetColumn { Name = c.Name, Type = c.Type })],
+            })],
+        }, AnswerJson);
+    }
+
+    /// <summary>The WorksheetQueryAnswered body; public for the contract tests.</summary>
+    public static byte[] QueryAnswered(WorksheetQueryRequested request, WorksheetOutcome outcome, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(outcome);
+        return JsonSerializer.SerializeToUtf8Bytes(new WorksheetQueryAnswered
+        {
+            EventId = Guid.CreateVersion7(),
+            EventType = "WorksheetQueryAnswered",
+            EventVersion = 1,
+            OccurredAt = now,
+            CorrelationId = request.CorrelationId,
+            ProjectId = request.ProjectId,
+            IdempotencyKey = $"{request.QueryId}:WorksheetQueryAnswered",
+            SessionId = request.SessionId,
+            QueryId = request.QueryId,
+            Status = outcome.Failure is null ? "ok" : "error",
+            Result = outcome.Rows is { } rows
+                ? new WorksheetResultData
+                {
+                    Columns = [.. rows.Columns.Select(c => new WorksheetColumn { Name = c.Name, Type = c.Type })],
+                    Rows = [.. rows.Rows.Select(r => (IReadOnlyList<string>)[.. r.Select(v => v!)])],
+                    RowCount = rows.Rows.Count,
+                    Truncated = rows.Truncated,
+                }
+                : null,
+            Error = outcome.Failure is { } failure
+                ? new WorksheetErrorData
+                {
+                    Code = failure.Code,
+                    Message = failure.Message.Length > 2000 ? failure.Message[..2000] : failure.Message,
+                    Position = failure.Position is { } p ? new WorksheetPosition { Offset = p.Offset, Line = p.Line, Column = p.Column } : null,
+                }
+                : null,
+            ElapsedMs = (int)Math.Min(outcome.ElapsedMs, int.MaxValue),
+        }, AnswerJson);
     }
 
     /// <summary>The ApiSessionStarted body; public for the contract tests.</summary>
@@ -288,6 +496,27 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
             ElapsedMs = (int)Math.Min(elapsedMs, int.MaxValue),
         });
     }
+}
+
+/// <summary>Log lines of worksheet sessions (feature 018): IDs, outcomes, counts, times and a fingerprint; never SQL text or values (FR-033).</summary>
+public static partial class WorksheetLog
+{
+#pragma warning disable SYSLIB1015
+    [LoggerMessage(Level = LogLevel.Information, Message = "worksheet_session_started")]
+    public static partial void SessionStarted(ILogger logger, Guid sessionId, string status);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "worksheet_session_ended")]
+    public static partial void SessionEnded(ILogger logger, Guid sessionId, string reason);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "worksheet_sessions_expired")]
+    public static partial void SessionsExpired(ILogger logger, int count);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "worksheet_query")]
+    public static partial void Query(ILogger logger, Guid sessionId, Guid queryId, int length, string sha256, string outcome, int rows, string truncated, long elapsedMs);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "worksheet_query_cancel")]
+    public static partial void QueryCancel(ILogger logger, Guid sessionId, Guid queryId, bool running);
+#pragma warning restore SYSLIB1015
 }
 
 /// <summary>Log lines of API sessions (feature 013): IDs, statuses and times, never values, bodies or SQL.</summary>

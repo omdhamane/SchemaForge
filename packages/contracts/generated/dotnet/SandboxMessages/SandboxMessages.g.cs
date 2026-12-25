@@ -575,3 +575,313 @@ public sealed record RunStarted
     [JsonPropertyName("startedAt")]
     public required DateTimeOffset StartedAt { get; init; }
 }
+
+public sealed record WorksheetColumn
+{
+    [JsonPropertyName("name")]
+    public required string Name { get; init; }
+
+    [JsonPropertyName("type")]
+    public required string Type { get; init; }
+}
+
+public sealed record WorksheetResultData
+{
+    [JsonPropertyName("columns")]
+    public required IReadOnlyList<WorksheetColumn> Columns { get; init; }
+
+    [JsonPropertyName("rows")]
+    public required IReadOnlyList<IReadOnlyList<string>> Rows { get; init; }
+
+    [JsonPropertyName("rowCount")]
+    public required int RowCount { get; init; }
+
+    [JsonPropertyName("truncated")]
+    public string? Truncated { get; init; }
+}
+
+/// <summary>Where PostgreSQL places the error in the query: 0-based offset, 1-based line and column, in UTF-16 code units.</summary>
+public sealed record WorksheetPosition
+{
+    [JsonPropertyName("offset")]
+    public required int Offset { get; init; }
+
+    [JsonPropertyName("line")]
+    public required int Line { get; init; }
+
+    [JsonPropertyName("column")]
+    public required int Column { get; init; }
+}
+
+public sealed record WorksheetErrorData
+{
+    [JsonPropertyName("code")]
+    public required string Code { get; init; }
+
+    [JsonPropertyName("message")]
+    public required string Message { get; init; }
+
+    /// <summary>Where PostgreSQL places the error in the query: 0-based offset, 1-based line and column, in UTF-16 code units.</summary>
+    [JsonPropertyName("position")]
+    public WorksheetPosition? Position { get; init; }
+}
+
+/// <summary>Worker → orchestrator, the reply to WorksheetQueryRequested (direct reply-to; feature 018). Values are PostgreSQL's text output, or null. user-id must be worker.</summary>
+public sealed record WorksheetQueryAnswered
+{
+    [JsonPropertyName("eventId")]
+    public required Guid EventId { get; init; }
+
+    [JsonPropertyName("eventType")]
+    public required string EventType { get; init; }
+
+    [JsonPropertyName("eventVersion")]
+    public required int EventVersion { get; init; }
+
+    [JsonPropertyName("occurredAt")]
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    [JsonPropertyName("correlationId")]
+    public required string CorrelationId { get; init; }
+
+    [JsonPropertyName("projectId")]
+    public required Guid ProjectId { get; init; }
+
+    /// <summary>&lt;queryId&gt;:WorksheetQueryAnswered</summary>
+    [JsonPropertyName("idempotencyKey")]
+    public required string IdempotencyKey { get; init; }
+
+    [JsonPropertyName("sessionId")]
+    public required Guid SessionId { get; init; }
+
+    [JsonPropertyName("queryId")]
+    public required Guid QueryId { get; init; }
+
+    [JsonPropertyName("status")]
+    public required string Status { get; init; }
+
+    [JsonPropertyName("result")]
+    public WorksheetResultData? Result { get; init; }
+
+    [JsonPropertyName("error")]
+    public WorksheetErrorData? Error { get; init; }
+
+    [JsonPropertyName("elapsedMs")]
+    public required int ElapsedMs { get; init; }
+}
+
+/// <summary>Orchestrator → the session's worker on sandbox.api (routing key worker-&lt;id&gt;; feature 018): cancel the query's backend now, as the watchdog does. One-way. user-id must be orchestrator.</summary>
+public sealed record WorksheetQueryCancelRequested
+{
+    [JsonPropertyName("eventId")]
+    public required Guid EventId { get; init; }
+
+    [JsonPropertyName("eventType")]
+    public required string EventType { get; init; }
+
+    [JsonPropertyName("eventVersion")]
+    public required int EventVersion { get; init; }
+
+    [JsonPropertyName("occurredAt")]
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    [JsonPropertyName("correlationId")]
+    public required string CorrelationId { get; init; }
+
+    [JsonPropertyName("projectId")]
+    public required Guid ProjectId { get; init; }
+
+    /// <summary>&lt;queryId&gt;:WorksheetQueryCancelRequested</summary>
+    [JsonPropertyName("idempotencyKey")]
+    public required string IdempotencyKey { get; init; }
+
+    [JsonPropertyName("sessionId")]
+    public required Guid SessionId { get; init; }
+
+    [JsonPropertyName("queryId")]
+    public required Guid QueryId { get; init; }
+}
+
+/// <summary>Orchestrator → the session's worker on sandbox.api (routing key worker-&lt;id&gt;; feature 018). Request/reply: the worker answers with WorksheetQueryAnswered. user-id must be orchestrator.</summary>
+public sealed record WorksheetQueryRequested
+{
+    [JsonPropertyName("eventId")]
+    public required Guid EventId { get; init; }
+
+    [JsonPropertyName("eventType")]
+    public required string EventType { get; init; }
+
+    [JsonPropertyName("eventVersion")]
+    public required int EventVersion { get; init; }
+
+    [JsonPropertyName("occurredAt")]
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    [JsonPropertyName("correlationId")]
+    public required string CorrelationId { get; init; }
+
+    [JsonPropertyName("projectId")]
+    public required Guid ProjectId { get; init; }
+
+    /// <summary>&lt;queryId&gt;:WorksheetQueryRequested</summary>
+    [JsonPropertyName("idempotencyKey")]
+    public required string IdempotencyKey { get; init; }
+
+    [JsonPropertyName("sessionId")]
+    public required Guid SessionId { get; init; }
+
+    [JsonPropertyName("queryId")]
+    public required Guid QueryId { get; init; }
+
+    /// <summary>The query the engine's gate allowed. Run only as the session's read-only role, as one cursor.</summary>
+    [JsonPropertyName("sql")]
+    public required string Sql { get; init; }
+}
+
+/// <summary>Orchestrator → the session's worker on sandbox.api (routing key worker-&lt;id&gt;; feature 018): drop the session's database and both roles now. One-way. user-id must be orchestrator.</summary>
+public sealed record WorksheetSessionEndRequested
+{
+    [JsonPropertyName("eventId")]
+    public required Guid EventId { get; init; }
+
+    [JsonPropertyName("eventType")]
+    public required string EventType { get; init; }
+
+    [JsonPropertyName("eventVersion")]
+    public required int EventVersion { get; init; }
+
+    [JsonPropertyName("occurredAt")]
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    [JsonPropertyName("correlationId")]
+    public required string CorrelationId { get; init; }
+
+    [JsonPropertyName("projectId")]
+    public required Guid ProjectId { get; init; }
+
+    /// <summary>&lt;sessionId&gt;:WorksheetSessionEndRequested</summary>
+    [JsonPropertyName("idempotencyKey")]
+    public required string IdempotencyKey { get; init; }
+
+    [JsonPropertyName("sessionId")]
+    public required Guid SessionId { get; init; }
+
+    [JsonPropertyName("reason")]
+    public required string Reason { get; init; }
+}
+
+public sealed record WorksheetStartLimits
+{
+    [JsonPropertyName("lifetimeSeconds")]
+    public required int LifetimeSeconds { get; init; }
+
+    [JsonPropertyName("scriptSeconds")]
+    public required int ScriptSeconds { get; init; }
+
+    [JsonPropertyName("timeoutMs")]
+    public required int TimeoutMs { get; init; }
+
+    [JsonPropertyName("maxRows")]
+    public required int MaxRows { get; init; }
+
+    [JsonPropertyName("maxBytes")]
+    public required int MaxBytes { get; init; }
+
+    [JsonPropertyName("concurrentPerUser")]
+    public required int ConcurrentPerUser { get; init; }
+}
+
+/// <summary>Orchestrator → any worker on sandbox.api (routing key start, queue sandbox.api.start; feature 018). Request/reply: reply-to is amq.rabbitmq.reply-to. user-id must be orchestrator.</summary>
+public sealed record WorksheetSessionStartRequested
+{
+    [JsonPropertyName("eventId")]
+    public required Guid EventId { get; init; }
+
+    [JsonPropertyName("eventType")]
+    public required string EventType { get; init; }
+
+    [JsonPropertyName("eventVersion")]
+    public required int EventVersion { get; init; }
+
+    [JsonPropertyName("occurredAt")]
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    [JsonPropertyName("correlationId")]
+    public required string CorrelationId { get; init; }
+
+    [JsonPropertyName("projectId")]
+    public required Guid ProjectId { get; init; }
+
+    /// <summary>&lt;sessionId&gt;:WorksheetSessionStartRequested</summary>
+    [JsonPropertyName("idempotencyKey")]
+    public required string IdempotencyKey { get; init; }
+
+    [JsonPropertyName("sessionId")]
+    public required Guid SessionId { get; init; }
+
+    [JsonPropertyName("ownerId")]
+    public required Guid OwnerId { get; init; }
+
+    [JsonPropertyName("revision")]
+    public required int Revision { get; init; }
+
+    /// <summary>The engine's script for the revision (schema and rows).</summary>
+    [JsonPropertyName("script")]
+    public required string Script { get; init; }
+
+    [JsonPropertyName("scriptSha256")]
+    public required string ScriptSha256 { get; init; }
+
+    [JsonPropertyName("limits")]
+    public required WorksheetStartLimits Limits { get; init; }
+}
+
+public sealed record WorksheetTable
+{
+    [JsonPropertyName("name")]
+    public required string Name { get; init; }
+
+    [JsonPropertyName("columns")]
+    public required IReadOnlyList<WorksheetColumn> Columns { get; init; }
+}
+
+/// <summary>Worker → orchestrator, the reply to WorksheetSessionStartRequested (direct reply-to; feature 018). user-id must be worker.</summary>
+public sealed record WorksheetSessionStarted
+{
+    [JsonPropertyName("eventId")]
+    public required Guid EventId { get; init; }
+
+    [JsonPropertyName("eventType")]
+    public required string EventType { get; init; }
+
+    [JsonPropertyName("eventVersion")]
+    public required int EventVersion { get; init; }
+
+    [JsonPropertyName("occurredAt")]
+    public required DateTimeOffset OccurredAt { get; init; }
+
+    [JsonPropertyName("correlationId")]
+    public required string CorrelationId { get; init; }
+
+    [JsonPropertyName("projectId")]
+    public required Guid ProjectId { get; init; }
+
+    /// <summary>&lt;sessionId&gt;:WorksheetSessionStarted</summary>
+    [JsonPropertyName("idempotencyKey")]
+    public required string IdempotencyKey { get; init; }
+
+    [JsonPropertyName("sessionId")]
+    public required Guid SessionId { get; init; }
+
+    [JsonPropertyName("workerId")]
+    public required string WorkerId { get; init; }
+
+    [JsonPropertyName("status")]
+    public required string Status { get; init; }
+
+    [JsonPropertyName("failureMessage")]
+    public string? FailureMessage { get; init; }
+
+    [JsonPropertyName("tables")]
+    public required IReadOnlyList<WorksheetTable> Tables { get; init; }
+}

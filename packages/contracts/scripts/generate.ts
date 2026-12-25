@@ -274,7 +274,7 @@ const KIOTA_CLIENTS: KiotaSpec[] = [
     source: "openapi/schema-engine.v1.yaml",
     project: "SchemaEngineClient",
     className: "SchemaEngineApiClient",
-    include: ["/api/v1/generate*"],
+    include: ["/api/v1/generate*", "/api/v1/sql/analyze"],
   },
 ];
 

@@ -11,6 +11,26 @@ ARG PYTHON_IMAGE=python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef9
 FROM ${UV_IMAGE} AS uv
 
 # ---------------------------------------------------------------------------------------------
+# libpg_query (feature 018, ADR-0018): PostgreSQL 17's parser as a shared library, for the SQL
+# Worksheet's query gate. Built from the pinned source tarball in native/libpg_query.lock, in its
+# own stage, so the runtime image has no compiler. Only libpg_query.so and its licence leave it.
+FROM ${PYTHON_IMAGE} AS libpg_query
+COPY services/schema-engine/native/libpg_query.lock /tmp/libpg_query.lock
+# Fixes any embedded build date, so the stripped library is identical in every build.
+ENV SOURCE_DATE_EPOCH=0
+RUN apk add --no-cache 'build-base>=0.5' \
+ && url="$(sed -n 's/^url=//p' /tmp/libpg_query.lock)" \
+ && sha="$(sed -n 's/^sha256=//p' /tmp/libpg_query.lock)" \
+ && wget -q -O /tmp/src.tgz "$url" \
+ && printf '%s  %s\n' "$sha" /tmp/src.tgz > /tmp/src.sha256 \
+ && sha256sum -c /tmp/src.sha256 \
+ && mkdir /tmp/src && tar -xzf /tmp/src.tgz -C /tmp/src --strip-components=1 \
+ && make -C /tmp/src -j"$(nproc)" build_shared \
+ && strip --strip-all /tmp/src/libpg_query.so \
+ && install -D -m 0444 /tmp/src/libpg_query.so /out/lib/libpg_query.so \
+ && install -D -m 0444 /tmp/src/LICENSE /out/licenses/libpg_query.LICENSE
+
+# ---------------------------------------------------------------------------------------------
 # Build stage: the locked runtime dependencies and the engine itself into /app/.venv.
 FROM ${PYTHON_IMAGE} AS build
 COPY --from=uv /uv /usr/local/bin/uv
@@ -49,6 +69,8 @@ RUN apk add --no-cache --upgrade \
  && chown 10001:10001 /run/sf-identity \
  && chmod 0750 /run/sf-identity
 COPY --from=build /app/.venv /app/.venv
+COPY --from=libpg_query /out/lib /app/lib
+COPY --from=libpg_query /out/licenses /app/licenses
 # The shared contract files the engine reads (canonical schema, reserved keywords).
 COPY packages/contracts/canonical-schema /app/contracts/canonical-schema
 COPY packages/contracts/naming /app/contracts/naming
@@ -56,7 +78,8 @@ ENV PATH=/app/.venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     SF_CONTRACTS_DIR=/app/contracts \
-    SF_IDENTITY_FILE=/run/sf-identity/token
+    SF_IDENTITY_FILE=/run/sf-identity/token \
+    SF_PG_QUERY_LIB=/app/lib/libpg_query.so
 USER 10001:10001
 EXPOSE 8000
 # Uvicorn's own access log includes query strings; the engine writes its own request log.

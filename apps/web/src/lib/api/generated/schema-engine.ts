@@ -58,13 +58,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sql/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Classify one SQL Worksheet query against a session's tables.
+         * @description Feature 018 (ADR-0018). The query is parsed with PostgreSQL 17's grammar (libpg_query) and never executed. It is allowed when it is exactly one SELECT, VALUES or TABLE statement that reads only the given tables (schema public) and CTE names, calls only allowlisted immutable or stable functions, and has no data-modifying CTE, SELECT INTO, row-locking clause or parameter. A refusal is a 200 answer with `allowed: false` and its issues, sorted by position. Positions count lines and columns from 1, in UTF-16 code units. The query is at most 102,400 bytes of UTF-8.
+         */
+        post: operations["analyzeSql"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Error: {
             /** @enum {string} */
-            code: "DOCUMENT_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "ENGINE_UNAVAILABLE" | "ENGINE_TIMEOUT" | "INTERNAL_ERROR" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "UNAUTHENTICATED" | "REQUEST_TOO_LARGE" | "SQL_REFUSED" | "IMPORT_TIMEOUT";
+            code: "DOCUMENT_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "ENGINE_UNAVAILABLE" | "ENGINE_TIMEOUT" | "INTERNAL_ERROR" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "UNAUTHENTICATED" | "REQUEST_TOO_LARGE" | "SQL_REFUSED" | "IMPORT_TIMEOUT" | "QUERY_TOO_LARGE" | "REQUEST_INVALID";
             message: string;
             path?: string;
             correlationId: string;
@@ -169,6 +189,29 @@ export interface components {
             column?: number;
             element?: string;
             message: string;
+        };
+        SqlAnalysisRequest: {
+            /** @description The query text, at most 102,400 bytes of UTF-8. */
+            sql: string;
+            /** @description The session's table names in schema public. */
+            tables: string[];
+        };
+        SqlAnalysis: {
+            allowed: boolean;
+            issues: components["schemas"]["SqlIssue"][];
+        };
+        SqlIssue: {
+            /** @enum {string} */
+            reason: "syntax" | "empty" | "multiple" | "not_select" | "select_into" | "locking" | "modifying_cte" | "catalog" | "unknown_relation" | "function" | "parameter";
+            message: string;
+            position?: components["schemas"]["SqlPosition"];
+        };
+        SqlPosition: {
+            /** @description 0-based, in UTF-16 code units. */
+            offset: number;
+            line: number;
+            /** @description 1-based, in UTF-16 code units. */
+            column: number;
         };
         /** ColumnId */
         ColumnId: string;
@@ -641,6 +684,39 @@ export interface operations {
             500: components["responses"]["Error"];
             503: components["responses"]["Error"];
             504: components["responses"]["Error"];
+        };
+    };
+    analyzeSql: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Correlation ID. Replaced with a UUID if absent or not matching the pattern. */
+                "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SqlAnalysisRequest"];
+            };
+        };
+        responses: {
+            /** @description The query was classified. */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SqlAnalysis"];
+                };
+            };
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
 }

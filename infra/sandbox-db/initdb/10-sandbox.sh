@@ -7,7 +7,9 @@
 # - No database but its own is open to a run role: CONNECT on postgres and template1 is revoked
 #   from PUBLIC (run databases are created from template0 and opened per role by the worker).
 # - pg_hba.conf: sandbox_admin into postgres and the run databases it owns (it grants the run
-#   role its schema rights there), and each role only into the database of the same name (`sameuser`), with SCRAM, from the sandbox network; everything else, including postgres
+#   role its schema rights there), each role only into the database of the same name
+#   (`sameuser`), and a worksheet's ro_<id> role into run_<id> databases (feature 018), with
+#   SCRAM, from the sandbox network; everything else, including postgres
 #   over the network, is rejected. The local socket keeps peer authentication for this script and
 #   the health check.
 set -eu
@@ -27,13 +29,16 @@ SQL
 
 cat > "$PGDATA/pg_hba.conf" <<'HBA'
 # SchemaForge sandbox-db (feature 005, contracts/execution.md §2). Written at every start.
-# TYPE  DATABASE  USER           ADDRESS   METHOD
 # First match wins: postgres is rejected over the network before `sameuser` could match it.
-local   all       postgres                 peer
-host    all       postgres       all       reject
-host    all       sandbox_admin  samenet   scram-sha-256
-host    sameuser  all            samenet   scram-sha-256
-host    all       all            all       reject
+# Feature 018 (ADR-0018): a worksheet's read-only role ro_<id> may reach run_<id> databases
+# only; `sameuser` can't express that, and CONNECT (granted on its own database) decides which.
+# TYPE  DATABASE               USER                 ADDRESS   METHOD
+local   all                    postgres                       peer
+host    all                    postgres             all       reject
+host    all                    sandbox_admin        samenet   scram-sha-256
+host    /^run_[0-9a-f]{32}$    /^ro_[0-9a-f]{32}$   samenet   scram-sha-256
+host    sameuser               all                  samenet   scram-sha-256
+host    all                    all                  all       reject
 HBA
 
 cat >> "$PGDATA/postgresql.conf" <<'CONF'

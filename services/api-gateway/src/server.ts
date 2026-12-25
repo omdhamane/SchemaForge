@@ -29,6 +29,8 @@ export const DEFAULT_SANDBOX_RATE_LIMIT_PER_MINUTE = 30;
 export const DEFAULT_SANDBOX_API_RATE_LIMIT_PER_MINUTE = 240;
 /** Feature 013: a session start waits for the sandbox database (script deadline 30 s plus setup). */
 export const DEFAULT_SANDBOX_API_TIMEOUT_MS = 60_000;
+/** Feature 018: SQL Worksheet requests per client per minute (queries, starts, cancels, ends). */
+export const DEFAULT_WORKSHEET_RATE_LIMIT_PER_MINUTE = 120;
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -73,6 +75,7 @@ export interface GatewayOptions {
   sandboxRateLimitPerMinute?: number;
   sandboxApiRateLimitPerMinute?: number;
   sandboxApiTimeoutMs?: number;
+  worksheetRateLimitPerMinute?: number;
 }
 
 const API_ROUTES = ["/api/v1/validate", "/api/v1/generate-sql"] as const;
@@ -144,7 +147,7 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
     if (
       (error.code === "FST_ERR_CTP_BODY_TOO_LARGE" || error.statusCode === 413) &&
       (request.url.startsWith("/api/v1/auth/") ||
-        /\/(sandbox-runs|api-sessions)(\/|$|\?)/.test(request.url))
+        /\/(sandbox-runs|api-sessions|worksheet-sessions)(\/|$|\?)/.test(request.url))
     ) {
       // Small JSON requests (identity, feature 005 sandbox runs): not a model document.
       return sendError(request, reply, 413, "REQUEST_TOO_LARGE");
@@ -274,6 +277,8 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
     ),
     sandboxApiRateLimitPerMinute:
       options.sandboxApiRateLimitPerMinute ?? DEFAULT_SANDBOX_API_RATE_LIMIT_PER_MINUTE,
+    worksheetRateLimitPerMinute:
+      options.worksheetRateLimitPerMinute ?? DEFAULT_WORKSHEET_RATE_LIMIT_PER_MINUTE,
     sandboxUrl: options.sandboxUrl,
     sandboxRateLimitPerMinute:
       options.sandboxRateLimitPerMinute ?? DEFAULT_SANDBOX_RATE_LIMIT_PER_MINUTE,

@@ -25,6 +25,8 @@ RUN apk add --no-cache --upgrade 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' 'lib
 
 COPY sf-entrypoint.sh /usr/local/bin/sf-entrypoint.sh
 COPY initdb/10-sandbox.sh /docker-entrypoint-initdb.d/10-sandbox.sh
+# Feature 018 (ADR-0018): the hardened worksheet template and GRANT SET ON PARAMETER.
+COPY initdb/20-worksheet.sh /docker-entrypoint-initdb.d/20-worksheet.sh
 
 # Remove every extension but plpgsql: its control and SQL files, and the module of the same
 # name. Then the run as postgres (70:70) from the start, like infra/postgres: no gosu.
@@ -37,7 +39,8 @@ RUN set -eu; \
     done; \
     test "$(ls "$share"/*.control)" = "$share/plpgsql.control"; \
     rm -f /usr/local/bin/gosu; \
-    chmod 0555 /usr/local/bin/sf-entrypoint.sh /docker-entrypoint-initdb.d/10-sandbox.sh; \
+    chmod 0555 /usr/local/bin/sf-entrypoint.sh /docker-entrypoint-initdb.d/10-sandbox.sh \
+      /docker-entrypoint-initdb.d/20-worksheet.sh; \
     install -d -o 70 -g 70 -m 0750 /run/sf-sandbox-db
 
 # The data directory is a subdirectory of the tmpfs mount, so initdb creates it and owns it

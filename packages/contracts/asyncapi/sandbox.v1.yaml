@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: SchemaForge sandbox messages
-  version: 1.2.0
+  version: 1.3.0
   description: >
     Messages between sandbox-orchestrator and sandbox-worker on RabbitMQ (feature 005, research R6,
     R10, R13, R16). Every message carries the Constitution III.5 envelope. The broker verifies the
@@ -46,6 +46,8 @@ channels:
       (amq.rabbitmq.reply-to): the worker answers with ApiSessionStarted.
     messages:
       apiSessionStartRequested: { $ref: "#/components/messages/ApiSessionStartRequested" }
+      worksheetSessionStartRequested:
+        { $ref: "#/components/messages/WorksheetSessionStartRequested" }
   apiWorker:
     address: sandbox.api.worker-{workerId}
     parameters:
@@ -58,12 +60,17 @@ channels:
     messages:
       apiCallRequested: { $ref: "#/components/messages/ApiCallRequested" }
       apiSessionEndRequested: { $ref: "#/components/messages/ApiSessionEndRequested" }
+      worksheetQueryRequested: { $ref: "#/components/messages/WorksheetQueryRequested" }
+      worksheetQueryCancelRequested: { $ref: "#/components/messages/WorksheetQueryCancelRequested" }
+      worksheetSessionEndRequested: { $ref: "#/components/messages/WorksheetSessionEndRequested" }
   apiReplies:
     address: amq.rabbitmq.reply-to
     description: Feature 013. RabbitMQ direct reply-to; only the requesting channel receives the reply.
     messages:
       apiSessionStarted: { $ref: "#/components/messages/ApiSessionStarted" }
       apiCallAnswered: { $ref: "#/components/messages/ApiCallAnswered" }
+      worksheetSessionStarted: { $ref: "#/components/messages/WorksheetSessionStarted" }
+      worksheetQueryAnswered: { $ref: "#/components/messages/WorksheetQueryAnswered" }
 operations:
   publishRun:
     action: send
@@ -104,6 +111,21 @@ operations:
   answerApiCall:
     action: receive
     channel: { $ref: "#/channels/apiWorker" }
+  requestWorksheetSession:
+    action: send
+    channel: { $ref: "#/channels/apiStart" }
+    summary: Feature 018. Start a worksheet session (same queue as API sessions).
+    reply:
+      channel: { $ref: "#/channels/apiReplies" }
+  requestWorksheetQuery:
+    action: send
+    channel: { $ref: "#/channels/apiWorker" }
+    summary: Feature 018. Run one gated query on the session's worker.
+    reply:
+      channel: { $ref: "#/channels/apiReplies" }
+  answerWorksheetQuery:
+    action: receive
+    channel: { $ref: "#/channels/apiWorker" }
 components:
   # One JSON Schema 2020-12 file per message (Constitution III.2). Each carries the III.5 envelope
   # (eventId, eventType, eventVersion, occurredAt, correlationId, projectId, idempotencyKey) inline,
@@ -128,3 +150,15 @@ components:
       payload: { $ref: "./schemas/api-call-answered.json" }
     ApiSessionEndRequested:
       payload: { $ref: "./schemas/api-session-end-requested.json" }
+    WorksheetSessionStartRequested:
+      payload: { $ref: "./schemas/worksheet-session-start-requested.json" }
+    WorksheetSessionStarted:
+      payload: { $ref: "./schemas/worksheet-session-started.json" }
+    WorksheetQueryRequested:
+      payload: { $ref: "./schemas/worksheet-query-requested.json" }
+    WorksheetQueryAnswered:
+      payload: { $ref: "./schemas/worksheet-query-answered.json" }
+    WorksheetQueryCancelRequested:
+      payload: { $ref: "./schemas/worksheet-query-cancel-requested.json" }
+    WorksheetSessionEndRequested:
+      payload: { $ref: "./schemas/worksheet-session-end-requested.json" }

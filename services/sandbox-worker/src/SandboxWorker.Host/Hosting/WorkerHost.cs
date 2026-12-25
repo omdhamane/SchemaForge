@@ -55,6 +55,15 @@ public static class WorkerHost
             provider.GetRequiredService<IApiDatabase>(),
             provider.GetRequiredService<RunsInFlight>(),
             provider.GetRequiredService<TimeProvider>()));
+        // Feature 018 (ADR-0018): worksheet sessions, with the per-worker query budget (FR-031).
+        services.AddSingleton<IWorksheetDatabase>(provider => provider.GetRequiredService<NpgsqlSandboxDatabase>());
+        var worksheetPerWorker = Int("SF_SANDBOX_WORKSHEET_CONCURRENT_PER_WORKER", 4);
+        services.AddSingleton(provider => new WorksheetSessions(
+            provider.GetRequiredService<ISandboxDatabase>(),
+            provider.GetRequiredService<IWorksheetDatabase>(),
+            provider.GetRequiredService<RunsInFlight>(),
+            provider.GetRequiredService<TimeProvider>(),
+            worksheetPerWorker));
         if (!string.Equals(configuration["SF_WORKER_CONSUME"], "false", StringComparison.Ordinal))
         {
             services.AddHostedService<ControlConsumer>();
