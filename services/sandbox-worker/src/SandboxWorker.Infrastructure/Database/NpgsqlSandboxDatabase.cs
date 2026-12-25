@@ -61,6 +61,25 @@ public sealed record SandboxDbSettings(string Host, int Port, string AdminPasswo
         IncludeErrorDetail = true,
         GssEncryptionMode = GssEncryptionMode.Disable,
     }.ConnectionString;
+
+    /// <summary>
+    /// Feature 018: a worksheet query's connection, as the session's read-only role in the
+    /// session's database. The watchdog bounds the query; Npgsql's own timeout must not fire first.
+    /// </summary>
+    public string ReaderConnectionString(RunDatabase session, WorksheetReader reader) => new NpgsqlConnectionStringBuilder
+    {
+        Host = Host,
+        Port = Port,
+        Database = session.Name,
+        Username = reader.Name,
+        Password = reader.Password,
+        Pooling = false,
+        Timeout = 5,
+        CommandTimeout = 0,
+        ApplicationName = "sandbox-worksheet",
+        IncludeErrorDetail = false,
+        GssEncryptionMode = GssEncryptionMode.Disable,
+    }.ConnectionString;
 }
 
 /// <summary>
@@ -69,7 +88,7 @@ public sealed record SandboxDbSettings(string Host, int Port, string AdminPasswo
 /// <c>run_[0-9a-f]{32}</c> before use; nothing from the message reaches a statement except the
 /// script, and the script only ever runs as the run role in the run database.
 /// </summary>
-public sealed partial class NpgsqlSandboxDatabase(SandboxDbSettings settings, TimeProvider clock) : ISandboxDatabase, IApiDatabase
+public sealed partial class NpgsqlSandboxDatabase(SandboxDbSettings settings, TimeProvider clock) : ISandboxDatabase, IApiDatabase, IWorksheetDatabase
 {
     /// <summary>
     /// Feature 013 (ADR-0017): one API runner statement. The SQL text is the runner's (quoted
@@ -109,7 +128,20 @@ public sealed partial class NpgsqlSandboxDatabase(SandboxDbSettings settings, Ti
     [GeneratedRegex("^run_[0-9a-f]{32}$")]
     private static partial Regex RunName();
 
-    public async Task<bool> ProvisionAsync(RunDatabase run, CancellationToken cancellationToken)
+    [GeneratedRegex("^ro_[0-9a-f]{32}$")]
+    private static partial Regex ReaderName();
+
+    /// <summary>The hardened template worksheet databases are cloned from (infra/sandbox-db/initdb/20-worksheet.sh).</summary>
+    public const string WorksheetTemplate = "sf_worksheet_template";
+
+    public Task<bool> ProvisionAsync(RunDatabase run, CancellationToken cancellationToken) =>
+        ProvisionAsync(run, "template0", cancellationToken);
+
+    /// <summary>Feature 018: a run-style database cloned from the hardened worksheet template.</summary>
+    public Task<bool> ProvisionWorksheetAsync(RunDatabase run, CancellationToken cancellationToken) =>
+        ProvisionAsync(run, WorksheetTemplate, cancellationToken);
+
+    private async Task<bool> ProvisionAsync(RunDatabase run, string template, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);
         var name = Checked(run.Name);
@@ -135,7 +167,7 @@ public sealed partial class NpgsqlSandboxDatabase(SandboxDbSettings settings, Ti
                 $"ALTER ROLE \"{name}\" SET search_path = public").ConfigureAwait(false);
             try
             {
-                await ExecuteAsync(admin, cancellationToken, $"CREATE DATABASE \"{name}\" OWNER {SandboxDbSettings.Admin} TEMPLATE template0 ENCODING 'UTF8'").ConfigureAwait(false);
+                await ExecuteAsync(admin, cancellationToken, $"CREATE DATABASE \"{name}\" OWNER {SandboxDbSettings.Admin} TEMPLATE {template} ENCODING 'UTF8'").ConfigureAwait(false);
             }
             catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.DuplicateDatabase)
             {
@@ -272,21 +304,24 @@ public sealed partial class NpgsqlSandboxDatabase(SandboxDbSettings settings, Ti
     public async Task TeardownAsync(string runName, CancellationToken cancellationToken)
     {
         var name = Checked(runName);
+        var reader = "ro_" + name["run_".Length..];
         for (var attempt = 1; ; attempt++)
         {
             try
             {
                 await using var admin = new NpgsqlConnection(settings.AdminConnectionString());
                 await admin.OpenAsync(cancellationToken).ConfigureAwait(false);
-                await using (var terminate = new NpgsqlCommand("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = $1 OR datname = $1", admin))
+                await using (var terminate = new NpgsqlCommand("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = $1 OR usename = $2 OR datname = $1", admin))
                 {
                     terminate.Parameters.AddWithValue(name);
+                    terminate.Parameters.AddWithValue(reader);
                     await terminate.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
                 }
 
                 await ExecuteAsync(admin, cancellationToken,
                     $"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)",
-                    $"DROP ROLE IF EXISTS \"{name}\"").ConfigureAwait(false);
+                    $"DROP ROLE IF EXISTS \"{name}\"",
+                    $"DROP ROLE IF EXISTS \"{reader}\"").ConfigureAwait(false);
                 return;
             }
             catch (Exception exception) when (attempt < 3 && exception is NpgsqlException or IOException)
@@ -318,7 +353,10 @@ public sealed partial class NpgsqlSandboxDatabase(SandboxDbSettings settings, Ti
         await using var admin = new NpgsqlConnection(settings.AdminConnectionString());
         await admin.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = new NpgsqlCommand(
-            "SELECT datname FROM pg_database WHERE datname ~ '^run_[0-9a-f]{32}$' UNION SELECT rolname FROM pg_roles WHERE rolname ~ '^run_[0-9a-f]{32}$' ORDER BY 1",
+            "SELECT datname FROM pg_database WHERE datname ~ '^run_[0-9a-f]{32}$' UNION SELECT rolname FROM pg_roles WHERE rolname ~ '^run_[0-9a-f]{32}$' " +
+            // Feature 018: a worksheet's read-only role ro_<id> is listed as its run_<id>, so the
+            // sweeper checks the session's in-flight name and the teardown drops both roles.
+            "UNION SELECT 'run_' || substr(rolname, 4) FROM pg_roles WHERE rolname ~ '^ro_[0-9a-f]{32}$' ORDER BY 1",
             admin);
         var names = new List<string>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -329,6 +367,195 @@ public sealed partial class NpgsqlSandboxDatabase(SandboxDbSettings settings, Ti
 
         return names;
     }
+
+    /// <summary>
+    /// Feature 018 (ADR-0018 decision 3): the read-only role. Created by sandbox_admin with its
+    /// defaults and CONNECT on its own database only; USAGE on public from sandbox_admin (the
+    /// schema's owner); SELECT on the session's tables from the run role (their owner), which also
+    /// takes EXECUTE on its functions away from PUBLIC.
+    /// </summary>
+    public async Task CreateReaderAsync(RunDatabase run, WorksheetReader reader, WorksheetLimits limits, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(limits);
+        var name = Checked(run.Name);
+        var ro = ReaderName().IsMatch(reader.Name) && reader.Name[3..] == name[4..]
+            ? reader.Name
+            : throw new ArgumentException("Not this session's reader name.", nameof(reader));
+        if (reader.Password.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '-' or '_')))
+        {
+            throw new ArgumentException("A reader password is base64url.", nameof(reader));
+        }
+
+        var inv = CultureInfo.InvariantCulture;
+        await using (var admin = new NpgsqlConnection(settings.AdminConnectionString()))
+        {
+            await admin.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await ExecuteAsync(admin, cancellationToken,
+                string.Create(inv, $"CREATE ROLE \"{ro}\" LOGIN PASSWORD '{reader.Password}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS CONNECTION LIMIT {limits.ConcurrentPerUser}"),
+                $"ALTER ROLE \"{ro}\" SET default_transaction_read_only = on",
+                string.Create(inv, $"ALTER ROLE \"{ro}\" SET statement_timeout = '{limits.TimeoutMs}ms'"),
+                string.Create(inv, $"ALTER ROLE \"{ro}\" SET transaction_timeout = '{limits.TimeoutMs + 5000}ms'"),
+                string.Create(inv, $"ALTER ROLE \"{ro}\" SET idle_in_transaction_session_timeout = '{WorksheetLimits.IdleInTransactionSeconds}s'"),
+                string.Create(inv, $"ALTER ROLE \"{ro}\" SET lock_timeout = '{WorksheetLimits.LockTimeoutSeconds}s'"),
+                $"ALTER ROLE \"{ro}\" SET work_mem = '{WorksheetLimits.WorkMem}'",
+                $"ALTER ROLE \"{ro}\" SET search_path = public",
+                $"ALTER ROLE \"{ro}\" SET temp_file_limit = '{WorksheetLimits.TempFileLimit}'",
+                $"GRANT CONNECT ON DATABASE \"{name}\" TO \"{ro}\"").ConfigureAwait(false);
+        }
+
+        await using (var inRun = new NpgsqlConnection(settings.AdminConnectionString(name)))
+        {
+            await inRun.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await ExecuteAsync(inRun, cancellationToken, $"GRANT USAGE ON SCHEMA public TO \"{ro}\"").ConfigureAwait(false);
+        }
+
+        await using (var owner = new NpgsqlConnection(settings.RunConnectionString(run)))
+        {
+            await owner.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await ExecuteAsync(owner, cancellationToken,
+                $"GRANT SELECT ON ALL TABLES IN SCHEMA public TO \"{ro}\"",
+                "REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC").ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Feature 018 (ADR-0018 decisions 1 and 7): one worksheet query as the read-only role.
+    /// <c>BEGIN READ ONLY</c> and the <c>SET LOCAL</c>s are fixed text. The query goes in one
+    /// prepared <c>DECLARE … CURSOR</c> with a positional parameter, so Npgsql sends it as it is
+    /// over the extended protocol and never splits it on <c>;</c> (a second statement is 42601).
+    /// Rows are fetched 500 at a time, read as PostgreSQL's text output, up to the row and byte
+    /// caps; then <c>ROLLBACK</c>. The watchdog cancels at the time limit and terminates 2 s later;
+    /// <paramref name="cancel"/> (the user's Cancel, or the session ending) stops it the same way.
+    /// </summary>
+    public async Task<WorksheetOutcome> QueryAsync(RunDatabase run, WorksheetReader reader, string sql, WorksheetLimits limits, Sanitizer sanitizer, CancellationToken cancel, CancellationToken stopping)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(sql);
+        ArgumentNullException.ThrowIfNull(limits);
+        ArgumentNullException.ThrowIfNull(sanitizer);
+        _ = Checked(run.Name);
+        var started = clock.GetTimestamp();
+        await using var connection = new NpgsqlConnection(settings.ReaderConnectionString(run, reader));
+        try
+        {
+            await connection.OpenAsync(stopping).ConfigureAwait(false);
+        }
+        catch (PostgresException exception)
+        {
+            return new WorksheetOutcome(null, WorksheetRunner.Failed(Error(exception), sql, sanitizer, limits), 0);
+        }
+
+        var backend = connection.ProcessID;
+        WorksheetRows? rows = null;
+        async Task RunAsync()
+        {
+            var inv = CultureInfo.InvariantCulture;
+            await ExecuteAsync(connection, CancellationToken.None,
+                "BEGIN READ ONLY",
+                string.Create(inv, $"SET LOCAL statement_timeout = '{limits.TimeoutMs}ms'"),
+                $"SET LOCAL work_mem = '{WorksheetLimits.WorkMem}'",
+                string.Create(inv, $"SET LOCAL idle_in_transaction_session_timeout = '{WorksheetLimits.IdleInTransactionSeconds}s'"),
+                string.Create(inv, $"SET LOCAL lock_timeout = '{WorksheetLimits.LockTimeoutSeconds}s'")).ConfigureAwait(false);
+            await using (var declare = new NpgsqlCommand(WorksheetRunner.Declare(sql), connection))
+            {
+                // Positional (unnamed) parameter: raw SQL mode, no client-side parsing or splitting.
+                declare.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Integer, Value = 0 });
+                await declare.ExecuteNonQueryAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+
+            rows = await FetchAsync(connection, limits).ConfigureAwait(false);
+            await ExecuteAsync(connection, CancellationToken.None, "ROLLBACK").ConfigureAwait(false);
+        }
+
+        var execution = RunAsync();
+        var stoppedBy = await WatchAsync(execution, backend, new DeadlinePolicy(limits.Timeout), started, cancel, stopping).ConfigureAwait(false);
+        var stop = stoppedBy switch
+        {
+            Outcome.Cancelled => WorksheetStop.Cancelled,
+            Outcome.TimedOut => WorksheetStop.Timeout,
+            _ => WorksheetStop.None,
+        };
+        long Elapsed() => (long)clock.GetElapsedTime(started).TotalMilliseconds;
+        try
+        {
+            await execution.ConfigureAwait(false);
+            return stop == WorksheetStop.None
+                ? new WorksheetOutcome(rows, null, Elapsed())
+                : new WorksheetOutcome(null, WorksheetRunner.Stopped(stop, limits), Elapsed());
+        }
+        catch (PostgresException exception)
+        {
+            return new WorksheetOutcome(null, stop == WorksheetStop.None ? WorksheetRunner.Failed(Error(exception), sql, sanitizer, limits) : WorksheetRunner.Stopped(stop, limits), Elapsed());
+        }
+        catch (Exception exception) when (exception is NpgsqlException or IOException or InvalidOperationException)
+        {
+            // The connection broke without a PostgreSQL error: the watchdog terminated it, or the
+            // server ended the backend.
+            return new WorksheetOutcome(null, stop == WorksheetStop.None
+                ? new WorksheetFailure(WorksheetRunner.Error, "The connection to the sandbox database was lost.")
+                : WorksheetRunner.Stopped(stop, limits), Elapsed());
+        }
+    }
+
+    private static async Task<WorksheetRows> FetchAsync(NpgsqlConnection connection, WorksheetLimits limits)
+    {
+        IReadOnlyList<WorksheetColumnInfo>? columns = null;
+        var rows = new List<IReadOnlyList<string?>>();
+        var bytes = 0L;
+        string? truncated = null;
+        while (truncated is null)
+        {
+            // One more row than the cap, so a result of exactly maxRows isn't marked truncated.
+            var batch = Math.Min(WorksheetLimits.FetchBatch, limits.MaxRows + 1 - rows.Count);
+            await using var fetch = new NpgsqlCommand(string.Create(CultureInfo.InvariantCulture, $"FETCH FORWARD {batch} FROM {WorksheetRunner.CursorName}"), connection)
+            {
+                // PostgreSQL's text output for every value, whatever its type.
+                AllResultTypesAreUnknown = true,
+            };
+            await using var reader = await fetch.ExecuteReaderAsync(CancellationToken.None).ConfigureAwait(false);
+            columns ??= [.. Enumerable.Range(0, reader.FieldCount).Select(i => new WorksheetColumnInfo(reader.GetName(i), reader.GetDataTypeName(i)))];
+            var read = 0;
+            while (await reader.ReadAsync(CancellationToken.None).ConfigureAwait(false))
+            {
+                read++;
+                if (rows.Count == limits.MaxRows)
+                {
+                    truncated = "rows";
+                    break;
+                }
+
+                var row = new string?[reader.FieldCount];
+                var cost = 0;
+                for (var i = 0; i < row.Length; i++)
+                {
+                    row[i] = reader.IsDBNull(i) ? null : reader.GetString(i);
+                    cost += WorksheetRunner.Cost(row[i]);
+                }
+
+                if (bytes + cost > limits.MaxBytes)
+                {
+                    truncated = "bytes";
+                    break;
+                }
+
+                bytes += cost;
+                rows.Add(row);
+            }
+
+            if (truncated is null && read < batch)
+            {
+                break; // the cursor is exhausted
+            }
+        }
+
+        return new WorksheetRows(columns ?? [], rows, truncated);
+    }
+
+    private static DatabaseError Error(PostgresException exception) =>
+        new(exception.Severity, exception.SqlState, exception.MessageText, exception.Detail, exception.Hint, exception.Position);
 
     /// <summary>
     /// Enforces the deadline and the cancel request from outside the session (research R4): cancel

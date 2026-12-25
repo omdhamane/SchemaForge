@@ -15,7 +15,8 @@ public sealed record LogEntryData(DateTimeOffset At, string Kind, string Message
 /// two passes (the orchestrator runs the second). From a database error it keeps severity,
 /// SQLSTATE, message, detail, hint and the script line and column; it drops the C source file and
 /// line, routine, where, internal query and position. In every kept string it replaces the run's
-/// role and database name with <c>run</c>, the admin role names with <c>admin</c>, and redacts
+/// role and database name with <c>run</c>, a worksheet's read-only role with <c>reader</c>, the
+/// admin role names with <c>admin</c>, and redacts
 /// addresses, the stack's service names, <c>host:port</c> pairs, absolute paths and version
 /// strings. Text from the user's model is kept as it is.
 /// </summary>
@@ -36,6 +37,10 @@ public sealed partial class Sanitizer(string runName)
     [GeneratedRegex(@"\brun_[0-9a-f]{32}\b")]
     private static partial Regex RunNames();
 
+    // Feature 018: a worksheet session's read-only role.
+    [GeneratedRegex(@"\bro_[0-9a-f]{32}\b")]
+    private static partial Regex ReaderNames();
+
     [GeneratedRegex(@"\b(?:sandbox_admin|postgres)\b")]
     private static partial Regex AdminNames();
 
@@ -48,6 +53,7 @@ public sealed partial class Sanitizer(string runName)
         var result = Version().Replace(text, "PostgreSQL 17");
         result = result.Replace(runName, "run", StringComparison.Ordinal);
         result = RunNames().Replace(result, "run");
+        result = ReaderNames().Replace(result, "reader");
         result = AdminNames().Replace(result, "admin");
         result = Paths().Replace(result, PathMark);
         result = Addresses().Replace(result, Redacted);

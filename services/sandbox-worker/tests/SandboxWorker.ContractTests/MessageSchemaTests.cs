@@ -30,7 +30,7 @@ public sealed class MessageSchemaTests
     {
         var assembly = typeof(MessageSchemas).Assembly;
         var files = Directory.EnumerateFiles(SchemaDir, "*.json").Select(Path.GetFileName).Order(StringComparer.Ordinal).ToList();
-        Assert.Equal(11, files.Count);
+        Assert.Equal(17, files.Count);
         foreach (var file in files)
         {
             using var stream = assembly.GetManifestResourceStream($"SandboxSchemas.{file}");
@@ -181,6 +181,81 @@ public sealed class MessageSchemaTests
         var withSql = JsonSerializer.SerializeToNode(call)!.AsObject();
         withSql["sql"] = "DROP TABLE a";
         Assert.False(MessageSchemas.IsValid("ApiCallRequested", JsonSerializer.SerializeToElement(withSql)));
+    }
+
+    [Fact]
+    public void WorksheetMessages_MatchTheirSchemas()
+    {
+        var start = new SchemaForge.Contracts.SandboxMessages.WorksheetSessionStartRequested
+        {
+            EventId = Guid.CreateVersion7(),
+            EventType = "WorksheetSessionStartRequested",
+            EventVersion = 1,
+            OccurredAt = Now,
+            CorrelationId = "corr-1",
+            ProjectId = Job.ProjectId,
+            IdempotencyKey = $"{Job.RunId}:WorksheetSessionStartRequested",
+            SessionId = Job.RunId,
+            OwnerId = Guid.CreateVersion7(),
+            Revision = 1,
+            Script = Job.Script,
+            ScriptSha256 = Job.ScriptSha256,
+            Limits = new SchemaForge.Contracts.SandboxMessages.WorksheetStartLimits { LifetimeSeconds = 900, ScriptSeconds = 30, TimeoutMs = 30000, MaxRows = 10000, MaxBytes = 5242880, ConcurrentPerUser = 2 },
+        };
+        AssertValid("WorksheetSessionStartRequested", JsonSerializer.SerializeToUtf8Bytes(start));
+        var tables = new List<WorksheetTableInfo> { new("a", [new WorksheetColumnInfo("id", "bigint"), new WorksheetColumnInfo("név", "text")]) };
+        AssertValid("WorksheetSessionStarted", ApiConsumer.WorksheetStarted(start, "main", new WorksheetStartResult(true, null, tables), Now));
+        AssertValid("WorksheetSessionStarted", ApiConsumer.WorksheetStarted(start, "main", WorksheetStartResult.Failed("The script failed."), Now));
+
+        var query = new SchemaForge.Contracts.SandboxMessages.WorksheetQueryRequested
+        {
+            EventId = Guid.CreateVersion7(),
+            EventType = "WorksheetQueryRequested",
+            EventVersion = 1,
+            OccurredAt = Now,
+            CorrelationId = "corr-1",
+            ProjectId = Job.ProjectId,
+            IdempotencyKey = $"{Job.RunId}:WorksheetQueryRequested",
+            SessionId = Job.RunId,
+            QueryId = Job.RunId,
+            Sql = "SELECT 'é😀', NULL",
+        };
+        AssertValid("WorksheetQueryRequested", JsonSerializer.SerializeToUtf8Bytes(query));
+        var rows = new WorksheetRows([new("?column?", "text"), new("?column?", "text")], [["é😀", null]], "rows");
+        var answered = ApiConsumer.QueryAnswered(query, new WorksheetOutcome(rows, null, 12), Now);
+        AssertValid("WorksheetQueryAnswered", answered);
+        Assert.Contains("\"é", System.Text.Encoding.UTF8.GetString(answered), StringComparison.Ordinal);
+        AssertValid("WorksheetQueryAnswered", ApiConsumer.QueryAnswered(query, new WorksheetOutcome(null, new WorksheetFailure("QUERY_ERROR", "division by zero", new WorksheetPositionInfo(7, 1, 8)), 3), Now));
+        AssertValid("WorksheetQueryAnswered", ApiConsumer.QueryAnswered(query, new WorksheetOutcome(null, new WorksheetFailure("WORKSHEET_CAPACITY", "busy"), 0), Now));
+
+        foreach (var (type, name) in new[] { ("WorksheetQueryCancelRequested", "WorksheetQueryCancelRequested"), ("WorksheetSessionEndRequested", "WorksheetSessionEndRequested") })
+        {
+            var node = new JsonObject
+            {
+                ["eventId"] = Guid.CreateVersion7().ToString(),
+                ["eventType"] = name,
+                ["eventVersion"] = 1,
+                ["occurredAt"] = Now.ToString("O"),
+                ["correlationId"] = "corr-1",
+                ["projectId"] = Job.ProjectId.ToString(),
+                ["idempotencyKey"] = $"{Job.RunId}:{name}",
+                ["sessionId"] = Job.RunId.ToString(),
+            };
+            if (type == "WorksheetQueryCancelRequested")
+            {
+                node["queryId"] = Job.RunId.ToString();
+            }
+            else
+            {
+                node["reason"] = "closed";
+            }
+
+            Assert.True(MessageSchemas.IsValid(type, JsonSerializer.SerializeToElement(node)), type);
+        }
+
+        var tooLong = JsonSerializer.SerializeToNode(query)!.AsObject();
+        tooLong["sql"] = new string('x', 102_401);
+        Assert.False(MessageSchemas.IsValid("WorksheetQueryRequested", JsonSerializer.SerializeToElement(tooLong)));
     }
 }
 
