@@ -27,6 +27,8 @@ const app = buildServer({
   sandboxTokenFile: process.env.SF_SANDBOX_TOKEN_FILE ?? "/run/sf-sandbox-orchestrator/token",
   ...positiveInt("SF_SANDBOX_RATE_LIMIT_PER_MINUTE", "sandboxRateLimitPerMinute"),
   ...positiveInt("SF_SANDBOX_API_RATE_LIMIT_PER_MINUTE", "sandboxApiRateLimitPerMinute"),
+  // Feature 018 (ADR-0018).
+  ...positiveInt("SF_SANDBOX_WORKSHEET_RATE_LIMIT_PER_MINUTE", "worksheetRateLimitPerMinute"),
 });
 
 const port = Number(process.env.PORT ?? 8081);

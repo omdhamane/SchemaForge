@@ -10,6 +10,7 @@
  * | DELETE /api/v1/projects/:id (feature 015) | sandbox-orchestrator, then project-service | required | dropped |
  * | POST, GET /api/v1/projects/:id/sandbox-runs[/:runId[/script, /cancel]] | sandbox-orchestrator | required | dropped |
  * | POST /api/v1/projects/:id/api-sessions; GET, DELETE …/:sessionId; GET …/openapi.json; GET, POST …/rest/:table; GET, PATCH, DELETE …/rest/:table/:key | sandbox-orchestrator | required | dropped |
+ * | POST /api/v1/projects/:id/worksheet-sessions; GET, DELETE …/:sessionId; POST …/queries; DELETE …/queries/:queryId | sandbox-orchestrator | required | dropped |
  *
  * The sandbox routes (feature 005, research R15) are more specific than the projects wildcard, so
  * the router picks them first. Run requests have their own per-client limit; reads and cancel
@@ -17,6 +18,10 @@
  *
  * API sessions (feature 013, ADR-0017) have their own per-client limit and a longer upstream
  * timeout: a start waits for the sandbox to create the database (up to about 45 s).
+ *
+ * SQL Worksheet sessions (feature 018, ADR-0018) are forwarded the same way, with their own
+ * per-client limit; a query waits for its 30 s timeout at most. The gateway never reads the SQL:
+ * the orchestrator and the schema engine check it.
  *
  * Anything else under /api is answered 404 by the server's not-found handler.
  */
@@ -34,6 +39,8 @@ export const AUTH_BODY_LIMIT = 64 * 1024;
 export const SANDBOX_BODY_LIMIT = 1024;
 /** A call of an API session's generated API carries a JSON body of at most 64 KB (feature 013, FR-020). */
 export const SANDBOX_API_BODY_LIMIT = 64 * 1024;
+/** A worksheet query is `{ queryId, sql }`; the orchestrator limits the SQL to 100 KB (feature 018). */
+export const WORKSHEET_QUERY_BODY_LIMIT = 256 * 1024;
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -56,6 +63,8 @@ export interface Mvp2Routes {
   /** Feature 013: the orchestrator again, with the API sessions' longer timeout. */
   sandboxApi: Upstream;
   sandboxApiRateLimitPerMinute: number;
+  /** Feature 018: the SQL Worksheet's per-client limit. */
+  worksheetRateLimitPerMinute: number;
   telemetry: Telemetry;
 }
 
@@ -268,5 +277,24 @@ export async function registerMvp2Routes(app: FastifyInstance, options: Mvp2Rout
     scope.get(`${SESSIONS}/:sessionId/rest/:table/:key`, small, toSandboxApi);
     scope.patch(`${SESSIONS}/:sessionId/rest/:table/:key`, large, toSandboxApi);
     scope.delete(`${SESSIONS}/:sessionId/rest/:table/:key`, small, toSandboxApi);
+  });
+
+  // SQL Worksheet sessions (feature 018): their own per-client limit; the orchestrator keeps the
+  // per-user session and query quotas and the per-worker budget (Constitution II.4).
+  const WORKSHEETS = "/api/v1/projects/:projectId/worksheet-sessions";
+  await app.register(async (scope) => {
+    traced(scope);
+    await scope.register(rateLimit, {
+      max: options.worksheetRateLimitPerMinute,
+      timeWindow: 60_000,
+      errorResponseBuilder: (_request, context) => ({ statusCode: 429, ttl: context.ttl }),
+    });
+    const small = { bodyLimit: SANDBOX_BODY_LIMIT, preHandler: guard(true) };
+    const query = { bodyLimit: WORKSHEET_QUERY_BODY_LIMIT, preHandler: guard(true) };
+    scope.post(WORKSHEETS, small, toSandboxApi);
+    scope.get(`${WORKSHEETS}/:sessionId`, small, toSandboxApi);
+    scope.delete(`${WORKSHEETS}/:sessionId`, small, toSandboxApi);
+    scope.post(`${WORKSHEETS}/:sessionId/queries`, query, toSandboxApi);
+    scope.delete(`${WORKSHEETS}/:sessionId/queries/:queryId`, small, toSandboxApi);
   });
 }
