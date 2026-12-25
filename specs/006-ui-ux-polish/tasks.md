@@ -519,7 +519,7 @@ focused table at each edge stays visible (spec US6).
 - [X] T059 [P] (VII.4) Update `apps/web/README.md` (if present) or the root `README.md` editor
   section: undo/redo, in-place editing, Enter-adds-column, Search Nodes, Move…, and the dashboard's
   recents and sort, with their shortcuts.
-- [ ] T060 (SC-008, V.8) Run [quickstart.md](quickstart.md) §2 – §7, including
+- [ ] T060 (SC-008, V.8) Run [quickstart.md](quickstart.md) §2 – §7, including — **Deferred 2026-12-25** (owner decision: v0.7.1 accepted as is; not run)
   `tools\verify.cmd full`, and record every result, failures included, in
   `checklists/quickstart-run.md`.
 

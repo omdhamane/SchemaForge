@@ -548,26 +548,26 @@ SC-009).
 
 ## Phase 10: Polish and cross-cutting concerns
 
-- [ ] T093 (FR-052) Complete check 8 of `verify-stack.mjs`: both services' health endpoints from inside the network, JSON logs with `correlationId`, and traces from both services in the collector's debug output
-- [ ] T094 (FR-052, SC-002, SC-008; IV.8) Extend the CI `container` job in `.github/workflows/ci.yml`:
+- [ ] T093 (FR-052) Complete check 8 of `verify-stack.mjs`: both services' health endpoints from inside the network, JSON logs with `correlationId`, and traces from both services in the collector's debug output — **Deferred 2026-12-25** (owner decision: v0.7.1 accepted as is; not run)
+- [ ] T094 (FR-052, SC-002, SC-008; IV.8) Extend the CI `container` job in `.github/workflows/ci.yml`: — **Deferred 2026-12-25** (owner decision: v0.7.1 accepted as is; not run)
   - build the three new images;
   - the Trivy HIGH/CRITICAL gate on them;
   - `docker compose up --wait`, `verify-stack`, `verify-isolation` and `e2e:container` (with the signed-in project of T089), with the same test limits and `compose-defaults` check as `tools/verify.cmd` (T007).
 
   Add Docker digest entries for the new base images to `.github/dependabot.yml`.
-- [ ] T095 [P] (SC-004, SC-005) Add performance tests in `apps/web/tests/perf/` (run by `playwright.perf.config.ts`):
+- [ ] T095 [P] (SC-004, SC-005) Add performance tests in `apps/web/tests/perf/` (run by `playwright.perf.config.ts`): — **Deferred 2026-12-25** (owner decision: v0.7.1 accepted as is; not run)
   - **SC-004**: 40 edits, measuring the time from the last edit until "Saved", p95 ≤ 5,000 ms.
   - **SC-005**: 20 opens of a project created from `FX/perf`, until the canvas shows the model, p95 ≤ 2,000 ms.
 
   Record the numbers in the perf report.
-- [ ] T096 [P] (FR-052; VII.4) Complete the documentation:
+- [ ] T096 [P] (FR-052; VII.4) Complete the documentation: — **Deferred 2026-12-25** (owner decision: v0.7.1 accepted as is; not run)
   - `IS/README.md` and `PS/README.md`: environment variables, migrate and probe commands, tests, credential volumes and the `down -v` note;
   - `services/api-gateway/README.md`: routes, new environment variables;
   - root `README.md`: architecture ✔ marks for identity-service and project-service, PostgreSQL in the infrastructure line, and sign-in instructions using `localhost`;
   - `.env.example`: only the optional new limits and timeout, no secrets.
-- [ ] T097 (SC-001 – SC-009; V.8) Run [quickstart.md](quickstart.md) §2 – §7 (`tools\verify.cmd full`, isolation, manual checks, perf) and record every result, including any failure as it is, in `specs/004-identity-projects/checklists/quickstart-run.md` (V.8)
-- [ ] T098 (FR-001 – FR-005, FR-040; X.4) Do the security review (X.4) of the authentication, authorization and cookie code against ASVS L2 V2 (authentication), V3 (sessions) and V4 (access control). Record the findings and fixes in `specs/004-identity-projects/checklists/security-review.md`.
-- [ ] T099 (I.4) Ask the project owner to accept ADR-0010 and ADR-0011, and change their status to Accepted only after approval
+- [ ] T097 (SC-001 – SC-009; V.8) Run [quickstart.md](quickstart.md) §2 – §7 (`tools\verify.cmd full`, isolation, manual checks, perf) and record every result, including any failure as it is, in `specs/004-identity-projects/checklists/quickstart-run.md` (V.8) — **Deferred 2026-12-25** (owner decision: v0.7.1 accepted as is; not run)
+- [ ] T098 (FR-001 – FR-005, FR-040; X.4) Do the security review (X.4) of the authentication, authorization and cookie code against ASVS L2 V2 (authentication), V3 (sessions) and V4 (access control). Record the findings and fixes in `specs/004-identity-projects/checklists/security-review.md`. — **Deferred 2026-12-25** (owner decision: v0.7.1 accepted as is; not run)
+- [X] T099 (I.4) Ask the project owner to accept ADR-0010 and ADR-0011, and change their status to Accepted only after approval (done: both Accepted 2026-11-12)
 
 ---
 

@@ -351,7 +351,7 @@ US5).
   - `WEB/README.md`: Import SQL;
   - the root `README.md` feature list;
   - the feature 001 traceability table (PRD-FR-012 now covered for SQL).
-- [ ] T044 (SC-001 – SC-007, X.7) Run [quickstart.md](quickstart.md) §2 – §7, including
+- [ ] T044 (SC-001 – SC-007, X.7) Run [quickstart.md](quickstart.md) §2 – §7, including — **Deferred 2026-12-25** (owner decision: v0.7.1 accepted as is; not run)
   `tools\verify.cmd full`, and record every result in `checklists/quickstart-run.md`.
 
 ---
