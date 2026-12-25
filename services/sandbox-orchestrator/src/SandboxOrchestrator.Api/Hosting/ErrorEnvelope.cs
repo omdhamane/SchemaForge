@@ -30,6 +30,10 @@ public static class ErrorEnvelope
         ["API_SESSION_ENDED"] = "This API session has ended. Start a new one.",
         ["API_SESSION_FAILED"] = "The schema couldn't be created in the sandbox.",
         ["API_SESSION_QUOTA"] = "You already have an API session.",
+        ["WORKSHEET_SESSION_NOT_FOUND"] = "Worksheet session not found.",
+        ["WORKSHEET_SESSION_ENDED"] = "This worksheet session has ended. Start a new one.",
+        ["WORKSHEET_SESSION_FAILED"] = "The schema couldn't be created in the sandbox.",
+        ["WORKSHEET_SESSION_QUOTA"] = "You already have a worksheet session.",
     };
 
     public static string MessageFor(string code) => Messages.TryGetValue(code, out var message) ? message : "Error.";

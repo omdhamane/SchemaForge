@@ -821,11 +821,8 @@ components:
       properties:
         name: { type: string }
         type:
-          {
-            type: string,
-            description: PostgreSQL's type name,
-            e.g. "integer" or "character varying".,
-          }
+          type: string
+          description: PostgreSQL's type name, such as integer or character varying.
     WorksheetLimits:
       type: object
       additionalProperties: false
@@ -847,11 +844,9 @@ components:
           format: uuid
           description: Chosen by the client, so it can cancel the query while it runs.
         sql:
-          {
-            type: string,
-            minLength: 1,
-            description: "At most 102,400 bytes of UTF-8 (413 QUERY_TOO_LARGE).",
-          }
+          type: string
+          minLength: 1
+          description: At most 102,400 bytes of UTF-8 (413 QUERY_TOO_LARGE).
     WorksheetResult:
       type: object
       additionalProperties: false

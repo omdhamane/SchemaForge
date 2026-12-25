@@ -31,11 +31,27 @@ public sealed record ServiceSettings(
     /// <summary>Feature 013: the API-session limits (SF_SANDBOX_API_*; the lifetime is capped at 15 minutes by ADR-0012).</summary>
     public ApiSessionLimits ApiLimits { get; init; } = ApiSessionLimits.Default;
 
-    /// <summary>The body limit of a request: 64 KB for the generated API's calls, 1 KB for everything else.</summary>
-    public long BodyLimitFor(PathString path) =>
-        path.Value is { } value && value.Contains("/api-sessions/", StringComparison.Ordinal) && value.Contains("/rest/", StringComparison.Ordinal)
-            ? ApiLimits.MaxRequestBytes
-            : MaxBodyBytes;
+    /// <summary>Feature 018: the SQL Worksheet limits (SF_SANDBOX_WORKSHEET_*; FR-032).</summary>
+    public WorksheetLimits WorksheetLimits { get; init; } = WorksheetLimits.Default;
+
+    /// <summary>
+    /// The body limit of a request: 64 KB for the generated API's calls, 256 KB for worksheet
+    /// queries (the SQL itself is limited to 100 KB), 1 KB for everything else.
+    /// </summary>
+    public long BodyLimitFor(PathString path)
+    {
+        if (path.Value is not { } value)
+        {
+            return MaxBodyBytes;
+        }
+
+        if (value.Contains("/api-sessions/", StringComparison.Ordinal) && value.Contains("/rest/", StringComparison.Ordinal))
+        {
+            return ApiLimits.MaxRequestBytes;
+        }
+
+        return Endpoints.WorksheetEndpoints.IsQueryPath(value) ? WorksheetLimits.MaxQueryRequestBytes : MaxBodyBytes;
+    }
 
     /// <summary>The only mode in which the orchestrator starts (FR-043, ADR-0012).</summary>
     public const string LocalMode = "local";
@@ -80,6 +96,18 @@ public sealed record ServiceSettings(
                 ActivePerUser = Int("SF_SANDBOX_API_ACTIVE_PER_USER", ApiSessionLimits.Default.ActivePerUser),
                 SessionsPerHour = Int("SF_SANDBOX_API_HOURLY_SESSIONS", ApiSessionLimits.Default.SessionsPerHour),
                 RequestsPerMinute = Int("SF_SANDBOX_API_REQUESTS_PER_MINUTE", ApiSessionLimits.Default.RequestsPerMinute),
+            },
+            WorksheetLimits = WorksheetLimits.Default with
+            {
+                Lifetime = TimeSpan.FromSeconds(Math.Min(Int("SF_SANDBOX_WORKSHEET_LIFETIME_SECONDS", (int)ApiSessionLimits.MaxLifetime.TotalSeconds), (int)ApiSessionLimits.MaxLifetime.TotalSeconds)),
+                ActivePerUser = Int("SF_SANDBOX_WORKSHEET_ACTIVE_PER_USER", WorksheetLimits.Default.ActivePerUser),
+                SessionsPerHour = Int("SF_SANDBOX_WORKSHEET_HOURLY_SESSIONS", WorksheetLimits.Default.SessionsPerHour),
+                TimeoutMs = Math.Clamp(Int("SF_SANDBOX_WORKSHEET_TIMEOUT_MS", WorksheetLimits.Default.TimeoutMs), 1000, WorksheetLimits.MaxTimeoutMs),
+                MaxRows = Int("SF_SANDBOX_WORKSHEET_MAX_ROWS", WorksheetLimits.Default.MaxRows),
+                MaxBytes = Int("SF_SANDBOX_WORKSHEET_MAX_BYTES", WorksheetLimits.Default.MaxBytes),
+                QueriesPerHour = Int("SF_SANDBOX_WORKSHEET_HOURLY_QUERIES", WorksheetLimits.Default.QueriesPerHour),
+                ConcurrentPerUser = Int("SF_SANDBOX_WORKSHEET_CONCURRENT_PER_USER", WorksheetLimits.Default.ConcurrentPerUser),
+                ConcurrentPerWorker = Int("SF_SANDBOX_WORKSHEET_CONCURRENT_PER_WORKER", WorksheetLimits.Default.ConcurrentPerWorker),
             },
         };
     }

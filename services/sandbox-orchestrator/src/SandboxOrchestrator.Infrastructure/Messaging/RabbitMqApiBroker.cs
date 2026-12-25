@@ -16,10 +16,11 @@ namespace SandboxOrchestrator.Infrastructure.Messaging;
 /// channel consumes <c>amq.rabbitmq.reply-to</c> and publishes to <c>sandbox.api</c> with
 /// publisher confirms: start requests with routing key <c>start</c>, calls and end requests with
 /// <c>worker-&lt;id&gt;</c>. A mandatory publish that comes back means no worker queue: the
-/// session's worker is gone. A reply counts only if its broker-verified user-id is <c>worker</c>
+/// session's worker is gone. Worksheet sessions (feature 018) use the same exchange and queues.
+/// A reply counts only if its broker-verified user-id is <c>worker</c>
 /// and it matches its JSON Schema.
 /// </summary>
-public sealed class RabbitMqApiBroker(RabbitMqConnection connection, RabbitMqSettings settings, TimeProvider clock, ILogger<RabbitMqApiBroker> logger) : IApiBroker, IAsyncDisposable
+public sealed partial class RabbitMqApiBroker(RabbitMqConnection connection, RabbitMqSettings settings, TimeProvider clock, ILogger<RabbitMqApiBroker> logger) : IApiBroker, IWorksheetBroker, IAsyncDisposable
 {
     public const string Exchange = "sandbox.api";
     private const string ReplyTo = "amq.rabbitmq.reply-to";
@@ -235,7 +236,7 @@ public sealed class RabbitMqApiBroker(RabbitMqConnection connection, RabbitMqSet
             using var document = JsonDocument.Parse(delivery.Body);
             var message = document.RootElement.Clone();
             var type = message.TryGetProperty("eventType", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
-            if (type is not ("ApiSessionStarted" or "ApiCallAnswered") || !MessageSchemas.IsValid(type, message))
+            if (type is not ("ApiSessionStarted" or "ApiCallAnswered" or "WorksheetSessionStarted" or "WorksheetQueryAnswered") || !MessageSchemas.IsValid(type, message))
             {
                 MessagingLog.MessageRefused(logger, "schema", type ?? "-");
                 return false;

@@ -36,7 +36,7 @@ public static class ServiceHost
         {
             var settings = ServiceSettings.From(context.Configuration);
             kestrel.AddServerHeader = false;
-            kestrel.Limits.MaxRequestBodySize = Math.Max(settings.MaxBodyBytes, settings.ApiLimits.MaxRequestBytes);
+            kestrel.Limits.MaxRequestBodySize = Math.Max(Math.Max(settings.MaxBodyBytes, settings.ApiLimits.MaxRequestBytes), Domain.WorksheetLimits.MaxQueryRequestBytes);
             var addresses = ListenerAddresses.Select(ListenerAddresses.Local(), settings.ExcludedSubnets);
             if (addresses is null)
             {
@@ -127,6 +127,13 @@ public static class ServiceHost
         services.AddSingleton<IApiBroker>(provider => provider.GetRequiredService<RabbitMqApiBroker>());
         services.AddSingleton<ApiSessions>();
         services.AddHostedService<ApiSessionReaper>();
+        // Feature 018 (ADR-0018): SQL Worksheet sessions, on the same broker and engine clients.
+        services.AddSingleton(provider => provider.GetRequiredService<ServiceSettings>().WorksheetLimits);
+        services.AddSingleton<IWorksheetStore, RedisWorksheetStore>();
+        services.AddSingleton<IWorksheetBroker>(provider => provider.GetRequiredService<RabbitMqApiBroker>());
+        services.AddSingleton<ISqlGate>(provider => (ISqlGate)provider.GetRequiredService<IEngine>());
+        services.AddSingleton<WorksheetSessions>();
+        services.AddHostedService<WorksheetSessionReaper>();
         services.AddSingleton<IReadinessCheck, StoreReadiness>();
         services.AddSingleton<IReadinessCheck, QueueReadiness>();
         services.AddSingleton<IReadinessCheck, KeysReadiness>();
@@ -214,6 +221,7 @@ public static class ServiceHost
         Health.Map(app, settings.ServiceName);
         SandboxRunEndpoints.Map(app);
         ApiSessionEndpoints.Map(app);
+        WorksheetEndpoints.Map(app);
         foreach (var contributor in app.Services.GetServices<IEndpointContributor>())
         {
             contributor.Map(app);

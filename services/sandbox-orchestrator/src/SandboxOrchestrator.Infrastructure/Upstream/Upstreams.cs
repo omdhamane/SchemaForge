@@ -125,7 +125,7 @@ public sealed class ProjectsGateway(HttpClient http, UpstreamSettings settings) 
 /// <c>Authorization: Bearer</c> and the orchestrator's own token (ADR-0014). The engine holds no
 /// user data, so the user's token is not sent to it.
 /// </summary>
-public sealed class EngineGateway(HttpClient http, UpstreamSettings settings) : IEngine
+public sealed class EngineGateway(HttpClient http, UpstreamSettings settings) : IEngine, ISqlGate
 {
     private readonly SchemaEngineApiClient _client = new(Adapters.Create(http, settings.BaseUrl));
     private readonly HttpClientRequestAdapter _adapter = Adapters.Create(http, settings.BaseUrl);
@@ -173,5 +173,78 @@ public sealed class EngineGateway(HttpClient http, UpstreamSettings settings) : 
 
             return Generation.Failed(GenerationOutcome.Unavailable);
         }
+    }
+
+    /// <summary>
+    /// Feature 018: the worksheet's query gate, <c>POST /api/v1/sql/analyze</c>. Only the query
+    /// and the session's table names are sent; the engine never runs the query.
+    /// </summary>
+    public async Task<SqlAnalysisResult> AnalyzeAsync(string sql, IReadOnlyList<string> tables, string correlationId, CancellationToken cancellationToken)
+    {
+        var body = new SqlAnalysisRequest { Sql = sql, Tables = [.. tables] };
+        var request = _client.Api.V1.Sql.Analyze.ToPostRequestInformation(body, config =>
+        {
+            config.Headers.Add("Authorization", $"Bearer {settings.Token()}");
+            config.Headers.Add("X-Request-ID", correlationId);
+        });
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(settings.Timeout);
+        HttpResponseMessage response;
+        try
+        {
+            response = await Adapters.SendRawAsync(_adapter, request, timeout.Token).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or IOException)
+        {
+            return SqlAnalysisResult.Of(SqlAnalysisOutcome.Unavailable);
+        }
+
+        using (response)
+        {
+            if (response.StatusCode == HttpStatusCode.RequestEntityTooLarge)
+            {
+                return SqlAnalysisResult.Of(SqlAnalysisOutcome.TooLarge);
+            }
+
+            if (response.StatusCode != HttpStatusCode.OK)
+            {
+                return SqlAnalysisResult.Of(SqlAnalysisOutcome.Unavailable);
+            }
+
+            try
+            {
+                return ParseAnalysis(await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false));
+            }
+            catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException or KeyNotFoundException)
+            {
+                return SqlAnalysisResult.Of(SqlAnalysisOutcome.Unavailable);
+            }
+        }
+    }
+
+    /// <summary>Reads the engine's SqlAnalysis answer; public for tests.</summary>
+    public static SqlAnalysisResult ParseAnalysis(byte[] body)
+    {
+        using var raw = JsonDocument.Parse(body);
+        var root = raw.RootElement;
+        if (root.GetProperty("allowed").GetBoolean())
+        {
+            return SqlAnalysisResult.Of(SqlAnalysisOutcome.Allowed);
+        }
+
+        var issues = new List<SqlIssueInfo>();
+        foreach (var issue in root.GetProperty("issues").EnumerateArray())
+        {
+            WorksheetPositionInfo? position = null;
+            if (issue.TryGetProperty("position", out var p) && p.ValueKind == JsonValueKind.Object)
+            {
+                position = new WorksheetPositionInfo(p.GetProperty("offset").GetInt32(), p.GetProperty("line").GetInt32(), p.GetProperty("column").GetInt32());
+            }
+
+            issues.Add(new SqlIssueInfo(issue.GetProperty("reason").GetString()!, issue.GetProperty("message").GetString()!, position));
+        }
+
+        return new SqlAnalysisResult(SqlAnalysisOutcome.Refused, issues);
     }
 }

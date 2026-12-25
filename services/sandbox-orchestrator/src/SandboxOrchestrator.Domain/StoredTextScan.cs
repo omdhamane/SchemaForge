@@ -6,7 +6,7 @@ namespace SandboxOrchestrator.Domain;
 /// The second sanitization pass, run by the orchestrator over every log and result string before
 /// it is stored (research R12, FR-023, SC-007). The worker's sanitizer is the first pass; this one
 /// catches what it misses: addresses, the stack's service names, absolute paths, run role names
-/// and server version strings. Text from the user's model (table and column names, defaults) is
+/// read-only role names (feature 018) and server version strings. Text from the user's model (table and column names, defaults) is
 /// kept as it is.
 /// </summary>
 public static partial class StoredTextScan
@@ -28,6 +28,10 @@ public static partial class StoredTextScan
     [GeneratedRegex(@"\brun_[0-9a-f]{32}\b")]
     private static partial Regex RunNames();
 
+    // Feature 018: a worksheet session's read-only role.
+    [GeneratedRegex(@"\bro_[0-9a-f]{32}\b")]
+    private static partial Regex ReaderNames();
+
     [GeneratedRegex(@"PostgreSQL 17(?:\.[0-9]+)*(?: on [^\n]*)?")]
     private static partial Regex Version();
 
@@ -36,6 +40,7 @@ public static partial class StoredTextScan
         ArgumentNullException.ThrowIfNull(text);
         var result = Version().Replace(text, "PostgreSQL 17");
         result = RunNames().Replace(result, "run");
+        result = ReaderNames().Replace(result, "reader");
         result = Paths().Replace(result, PathMark);
         result = Addresses().Replace(result, Redacted);
         result = ServiceNames().Replace(result, Redacted);
