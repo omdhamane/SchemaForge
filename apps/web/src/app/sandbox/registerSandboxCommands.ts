@@ -13,7 +13,7 @@ import { canRunInSandbox } from "./sandboxController";
  */
 export function registerSandboxCommands(
   registry: CommandRegistry,
-  actions: { request(): void; openHistory(): void; tryApi?(): void },
+  actions: { request(): void; openHistory(): void; tryApi?(): void; worksheet?(): void },
   source: DocumentSourceStore,
 ): () => void {
   const offs = [
@@ -41,6 +41,15 @@ export function registerSandboxCommands(
       scope: "global",
       isEnabled: () => actions.tryApi !== undefined && canRunInSandbox(source),
       run: () => actions.tryApi?.(),
+    }),
+    // Feature 018: "SQL Worksheet…" starts a read-only worksheet session for the saved revision.
+    registry.register({
+      id: "sandbox.worksheet",
+      title: "SQL Worksheet…",
+      shortcuts: [],
+      scope: "global",
+      isEnabled: () => actions.worksheet !== undefined && canRunInSandbox(source),
+      run: () => actions.worksheet?.(),
     }),
   ];
   return () => offs.forEach((off) => off());

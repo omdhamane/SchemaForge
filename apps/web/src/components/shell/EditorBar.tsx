@@ -38,6 +38,7 @@ const FILE_MENU: Array<{ command: CommandId; label: string }> = [
   { command: "sandbox.run", label: "Run in sandbox" },
   { command: "sandbox.history", label: "Sandbox runs…" },
   { command: "sandbox.tryApi", label: "Try API…" },
+  { command: "sandbox.worksheet", label: "SQL Worksheet…" },
 ];
 
 export const barButtonClass = [

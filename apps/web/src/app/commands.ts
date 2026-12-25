@@ -37,6 +37,8 @@ export const COMMAND_IDS = [
   "sandbox.history",
   // Feature 013: Try API.
   "sandbox.tryApi",
+  // Feature 018: SQL Worksheet.
+  "sandbox.worksheet",
   "table.create",
   "table.rename",
   "table.delete",
