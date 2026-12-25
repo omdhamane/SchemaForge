@@ -5,13 +5,14 @@ sees exactly what the editor would open. Validation and generation are CPU-bound
 worker thread to keep the event loop responsive (health checks stay fast).
 """
 
+import hashlib
 import logging
 import time
-from typing import cast
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from schema_engine.api.auth import require_service_identity
@@ -23,6 +24,10 @@ from schema_engine.api.schemas import (
     IssueOut,
     ModelInvalidError,
     ReasonCode,
+    SqlAnalysis,
+    SqlAnalysisRequest,
+    SqlIssueOut,
+    SqlPosition,
     Summary,
     ValidationResult,
 )
@@ -34,6 +39,8 @@ from schema_engine.sqlgen.render import render
 from schema_engine.sqlimport import DIALECTS, ImportResult, import_sql
 from schema_engine.sqlimport.limits import MAX_BYTES as MAX_SQL_BYTES
 from schema_engine.sqlimport.limits import ImportRefusedError, ImportTimeoutError
+from schema_engine.sqlparse.pg_query import LibraryUnavailableError
+from schema_engine.sqlworksheet.analyze import Analysis, analyze_select
 from schema_engine.validation.engine import validate
 from schema_engine.validation.issues import Issue
 
@@ -215,3 +222,81 @@ async def import_sql_route(request: Request) -> Response:
             "inserts": result.inserts,
         },
     )
+
+
+# ---- Feature 018: SQL Worksheet query gate ----------------------------------------------------
+
+_worksheet_log = logging.getLogger("schema_engine.worksheet")
+#: The query text limit (FR-013, spec edge cases): 100 KB of UTF-8.
+MAX_QUERY_BYTES = 100 * 1024
+#: The request body limit: the query, JSON escaping and up to 1,000 table names.
+MAX_ANALYZE_BODY_BYTES = 512 * 1024
+
+
+def _analysis_out(analysis: Analysis) -> SqlAnalysis:
+    return SqlAnalysis(
+        allowed=analysis.allowed,
+        issues=[
+            SqlIssueOut(
+                reason=cast(Any, issue.code),
+                message=issue.message,
+                position=None
+                if issue.position is None
+                else SqlPosition(
+                    offset=issue.position.offset,
+                    line=issue.position.line,
+                    column=issue.position.column,
+                ),
+            )
+            for issue in analysis.issues
+        ],
+    )
+
+
+def _log_analysis(outcome: str, sql: str, started: float) -> None:
+    """Length, fingerprint, outcome and duration only: never the query text (FR-033)."""
+    data = sql.encode("utf-8")
+    _worksheet_log.info(
+        "sql analyze",
+        extra={
+            "durationMs": round((time.monotonic() - started) * 1000, 1),
+            "sqlAnalyze": {
+                "outcome": outcome,
+                "bytes": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(),
+            },
+        },
+    )
+
+
+@router.post("/sql/analyze")
+async def analyze_sql(request: Request) -> Response:
+    """Classifies one worksheet query against the session's tables (feature 018, FR-010, FR-011).
+
+    200 `{allowed, issues}` either way: a refusal is an answer, not an error. The orchestrator
+    turns a refusal into 422 for the user.
+    """
+    started = time.monotonic()
+    try:
+        body = await _read_limited(request, MAX_ANALYZE_BODY_BYTES)
+    except _TooLargeError:
+        return error_response(413, ErrorCode.QUERY_TOO_LARGE, "The query is larger than 100 KB.")
+    try:
+        payload = SqlAnalysisRequest.model_validate_json(body)
+    except ValidationError:
+        return error_response(
+            422, ErrorCode.REQUEST_INVALID, "The body must be {sql, tables} with valid names."
+        )
+    if len(payload.sql.encode("utf-8")) > MAX_QUERY_BYTES:
+        _log_analysis("too_large", payload.sql, started)
+        return error_response(413, ErrorCode.QUERY_TOO_LARGE, "The query is larger than 100 KB.")
+    tables = frozenset(payload.tables)
+    try:
+        analysis = await run_in_threadpool(analyze_select, payload.sql, tables)
+    except LibraryUnavailableError:
+        _worksheet_log.exception("sql analyze: parser unavailable")
+        return error_response(
+            503, ErrorCode.ENGINE_UNAVAILABLE, "The SQL parser isn't available. Try again later."
+        )
+    _log_analysis("allowed" if analysis.allowed else analysis.issues[0].code, payload.sql, started)
+    return _json(200, _analysis_out(analysis))

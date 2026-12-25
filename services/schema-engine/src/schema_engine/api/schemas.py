@@ -3,9 +3,9 @@
 Field names follow packages/contracts/openapi/schema-engine.v1.yaml exactly (camelCase).
 """
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from schema_engine.validation.issues import Issue
 
@@ -83,3 +83,44 @@ class DocumentRefusedError(_Frozen):
     path: str | None = None
     correlationId: str  # noqa: N815
     reason: ReasonCode
+
+
+# ---- Feature 018: SQL Worksheet query gate -----------------------------------------------------
+
+
+class SqlAnalysisRequest(_Frozen):
+    """`POST /api/v1/sql/analyze`: the query and the session's table names (schema public)."""
+
+    sql: str
+    tables: list[Annotated[str, StringConstraints(min_length=1, max_length=63)]] = Field(
+        max_length=1000
+    )
+
+
+class SqlPosition(_Frozen):
+    offset: int  # 0-based, UTF-16 code units
+    line: int  # 1-based
+    column: int  # 1-based, UTF-16 code units
+
+
+class SqlIssueOut(_Frozen):
+    reason: Literal[
+        "syntax",
+        "empty",
+        "multiple",
+        "not_select",
+        "select_into",
+        "locking",
+        "modifying_cte",
+        "catalog",
+        "unknown_relation",
+        "function",
+        "parameter",
+    ]
+    message: str
+    position: SqlPosition | None = None
+
+
+class SqlAnalysis(_Frozen):
+    allowed: bool
+    issues: list[SqlIssueOut]

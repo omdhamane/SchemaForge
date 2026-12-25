@@ -1,0 +1,10 @@
+# libpg_query, the BSD-3-Clause PostgreSQL parser library the engine binds with ctypes (ADR-0018).
+# The engine Dockerfile and the CI engine job read these values; change them together with
+# src/schema_engine/sqlparse/tokens.py (generated from the same version's pg_query.proto).
+version=17-6.2.5
+url=https://github.com/pganalyze/libpg_query/archive/refs/tags/17-6.2.5.tar.gz
+sha256=344ee7a39d3fa4eb5e8cdff8aa7db514a30883423c65731c9ce04b2b7089abb6
+# PG_VERSION_NUM of the bundled grammar; the binding refuses a library that reports another.
+pg_version_num=170007
+# The day the pganalyze/libpg_query security advisories were last reviewed for this version.
+reviewed=2026-12-25

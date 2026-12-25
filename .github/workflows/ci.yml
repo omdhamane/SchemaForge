@@ -140,6 +140,43 @@ jobs:
           cache-dependency-glob: services/schema-engine/uv.lock
       - name: Install Python 3.13 and locked dependencies
         run: uv sync --frozen --python 3.13
+      # Feature 018 (ADR-0018): libpg_query for the SQL Worksheet gate, built from the pinned
+      # source in native/libpg_query.lock and cached on it. The `pg_query` tests need it.
+      - name: Cache libpg_query
+        id: libpg-query-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/libpg_query
+          key: libpg_query-${{ runner.os }}-${{ hashFiles('services/schema-engine/native/libpg_query.lock') }}
+      - name: Build libpg_query
+        if: steps.libpg-query-cache.outputs.cache-hit != 'true'
+        run: |
+          url="$(sed -n 's/^url=//p' native/libpg_query.lock)"
+          sha="$(sed -n 's/^sha256=//p' native/libpg_query.lock)"
+          curl -sSfL -o "$RUNNER_TEMP/src.tgz" "$url"
+          printf '%s  %s\n' "$sha" "$RUNNER_TEMP/src.tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/src" ~/.cache/libpg_query
+          tar -xzf "$RUNNER_TEMP/src.tgz" -C "$RUNNER_TEMP/src" --strip-components=1
+          make -C "$RUNNER_TEMP/src" -j"$(nproc)" build_shared
+          cp "$RUNNER_TEMP/src/libpg_query.so" ~/.cache/libpg_query/
+      - name: Use libpg_query
+        run: |
+          echo "SF_PG_QUERY_LIB=$HOME/.cache/libpg_query/libpg_query.so" >> "$GITHUB_ENV"
+          echo "SF_REQUIRE_PG_QUERY=1" >> "$GITHUB_ENV"
+      # No Dependabot for a hand-built library: fail when pganalyze/libpg_query publishes a
+      # security advisory after the lock file's `reviewed` date, so someone checks the pin.
+      - name: libpg_query security advisories
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewed="$(sed -n 's/^reviewed=//p' native/libpg_query.lock)"
+          newer="$(gh api 'repos/pganalyze/libpg_query/security-advisories?state=published&per_page=100' \
+            --jq "[.[] | select(.published_at > \"${reviewed}T23:59:59Z\") | .ghsa_id] | join(\" \")")"
+          if [ -n "$newer" ]; then
+            echo "::error::libpg_query advisories published after ${reviewed}: ${newer}. Review them, bump native/libpg_query.lock if needed, and update 'reviewed'."
+            exit 1
+          fi
+          echo "No libpg_query advisory after ${reviewed}."
       - name: Format check
         run: uv run ruff format --check .
       - name: Lint

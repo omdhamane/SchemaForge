@@ -53,6 +53,9 @@ packages = ["schema_engine"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
+markers = [
+    "pg_query: needs libpg_query (SF_PG_QUERY_LIB); skipped when it is missing, e.g. on Windows",
+]
 
 [tool.coverage.run]
 source = ["schema_engine"]

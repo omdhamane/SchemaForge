@@ -111,6 +111,38 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
         "504": { $ref: "#/components/responses/Error" }
+  /api/v1/sql/analyze:
+    post:
+      operationId: analyzeSql
+      summary: Classify one SQL Worksheet query against a session's tables.
+      description: >
+        Feature 018 (ADR-0018). The query is parsed with PostgreSQL 17's grammar (libpg_query) and
+        never executed. It is allowed when it is exactly one SELECT, VALUES or TABLE statement that
+        reads only the given tables (schema public) and CTE names, calls only allowlisted
+        immutable or stable functions, and has no data-modifying CTE, SELECT INTO, row-locking
+        clause or parameter. A refusal is a 200 answer with `allowed: false` and its issues,
+        sorted by position. Positions count lines and columns from 1, in UTF-16 code units. The
+        query is at most 102,400 bytes of UTF-8.
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SqlAnalysisRequest" }
+      responses:
+        "200":
+          description: The query was classified.
+          headers:
+            X-Request-ID: { $ref: "#/components/headers/RequestId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SqlAnalysis" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
 components:
   parameters:
     RequestId:
@@ -184,6 +216,8 @@ components:
             - REQUEST_TOO_LARGE
             - SQL_REFUSED
             - IMPORT_TIMEOUT
+            - QUERY_TOO_LARGE
+            - REQUEST_INVALID
         message: { type: string }
         path: { type: string }
         correlationId: { type: string }
@@ -372,3 +406,52 @@ components:
         column: { type: integer, minimum: 1 }
         element: { type: string, maxLength: 300 }
         message: { type: string, maxLength: 300 }
+    SqlAnalysisRequest:
+      type: object
+      additionalProperties: false
+      required: [sql, tables]
+      properties:
+        sql: { type: string, description: "The query text, at most 102,400 bytes of UTF-8." }
+        tables:
+          type: array
+          maxItems: 1000
+          description: The session's table names in schema public.
+          items: { type: string, minLength: 1, maxLength: 63 }
+    SqlAnalysis:
+      type: object
+      additionalProperties: false
+      required: [allowed, issues]
+      properties:
+        allowed: { type: boolean }
+        issues:
+          type: array
+          items: { $ref: "#/components/schemas/SqlIssue" }
+    SqlIssue:
+      type: object
+      additionalProperties: false
+      required: [reason, message]
+      properties:
+        reason:
+          type: string
+          enum:
+            - syntax
+            - empty
+            - multiple
+            - not_select
+            - select_into
+            - locking
+            - modifying_cte
+            - catalog
+            - unknown_relation
+            - function
+            - parameter
+        message: { type: string }
+        position: { $ref: "#/components/schemas/SqlPosition" }
+    SqlPosition:
+      type: object
+      additionalProperties: false
+      required: [offset, line, column]
+      properties:
+        offset: { type: integer, minimum: 0, description: "0-based, in UTF-16 code units." }
+        line: { type: integer, minimum: 1 }
+        column: { type: integer, minimum: 1, description: "1-based, in UTF-16 code units." }

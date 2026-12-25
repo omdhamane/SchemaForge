@@ -26,6 +26,9 @@ class ErrorCode(StrEnum):
     REQUEST_TOO_LARGE = "REQUEST_TOO_LARGE"
     SQL_REFUSED = "SQL_REFUSED"
     IMPORT_TIMEOUT = "IMPORT_TIMEOUT"
+    # Feature 018 (SQL Worksheet query gate).
+    QUERY_TOO_LARGE = "QUERY_TOO_LARGE"
+    REQUEST_INVALID = "REQUEST_INVALID"
 
 
 class ErrorEnvelope(BaseModel):
