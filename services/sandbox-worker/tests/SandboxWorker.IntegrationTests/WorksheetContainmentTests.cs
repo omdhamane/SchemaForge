@@ -184,7 +184,8 @@ public sealed class WorksheetContainmentTests(SandboxDbFixture db)
         var shapes = await QueryAsync(a, "SELECT 1 AS a, 2 AS a, NULL::text AS n, 'NULL' AS s, DATE '2026-12-25' AS d, 1.50::numeric(4, 2) AS x, 'é😀' AS u");
         Assert.Null(shapes.Failure);
         Assert.Equal(["a", "a", "n", "s", "d", "x", "u"], shapes.Rows!.Columns.Select(c => c.Name));
-        Assert.Equal(["integer", "integer", "text", "text", "date", "numeric", "text"], shapes.Rows.Columns.Select(c => c.Type));
+        // The reader reports types as Npgsql names them, with their modifiers.
+        Assert.Equal(["integer", "integer", "text", "text", "date", "numeric(4, 2)", "text"], shapes.Rows.Columns.Select(c => c.Type));
         Assert.Equal(["1", "2", null, "NULL", "2026-12-25", "1.50", "é😀"], shapes.Rows.Rows.Single());
 
         var empty = await QueryAsync(a, "SELECT id, name FROM users WHERE false");

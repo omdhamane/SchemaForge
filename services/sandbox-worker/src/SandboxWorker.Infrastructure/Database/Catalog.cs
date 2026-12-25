@@ -9,10 +9,12 @@ namespace SandboxWorker.Infrastructure.Database;
 /// </summary>
 public static class Catalog
 {
+    // Feature 018: the worksheet template revokes SELECT on pg_roles from PUBLIC, so the run role's
+    // oid comes from to_regrole, which reads the role cache without that view.
     private const string TablesSql = """
         SELECT c.oid, n.nspname, c.relname
         FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-        WHERE c.relkind IN ('r', 'p') AND n.nspname = 'public' AND c.relowner = (SELECT oid FROM pg_roles WHERE rolname = current_user)
+        WHERE c.relkind IN ('r', 'p') AND n.nspname = 'public' AND c.relowner = to_regrole(quote_ident(current_user))
         """;
 
     private const string ColumnsSql = """

@@ -14,11 +14,15 @@ import { parse } from "yaml";
 
 const OPENAPI_PATH = fileURLToPath(new URL("../openapi/schema-engine.v1.yaml", import.meta.url));
 const REPO = (relative: string) => fileURLToPath(new URL(`../../../${relative}`, import.meta.url));
-const ENGINE_PATHS = ["/api/v1/generate-sql", "/api/v1/import-sql", "/api/v1/validate"];
+// The paths the gateway forwards to the engine. Feature 018 adds /api/v1/sql/analyze, which only
+// the sandbox orchestrator calls: the gateway never exposes it.
+const GATEWAY_ENGINE_PATHS = ["/api/v1/generate-sql", "/api/v1/import-sql", "/api/v1/validate"];
+const ENGINE_PATHS = [...GATEWAY_ENGINE_PATHS, "/api/v1/sql/analyze"].sort();
 const OPERATION_IDS: Record<string, string> = {
   "/api/v1/validate": "validateModel",
   "/api/v1/generate-sql": "generateSql",
   "/api/v1/import-sql": "importSql",
+  "/api/v1/sql/analyze": "analyzeSql",
 };
 
 type EngineOperation = {
@@ -98,7 +102,10 @@ describe("openapi/schema-engine.v1.yaml", () => {
   it("the gateway and the engine serve exactly the documented paths", () => {
     // The gateway forwards each engine path (services/api-gateway/src/server.ts) ...
     const gateway = readFileSync(REPO("services/api-gateway/src/server.ts"), "utf8");
-    for (const path of ENGINE_PATHS) expect(gateway, `gateway ${path}`).toContain(`"${path}"`);
+    for (const path of GATEWAY_ENGINE_PATHS) {
+      expect(gateway, `gateway ${path}`).toContain(`"${path}"`);
+    }
+    expect(gateway).not.toContain('"/api/v1/sql/analyze"');
     // ... and the engine defines each under its /api/v1 router (api/routes.py).
     const engine = readFileSync(
       REPO("services/schema-engine/src/schema_engine/api/routes.py"),
@@ -210,6 +217,10 @@ describe("openapi/sandbox.v1.yaml", () => {
         "/api/v1/projects/{projectId}/api-sessions/{sessionId}/openapi.json",
         "/api/v1/projects/{projectId}/api-sessions/{sessionId}/rest/{table}",
         "/api/v1/projects/{projectId}/api-sessions/{sessionId}/rest/{table}/{key}",
+        "/api/v1/projects/{projectId}/worksheet-sessions",
+        "/api/v1/projects/{projectId}/worksheet-sessions/{sessionId}",
+        "/api/v1/projects/{projectId}/worksheet-sessions/{sessionId}/queries",
+        "/api/v1/projects/{projectId}/worksheet-sessions/{sessionId}/queries/{queryId}",
       ].sort(),
     );
     const sessions = "/api/v1/projects/{projectId}/api-sessions/{sessionId}";
