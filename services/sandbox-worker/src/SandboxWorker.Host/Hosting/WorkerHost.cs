@@ -45,16 +45,9 @@ public static class WorkerHost
         services.AddSingleton(new RabbitMqSettings(Get("SF_RABBITMQ_HOST", "rabbitmq"), Int("SF_RABBITMQ_PORT", 5672), "worker", Get("SF_RABBITMQ_PASSWORD_FILE", "/run/sf-queue/password"), Int("SF_SANDBOX_CONCURRENT", 2)) { WorkerId = workerId });
         services.AddSingleton<NpgsqlSandboxDatabase>();
         services.AddSingleton<ISandboxDatabase>(provider => provider.GetRequiredService<NpgsqlSandboxDatabase>());
-        services.AddSingleton<IApiDatabase>(provider => provider.GetRequiredService<NpgsqlSandboxDatabase>());
         services.AddSingleton<RunsInFlight>();
         services.AddSingleton<CancelledRuns>();
         services.AddSingleton<StartupSweep>();
-        // Feature 013 (ADR-0017): API sessions and their runner.
-        services.AddSingleton(provider => new ApiSessions(
-            provider.GetRequiredService<ISandboxDatabase>(),
-            provider.GetRequiredService<IApiDatabase>(),
-            provider.GetRequiredService<RunsInFlight>(),
-            provider.GetRequiredService<TimeProvider>()));
         // Feature 018 (ADR-0018): worksheet sessions, with the per-worker query budget (FR-031).
         services.AddSingleton<IWorksheetDatabase>(provider => provider.GetRequiredService<NpgsqlSandboxDatabase>());
         var worksheetPerWorker = Int("SF_SANDBOX_WORKSHEET_CONCURRENT_PER_WORKER", 4);

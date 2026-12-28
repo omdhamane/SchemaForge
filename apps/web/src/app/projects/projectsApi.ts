@@ -58,7 +58,7 @@ export interface ProjectsApi {
   restore(projectId: string, number: number, baseRevision: number): Promise<SaveOutcome>;
   /** Feature 015: every project (active and archived) with counts and size. */
   overview(): Promise<Result<{ projects: ProjectOverview[] }>>;
-  /** Feature 015: permanent delete of the project, its revisions, runs and API sessions. */
+  /** Feature 015: permanent delete of the project, its revisions, runs and worksheet sessions. */
   remove(projectId: string): Promise<Result<object>>;
 }
 

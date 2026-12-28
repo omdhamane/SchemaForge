@@ -1,6 +1,6 @@
 /**
  * Permanent delete (feature 015, FR-006): the user types the schema's exact name before Delete is
- * enabled. Says what goes: the schema, every revision, its sandbox runs and API sessions.
+ * enabled. Says what goes: the schema, every revision, its sandbox runs and worksheet sessions.
  */
 import { Trash2 } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
@@ -59,7 +59,7 @@ function DeleteForm({ name, onDelete }: { name: string; onDelete(): Promise<Outc
       <AlertDialogHeader>
         <AlertDialogTitle className="wrap-anywhere">Delete &ldquo;{name}&rdquo;?</AlertDialogTitle>
         <AlertDialogDescription>
-          This permanently deletes the schema, all its revisions, and its sandbox runs and API
+          This permanently deletes the schema, all its revisions, and its sandbox runs and worksheet
           sessions. It can&apos;t be undone. To archive it instead, cancel and choose Archive.
         </AlertDialogDescription>
       </AlertDialogHeader>

@@ -21,8 +21,6 @@ import { appSession } from "@/app/session/sessionStore";
 import { registerAppCommands } from "@/app/registerAppCommands";
 import { createRunStore } from "@/app/sandbox/runStore";
 import { createAppSandboxApi } from "@/app/sandbox/sandboxApi";
-import { createAppTryApi } from "@/app/tryApi/tryApiApi";
-import { createTryApiStore } from "@/app/tryApi/tryApiStore";
 import { createAppWorksheetApi } from "@/app/worksheet/worksheetApi";
 import { createWorksheetStore } from "@/app/worksheet/worksheetStore";
 import { createSandboxController } from "@/app/sandbox/sandboxController";
@@ -57,7 +55,7 @@ import { requestImport } from "@/app/sqlImport/requestImport";
 import { createImportSqlStore } from "@/app/sqlImport/store";
 import { importSqlRows } from "@/domain/commands/dataCommands";
 import { downloadBlob } from "@/app/export/download";
-import { schemaFileName, type SchemaSource } from "@/domain/export/fileName";
+import { type SchemaSource } from "@/domain/export/fileName";
 import { createMeasure } from "@/app/export/measure";
 import { renderPng } from "@/app/export/png";
 import { createExportStore } from "@/app/export/store";
@@ -71,7 +69,6 @@ import { serialize } from "@/domain/serialization/serialize";
 import { NotFoundPage } from "@/components/pages/NotFoundPage";
 import { RevisionPanel } from "@/components/revisions/RevisionPanel";
 import { SandboxPanel } from "@/components/sandbox/SandboxPanel";
-import { TryApiDialog } from "@/components/tryApi/TryApiDialog";
 import { WorksheetDialog } from "@/components/worksheet/WorksheetDialog";
 import { AppShell } from "@/components/shell/AppShell";
 import { ArchivedBanner } from "@/components/shell/ProjectStatus";
@@ -118,25 +115,9 @@ const sandbox = createSandboxController({
 });
 
 /**
- * "Try API" (feature 013): one sandbox API session for the open server project. It ends when the
- * dialog closes, when another project (or a local model) is opened, and when the page goes away.
- */
-const tryApi = createTryApiStore({
-  api: createAppTryApi(appSession),
-  fileName: (extension) => schemaFileName(schemaSource(), extension),
-  download: (blob, fileName) => downloadBlob(blob, fileName),
-});
-appDocumentSource.subscribe((state) => {
-  const projectId = tryApi.getState().projectId;
-  if (!projectId) return;
-  if (state.source.kind !== "server" || state.source.projectId !== projectId)
-    void tryApi.getState().close();
-});
-window.addEventListener("pagehide", () => tryApi.getState().endOnUnload());
-
-/**
- * The SQL Worksheet (feature 018): one read-only worksheet session for the open server project,
- * ended like Try API's. The SQL text stays in memory per project (FR-055).
+ * The SQL Worksheet (feature 018): one read-only worksheet session for the open server project.
+ * It ends when the dialog closes, when another project (or a local model) is opened, and when the
+ * page goes away. The SQL text stays in memory per project (FR-055).
  */
 const worksheet = createWorksheetStore({ api: createAppWorksheetApi(appSession) });
 appDocumentSource.subscribe((state) => {
@@ -210,10 +191,6 @@ registerAppCommands({
   sandbox: {
     request: () => sandbox.getState().request(),
     openHistory: () => sandbox.getState().openHistory(),
-    tryApi: () => {
-      const source = appDocumentSource.getState().source;
-      if (source.kind === "server") void tryApi.getState().openDialog(source.projectId);
-    },
     worksheet: () => {
       const source = appDocumentSource.getState().source;
       if (source.kind === "server") void worksheet.getState().openDialog(source.projectId);
@@ -316,7 +293,6 @@ function EditorApp() {
         }}
       />
       {server ? <SandboxPanel controller={sandbox} runs={sandboxRuns} /> : null}
-      {server ? <TryApiDialog store={tryApi} /> : null}
       {server ? <WorksheetDialog store={worksheet} /> : null}
     </>
   );

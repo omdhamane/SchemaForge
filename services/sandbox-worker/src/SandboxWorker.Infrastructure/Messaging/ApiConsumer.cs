@@ -12,27 +12,23 @@ using SchemaForge.Contracts.SandboxMessages;
 namespace SandboxWorker.Infrastructure.Messaging;
 
 /// <summary>
-/// Feature 013 (ADR-0017): API-session requests. Start requests come from the shared
-/// <c>sandbox.api.start</c> queue; calls and end requests from this worker's own exclusive queue
-/// <c>sandbox.api.worker-&lt;SF_WORKER_ID&gt;</c>, bound to <c>sandbox.api</c> with routing key
-/// <c>worker-&lt;id&gt;</c>. A request counts only if its broker-verified user-id is
+/// Feature 018 (ADR-0018): worksheet-session requests. Start requests come from the shared
+/// <c>sandbox.api.start</c> queue; queries, cancels and end requests from this worker's own
+/// exclusive queue <c>sandbox.api.worker-&lt;SF_WORKER_ID&gt;</c>, bound to <c>sandbox.api</c> with
+/// routing key <c>worker-&lt;id&gt;</c>. A request counts only if its broker-verified user-id is
 /// <c>orchestrator</c> and it matches its JSON Schema. Replies go to the request's
 /// <c>reply-to</c> (RabbitMQ direct reply-to) with user-id <c>worker</c>. Expired sessions are
-/// ended every 15 s, and every session ends when the worker stops.
-/// <para>
-/// Feature 018 (ADR-0018): worksheet sessions use the same queues. A worksheet query is acked at
+/// ended every 15 s, and every session ends when the worker stops. A worksheet query is acked at
 /// once and answered from its own task, so a 30 s query holds no dispatch slot, and its cancel
-/// (or another session's call) can arrive while it runs.
-/// </para>
+/// can arrive while it runs. (The Try API session messages of feature 013 were removed; ADR-0019.)
 /// </summary>
-public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions, WorksheetSessions worksheets, TimeProvider clock, ILogger<ApiConsumer> logger) : BackgroundService
+public sealed class ApiConsumer(RabbitMqSettings settings, WorksheetSessions worksheets, TimeProvider clock, ILogger<ApiConsumer> logger) : BackgroundService
 {
     // Worksheet answers carry up to 5 MB of text; non-ASCII stays UTF-8 rather than \uXXXX.
     private static readonly JsonSerializerOptions AnswerJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private static readonly HashSet<string> Types = new(StringComparer.Ordinal)
     {
-        "ApiSessionStartRequested", "ApiCallRequested", "ApiSessionEndRequested",
         "WorksheetSessionStartRequested", "WorksheetQueryRequested", "WorksheetQueryCancelRequested", "WorksheetSessionEndRequested",
     };
 
@@ -94,7 +90,6 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
         }
         finally
         {
-            await sessions.EndAllAsync().ConfigureAwait(false);
             await worksheets.EndAllAsync().ConfigureAwait(false);
             try
             {
@@ -114,12 +109,6 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
             await Task.Delay(ReapInterval, clock, stoppingToken).ConfigureAwait(false);
             try
             {
-                var ended = await sessions.EndExpiredAsync().ConfigureAwait(false);
-                if (ended > 0)
-                {
-                    ApiLog.SessionsExpired(logger, ended);
-                }
-
                 var worksheetsEnded = await worksheets.EndExpiredAsync().ConfigureAwait(false);
                 if (worksheetsEnded > 0)
                 {
@@ -264,43 +253,6 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
 
         switch (type)
         {
-            case "ApiSessionStartRequested":
-                {
-                    var request = message.Deserialize<ApiSessionStartRequested>()!;
-                    var limits = request.Limits;
-                    ApiStartResult result;
-                    try
-                    {
-                        result = await sessions.StartAsync(
-                        new ApiSessionStart(
-                            request.SessionId,
-                            request.Script,
-                            request.ScriptSha256,
-                            limits.LifetimeSeconds,
-                            limits.ScriptSeconds,
-                            limits.StatementTimeoutMs,
-                            new ApiLimits(limits.MaxRows, limits.MaxResponseBytes, limits.MaxRequestBytes)),
-                        stoppingToken).ConfigureAwait(false);
-                    }
-                    catch (Exception exception) when (exception is not OperationCanceledException)
-                    {
-                        WorkerLog.RunFailedUnexpectedly(logger, request.SessionId, exception.GetType().Name);
-                        result = ApiStartResult.Failed("The sandbox couldn't start the session. Try again.");
-                    }
-
-                    ApiLog.SessionStarted(logger, request.SessionId, result.Ready ? "ready" : "failed");
-                    return ("ApiSessionStarted", Started(request, settings.WorkerId, result, clock.GetUtcNow()));
-                }
-
-            case "ApiCallRequested":
-                {
-                    var request = message.Deserialize<ApiCallRequested>()!;
-                    var call = new ApiCall(request.Method, request.Table, request.Key, [.. request.Query.Select(p => new KeyValuePair<string, string>(p.Name, p.Value))], request.Body);
-                    var (answer, elapsed) = await sessions.CallAsync(request.SessionId, call, stoppingToken).ConfigureAwait(false);
-                    ApiLog.Call(logger, request.SessionId, request.Method, answer.Status, elapsed);
-                    return ("ApiCallAnswered", Answered(request, answer, elapsed, clock.GetUtcNow()));
-                }
-
             case "WorksheetSessionStartRequested":
                 return await StartWorksheetAsync(message.Deserialize<WorksheetSessionStartRequested>()!, stoppingToken).ConfigureAwait(false);
 
@@ -344,15 +296,7 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
                 }
 
             default:
-                {
-                    var request = message.Deserialize<ApiSessionEndRequested>()!;
-                    if (await sessions.EndAsync(request.SessionId).ConfigureAwait(false))
-                    {
-                        ApiLog.SessionEnded(logger, request.SessionId, request.Reason);
-                    }
-
-                    return null;
-                }
+                return null;
         }
     }
 
@@ -446,56 +390,6 @@ public sealed class ApiConsumer(RabbitMqSettings settings, ApiSessions sessions,
         }, AnswerJson);
     }
 
-    /// <summary>The ApiSessionStarted body; public for the contract tests.</summary>
-    public static byte[] Started(ApiSessionStartRequested request, string workerId, ApiStartResult result, DateTimeOffset now)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(result);
-        return JsonSerializer.SerializeToUtf8Bytes(new ApiSessionStarted
-        {
-            EventId = Guid.CreateVersion7(),
-            EventType = "ApiSessionStarted",
-            EventVersion = 1,
-            OccurredAt = now,
-            CorrelationId = request.CorrelationId,
-            ProjectId = request.ProjectId,
-            IdempotencyKey = $"{request.SessionId}:ApiSessionStarted",
-            SessionId = request.SessionId,
-            WorkerId = workerId,
-            Status = result.Ready ? "ready" : "failed",
-            FailureMessage = result.FailureMessage is { } failure && failure.Length > 2000 ? failure[..2000] : result.FailureMessage,
-            Tables = [.. result.Tables.Select(table => new ApiCatalogTable
-            {
-                Schema = table.Schema,
-                Name = table.Name,
-                Path = table.Path,
-                Columns = [.. table.Columns.Select(c => new ApiCatalogColumn { Name = c.Name, Type = c.Type, Nullable = c.Nullable, Generated = c.Generated })],
-                PrimaryKey = table.PrimaryKey,
-            })],
-        });
-    }
-
-    /// <summary>The ApiCallAnswered body; public for the contract tests.</summary>
-    public static byte[] Answered(ApiCallRequested request, ApiAnswer answer, long elapsedMs, DateTimeOffset now)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(answer);
-        return JsonSerializer.SerializeToUtf8Bytes(new ApiCallAnswered
-        {
-            EventId = Guid.CreateVersion7(),
-            EventType = "ApiCallAnswered",
-            EventVersion = 1,
-            OccurredAt = now,
-            CorrelationId = request.CorrelationId,
-            ProjectId = request.ProjectId,
-            IdempotencyKey = $"{request.CallId}:ApiCallAnswered",
-            SessionId = request.SessionId,
-            CallId = request.CallId,
-            Status = answer.Status,
-            Body = answer.Body,
-            ElapsedMs = (int)Math.Min(elapsedMs, int.MaxValue),
-        });
-    }
 }
 
 /// <summary>Log lines of worksheet sessions (feature 018): IDs, outcomes, counts, times and a fingerprint; never SQL text or values (FR-033).</summary>
@@ -516,23 +410,5 @@ public static partial class WorksheetLog
 
     [LoggerMessage(Level = LogLevel.Information, Message = "worksheet_query_cancel")]
     public static partial void QueryCancel(ILogger logger, Guid sessionId, Guid queryId, bool running);
-#pragma warning restore SYSLIB1015
-}
-
-/// <summary>Log lines of API sessions (feature 013): IDs, statuses and times, never values, bodies or SQL.</summary>
-public static partial class ApiLog
-{
-#pragma warning disable SYSLIB1015
-    [LoggerMessage(Level = LogLevel.Information, Message = "api_session_started")]
-    public static partial void SessionStarted(ILogger logger, Guid sessionId, string status);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "api_session_ended")]
-    public static partial void SessionEnded(ILogger logger, Guid sessionId, string reason);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "api_sessions_expired")]
-    public static partial void SessionsExpired(ILogger logger, int count);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "api_call")]
-    public static partial void Call(ILogger logger, Guid sessionId, string method, int status, long elapsedMs);
 #pragma warning restore SYSLIB1015
 }

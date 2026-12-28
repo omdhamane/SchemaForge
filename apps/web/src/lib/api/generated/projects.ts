@@ -53,7 +53,7 @@ export interface paths {
         get: operations["getProject"];
         put?: never;
         post?: never;
-        /** Permanently delete a project and all its revisions (feature 015). Through the gateway, the caller's sandbox runs and API sessions of the project are ended first. Owner only: another user's project is answered exactly like an unknown one. */
+        /** Permanently delete a project and all its revisions (feature 015). Through the gateway, the caller's sandbox runs and worksheet sessions of the project are ended first. Owner only: another user's project is answered exactly like an unknown one. */
         delete: operations["deleteProject"];
         options?: never;
         head?: never;

@@ -1,3 +1,6 @@
+> **Removed 2026-12-29 (owner decision).** Try API was taken out of the platform; see
+> [ADR-0019](../../docs/adr/0019-remove-try-api.md).
+
 # Feature Specification: Try API
 
 **Feature Branch**: `013-try-api`

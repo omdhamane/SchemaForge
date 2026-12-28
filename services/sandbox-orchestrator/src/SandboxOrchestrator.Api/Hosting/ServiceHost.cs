@@ -36,7 +36,7 @@ public static class ServiceHost
         {
             var settings = ServiceSettings.From(context.Configuration);
             kestrel.AddServerHeader = false;
-            kestrel.Limits.MaxRequestBodySize = Math.Max(Math.Max(settings.MaxBodyBytes, settings.ApiLimits.MaxRequestBytes), Domain.WorksheetLimits.MaxQueryRequestBytes);
+            kestrel.Limits.MaxRequestBodySize = Math.Max(settings.MaxBodyBytes, Domain.WorksheetLimits.MaxQueryRequestBytes);
             var addresses = ListenerAddresses.Select(ListenerAddresses.Local(), settings.ExcludedSubnets);
             if (addresses is null)
             {
@@ -120,13 +120,7 @@ public static class ServiceHost
             provider.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(EngineGateway)),
             provider.GetRequiredService<ServiceSettings>().Engine));
         services.AddSingleton<SandboxRuns>();
-        // Feature 013 (ADR-0017): API sessions.
-        services.AddSingleton(provider => provider.GetRequiredService<ServiceSettings>().ApiLimits);
-        services.AddSingleton<IApiSessionStore, RedisApiSessionStore>();
         services.AddSingleton<RabbitMqApiBroker>();
-        services.AddSingleton<IApiBroker>(provider => provider.GetRequiredService<RabbitMqApiBroker>());
-        services.AddSingleton<ApiSessions>();
-        services.AddHostedService<ApiSessionReaper>();
         // Feature 018 (ADR-0018): SQL Worksheet sessions, on the same broker and engine clients.
         services.AddSingleton(provider => provider.GetRequiredService<ServiceSettings>().WorksheetLimits);
         services.AddSingleton<IWorksheetStore, RedisWorksheetStore>();
@@ -220,7 +214,6 @@ public static class ServiceHost
 
         Health.Map(app, settings.ServiceName);
         SandboxRunEndpoints.Map(app);
-        ApiSessionEndpoints.Map(app);
         WorksheetEndpoints.Map(app);
         foreach (var contributor in app.Services.GetServices<IEndpointContributor>())
         {

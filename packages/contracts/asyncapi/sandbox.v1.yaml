@@ -1,7 +1,7 @@
 asyncapi: 3.0.0
 info:
   title: SchemaForge sandbox messages
-  version: 1.3.0
+  version: 2.0.0
   description: >
     Messages between sandbox-orchestrator and sandbox-worker on RabbitMQ (feature 005, research R6,
     R10, R13, R16). Every message carries the Constitution III.5 envelope. The broker verifies the
@@ -43,9 +43,9 @@ channels:
     description: >
       Feature 013. Exchange sandbox.api, routing key start. Quorum queue, max length 20 (overflow
       reject-publish), message TTL 30 s. Request/reply over RabbitMQ direct reply-to
-      (amq.rabbitmq.reply-to): the worker answers with ApiSessionStarted.
+      (amq.rabbitmq.reply-to). Since the Try API removal (ADR-0019) it carries worksheet session
+      starts only (feature 018).
     messages:
-      apiSessionStartRequested: { $ref: "#/components/messages/ApiSessionStartRequested" }
       worksheetSessionStartRequested:
         { $ref: "#/components/messages/WorksheetSessionStartRequested" }
   apiWorker:
@@ -55,11 +55,9 @@ channels:
         description: The worker that holds the session (SF_WORKER_ID).
     description: >
       Feature 013. Exchange sandbox.api, routing key worker-<workerId>; an exclusive queue each
-      worker declares. Calls are request/reply (ApiCallAnswered over direct reply-to); end
-      requests are one-way.
+      worker declares. Queries are request/reply (WorksheetQueryAnswered over direct reply-to);
+      cancel and end requests are one-way.
     messages:
-      apiCallRequested: { $ref: "#/components/messages/ApiCallRequested" }
-      apiSessionEndRequested: { $ref: "#/components/messages/ApiSessionEndRequested" }
       worksheetQueryRequested: { $ref: "#/components/messages/WorksheetQueryRequested" }
       worksheetQueryCancelRequested: { $ref: "#/components/messages/WorksheetQueryCancelRequested" }
       worksheetSessionEndRequested: { $ref: "#/components/messages/WorksheetSessionEndRequested" }
@@ -67,8 +65,6 @@ channels:
     address: amq.rabbitmq.reply-to
     description: Feature 013. RabbitMQ direct reply-to; only the requesting channel receives the reply.
     messages:
-      apiSessionStarted: { $ref: "#/components/messages/ApiSessionStarted" }
-      apiCallAnswered: { $ref: "#/components/messages/ApiCallAnswered" }
       worksheetSessionStarted: { $ref: "#/components/messages/WorksheetSessionStarted" }
       worksheetQueryAnswered: { $ref: "#/components/messages/WorksheetQueryAnswered" }
 operations:
@@ -95,26 +91,16 @@ operations:
   consumeCancel:
     action: receive
     channel: { $ref: "#/channels/control" }
-  requestApiSession:
-    action: send
-    channel: { $ref: "#/channels/apiStart" }
-    reply:
-      channel: { $ref: "#/channels/apiReplies" }
   startApiSession:
     action: receive
     channel: { $ref: "#/channels/apiStart" }
-  requestApiCall:
-    action: send
-    channel: { $ref: "#/channels/apiWorker" }
-    reply:
-      channel: { $ref: "#/channels/apiReplies" }
   answerApiCall:
     action: receive
     channel: { $ref: "#/channels/apiWorker" }
   requestWorksheetSession:
     action: send
     channel: { $ref: "#/channels/apiStart" }
-    summary: Feature 018. Start a worksheet session (same queue as API sessions).
+    summary: Feature 018. Start a worksheet session.
     reply:
       channel: { $ref: "#/channels/apiReplies" }
   requestWorksheetQuery:
@@ -140,16 +126,6 @@ components:
       payload: { $ref: "./schemas/run-finished.json" }
     RunCancelRequested:
       payload: { $ref: "./schemas/run-cancel-requested.json" }
-    ApiSessionStartRequested:
-      payload: { $ref: "./schemas/api-session-start-requested.json" }
-    ApiSessionStarted:
-      payload: { $ref: "./schemas/api-session-started.json" }
-    ApiCallRequested:
-      payload: { $ref: "./schemas/api-call-requested.json" }
-    ApiCallAnswered:
-      payload: { $ref: "./schemas/api-call-answered.json" }
-    ApiSessionEndRequested:
-      payload: { $ref: "./schemas/api-session-end-requested.json" }
     WorksheetSessionStartRequested:
       payload: { $ref: "./schemas/worksheet-session-start-requested.json" }
     WorksheetSessionStarted:

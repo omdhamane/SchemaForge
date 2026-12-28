@@ -77,7 +77,7 @@ test("delete requires the exact name and removes the schema", async ({ page }) =
   await page.getByRole("menuitem", { name: "Delete permanently…" }).click();
   const dialog = page.getByRole("alertdialog", { name: /Delete .Shop.\?/ });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("sandbox runs and API sessions");
+  await expect(dialog).toContainText("sandbox runs and worksheet sessions");
   const confirm = dialog.getByRole("button", { name: "Delete permanently" });
   await expect(confirm).toBeDisabled();
   await expectNoA11yViolations(page);

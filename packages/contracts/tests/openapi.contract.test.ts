@@ -193,13 +193,14 @@ describe.each(Object.entries(FEATURE_004))("openapi/%s", (file, paths) => {
 });
 
 /**
- * Feature 013 (T004): the sandbox API gains API sessions and the generated API's pass-through
- * paths. The document stays valid OpenAPI 3.1 with every `$ref` resolved.
+ * The sandbox API: runs (feature 005), the project cleanup (015) and worksheet sessions (018). The
+ * Try API sessions of feature 013 were removed (ADR-0019). The document stays valid OpenAPI 3.1
+ * with every `$ref` resolved.
  */
 describe("openapi/sandbox.v1.yaml", () => {
   const path = fileURLToPath(new URL("../openapi/sandbox.v1.yaml", import.meta.url));
 
-  it("is OpenAPI 3.1 with the run and API-session paths", () => {
+  it("is OpenAPI 3.1 with the run and worksheet-session paths", () => {
     const doc = parse(readFileSync(path, "utf8")) as {
       openapi: string;
       paths: Record<string, Record<string, { operationId?: string }>>;
@@ -212,48 +213,15 @@ describe("openapi/sandbox.v1.yaml", () => {
         "/api/v1/projects/{projectId}/sandbox-runs/{runId}",
         "/api/v1/projects/{projectId}/sandbox-runs/{runId}/script",
         "/api/v1/projects/{projectId}/sandbox-runs/{runId}/cancel",
-        "/api/v1/projects/{projectId}/api-sessions",
-        "/api/v1/projects/{projectId}/api-sessions/{sessionId}",
-        "/api/v1/projects/{projectId}/api-sessions/{sessionId}/openapi.json",
-        "/api/v1/projects/{projectId}/api-sessions/{sessionId}/rest/{table}",
-        "/api/v1/projects/{projectId}/api-sessions/{sessionId}/rest/{table}/{key}",
         "/api/v1/projects/{projectId}/worksheet-sessions",
         "/api/v1/projects/{projectId}/worksheet-sessions/{sessionId}",
         "/api/v1/projects/{projectId}/worksheet-sessions/{sessionId}/queries",
         "/api/v1/projects/{projectId}/worksheet-sessions/{sessionId}/queries/{queryId}",
       ].sort(),
     );
-    const sessions = "/api/v1/projects/{projectId}/api-sessions/{sessionId}";
-    expect(Object.keys(doc.paths[sessions] ?? {}).sort()).toEqual(["delete", "get", "parameters"]);
-    expect(Object.keys(doc.paths[`${sessions}/rest/{table}`] ?? {}).sort()).toEqual([
-      "get",
-      "parameters",
-      "post",
-    ]);
-    expect(Object.keys(doc.paths[`${sessions}/rest/{table}/{key}`] ?? {}).sort()).toEqual([
-      "delete",
-      "get",
-      "parameters",
-      "patch",
-    ]);
   });
 
   it("validates as OpenAPI and resolves every $ref", async () => {
     await expect(SwaggerParser.validate(path)).resolves.toBeTruthy();
-  });
-
-  it("the start request carries only the revision", () => {
-    const doc = parse(readFileSync(path, "utf8")) as {
-      paths: Record<
-        string,
-        { post: { requestBody: { content: Record<string, { schema: Record<string, unknown> }> } } }
-      >;
-    };
-    const schema =
-      doc.paths["/api/v1/projects/{projectId}/api-sessions"]?.post.requestBody.content[
-        "application/json"
-      ]?.schema;
-    expect(schema?.additionalProperties).toBe(false);
-    expect(Object.keys(schema?.properties as object)).toEqual(["revision"]);
   });
 });
