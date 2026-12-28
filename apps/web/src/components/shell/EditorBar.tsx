@@ -37,7 +37,6 @@ const FILE_MENU: Array<{ command: CommandId; label: string }> = [
   { command: "export.image", label: "Export image…" },
   { command: "sandbox.run", label: "Run in sandbox" },
   { command: "sandbox.history", label: "Sandbox runs…" },
-  { command: "sandbox.tryApi", label: "Try API…" },
   { command: "sandbox.worksheet", label: "SQL Worksheet…" },
 ];
 

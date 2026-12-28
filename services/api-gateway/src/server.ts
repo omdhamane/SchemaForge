@@ -25,8 +25,6 @@ export const DEFAULT_AUTH_RATE_LIMIT_PER_MINUTE = 30;
 export const DEFAULT_PROJECT_RATE_LIMIT_PER_MINUTE = 600;
 /** Feature 005 (research R15): sandbox run requests per minute per client. */
 export const DEFAULT_SANDBOX_RATE_LIMIT_PER_MINUTE = 30;
-/** Feature 013: API-session requests per minute per client (the orchestrator's per-user quota is 120). */
-export const DEFAULT_SANDBOX_API_RATE_LIMIT_PER_MINUTE = 240;
 /** Feature 013: a session start waits for the sandbox database (script deadline 30 s plus setup). */
 export const DEFAULT_SANDBOX_API_TIMEOUT_MS = 60_000;
 /** Feature 018: SQL Worksheet requests per client per minute (queries, starts, cancels, ends). */
@@ -73,7 +71,6 @@ export interface GatewayOptions {
   /** The gateway's per-start credential written by the sandbox orchestrator. */
   sandboxTokenFile?: string;
   sandboxRateLimitPerMinute?: number;
-  sandboxApiRateLimitPerMinute?: number;
   sandboxApiTimeoutMs?: number;
   worksheetRateLimitPerMinute?: number;
 }
@@ -147,7 +144,7 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
     if (
       (error.code === "FST_ERR_CTP_BODY_TOO_LARGE" || error.statusCode === 413) &&
       (request.url.startsWith("/api/v1/auth/") ||
-        /\/(sandbox-runs|api-sessions|worksheet-sessions)(\/|$|\?)/.test(request.url))
+        /\/(sandbox-runs|worksheet-sessions)(\/|$|\?)/.test(request.url))
     ) {
       // Small JSON requests (identity, feature 005 sandbox runs): not a model document.
       return sendError(request, reply, 413, "REQUEST_TOO_LARGE");
@@ -275,8 +272,6 @@ export function buildServer(options: GatewayOptions): FastifyInstance {
       options.sandboxApiTimeoutMs ?? DEFAULT_SANDBOX_API_TIMEOUT_MS,
       false,
     ),
-    sandboxApiRateLimitPerMinute:
-      options.sandboxApiRateLimitPerMinute ?? DEFAULT_SANDBOX_API_RATE_LIMIT_PER_MINUTE,
     worksheetRateLimitPerMinute:
       options.worksheetRateLimitPerMinute ?? DEFAULT_WORKSHEET_RATE_LIMIT_PER_MINUTE,
     sandboxUrl: options.sandboxUrl,

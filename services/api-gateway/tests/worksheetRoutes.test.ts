@@ -107,7 +107,7 @@ describe("SQL Worksheet routes", () => {
   });
 
   it("worksheet requests have their own per-client limit", async () => {
-    h = await startHarness({ worksheetRateLimitPerMinute: 2, sandboxApiRateLimitPerMinute: 100 });
+    h = await startHarness({ worksheetRateLimitPerMinute: 2 });
     const auth = await signedIn(h);
     const get = () =>
       h!.gateway.inject({ method: "GET", url: `${BASE}/${SESSION}`, headers: auth });
@@ -116,13 +116,6 @@ describe("SQL Worksheet routes", () => {
     const limited = await get();
     expect(limited.statusCode).toBe(429);
     expect(limited.json().code).toBe("RATE_LIMITED");
-    // API sessions keep their own budget.
-    const api = await h.gateway.inject({
-      method: "GET",
-      url: `/api/v1/projects/${PROJECT}/api-sessions/${SESSION}`,
-      headers: auth,
-    });
-    expect(api.statusCode).toBe(200);
   });
 
   it("methods the contract doesn't use never reach the orchestrator", async () => {

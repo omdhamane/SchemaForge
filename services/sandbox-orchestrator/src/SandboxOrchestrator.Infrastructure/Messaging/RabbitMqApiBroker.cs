@@ -14,13 +14,13 @@ namespace SandboxOrchestrator.Infrastructure.Messaging;
 /// <summary>
 /// Request/reply with the workers over RabbitMQ direct reply-to (feature 013, ADR-0017). One
 /// channel consumes <c>amq.rabbitmq.reply-to</c> and publishes to <c>sandbox.api</c> with
-/// publisher confirms: start requests with routing key <c>start</c>, calls and end requests with
+/// publisher confirms: start requests with routing key <c>start</c>, queries and end requests with
 /// <c>worker-&lt;id&gt;</c>. A mandatory publish that comes back means no worker queue: the
-/// session's worker is gone. Worksheet sessions (feature 018) use the same exchange and queues.
-/// A reply counts only if its broker-verified user-id is <c>worker</c>
+/// session's worker is gone. Since the Try API removal (ADR-0019) only worksheet sessions
+/// (feature 018) use it. A reply counts only if its broker-verified user-id is <c>worker</c>
 /// and it matches its JSON Schema.
 /// </summary>
-public sealed partial class RabbitMqApiBroker(RabbitMqConnection connection, RabbitMqSettings settings, TimeProvider clock, ILogger<RabbitMqApiBroker> logger) : IApiBroker, IWorksheetBroker, IAsyncDisposable
+public sealed partial class RabbitMqApiBroker(RabbitMqConnection connection, RabbitMqSettings settings, TimeProvider clock, ILogger<RabbitMqApiBroker> logger) : IWorksheetBroker, IAsyncDisposable
 {
     public const string Exchange = "sandbox.api";
     private const string ReplyTo = "amq.rabbitmq.reply-to";
@@ -28,107 +28,6 @@ public sealed partial class RabbitMqApiBroker(RabbitMqConnection connection, Rab
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly ConcurrentDictionary<string, TaskCompletionSource<JsonElement>> _pending = new(StringComparer.Ordinal);
     private IChannel? _channel;
-
-    public async Task<(BrokerOutcome Outcome, ApiStartReply? Reply)> StartAsync(Guid sessionId, OwnerId owner, Guid projectId, int revision, string script, ApiSessionLimits limits, string correlationId, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(limits);
-        var message = new ApiSessionStartRequested
-        {
-            EventId = Guid.CreateVersion7(),
-            EventType = "ApiSessionStartRequested",
-            EventVersion = 1,
-            OccurredAt = clock.GetUtcNow(),
-            CorrelationId = Clip(correlationId),
-            ProjectId = projectId,
-            IdempotencyKey = $"{sessionId}:ApiSessionStartRequested",
-            SessionId = sessionId,
-            OwnerId = owner.Value,
-            Revision = revision,
-            Script = script,
-            ScriptSha256 = ApiSessions.Sha256(script),
-            Limits = new ApiStartLimits
-            {
-                LifetimeSeconds = (int)limits.Lifetime.TotalSeconds,
-                ScriptSeconds = limits.ScriptSeconds,
-                StatementTimeoutMs = limits.RequestTimeoutMs,
-                MaxRows = limits.MaxRows,
-                MaxResponseBytes = limits.MaxResponseBytes,
-                MaxRequestBytes = limits.MaxRequestBytes,
-            },
-        };
-        var (outcome, reply) = await RequestAsync("start", "ApiSessionStartRequested", JsonSerializer.SerializeToUtf8Bytes(message), "ApiSessionStarted", limits.StartWait, cancellationToken).ConfigureAwait(false);
-        if (outcome != BrokerOutcome.Answered)
-        {
-            return (outcome == BrokerOutcome.Gone ? BrokerOutcome.Unavailable : outcome, null);
-        }
-
-        var started = reply.Deserialize<ApiSessionStarted>()!;
-        if (started.SessionId != sessionId)
-        {
-            return (BrokerOutcome.Unavailable, null);
-        }
-
-        return (BrokerOutcome.Answered, new ApiStartReply(
-            started.WorkerId,
-            string.Equals(started.Status, "ready", StringComparison.Ordinal),
-            started.FailureMessage,
-            [.. started.Tables.Select(t => new ApiTableInfo(t.Schema, t.Name, t.Path, [.. t.Columns.Select(c => new ApiColumnInfo(c.Name, c.Type, c.Nullable, c.Generated))], t.PrimaryKey))]));
-    }
-
-    public async Task<(BrokerOutcome Outcome, ApiCallReply? Reply)> CallAsync(ApiSession session, ApiCallRequest request, ApiSessionLimits limits, string correlationId, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(limits);
-        var call = request;
-        var callId = Guid.CreateVersion7();
-        var message = new ApiCallRequested
-        {
-            EventId = Guid.CreateVersion7(),
-            EventType = "ApiCallRequested",
-            EventVersion = 1,
-            OccurredAt = clock.GetUtcNow(),
-            CorrelationId = Clip(correlationId),
-            ProjectId = session.ProjectId,
-            IdempotencyKey = $"{callId}:ApiCallRequested",
-            SessionId = session.Id,
-            CallId = callId,
-            Method = call.Method,
-            Table = call.Table,
-            Key = call.Key,
-            Query = [.. call.Query.Select(p => new ApiQueryParam { Name = p.Key, Value = p.Value })],
-            Body = call.Body,
-        };
-        var (outcome, reply) = await RequestAsync(RoutingKey(session.WorkerId), "ApiCallRequested", JsonSerializer.SerializeToUtf8Bytes(message), "ApiCallAnswered", limits.CallWait, cancellationToken).ConfigureAwait(false);
-        if (outcome != BrokerOutcome.Answered)
-        {
-            return (outcome, null);
-        }
-
-        var answered = reply.Deserialize<ApiCallAnswered>()!;
-        return answered.CallId == callId
-            ? (BrokerOutcome.Answered, new ApiCallReply(answered.Status, answered.Body, answered.ElapsedMs))
-            : (BrokerOutcome.Unavailable, null);
-    }
-
-    public async Task EndAsync(ApiSession session, ApiEndReason reason, string correlationId, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(session);
-        var message = new ApiSessionEndRequested
-        {
-            EventId = Guid.CreateVersion7(),
-            EventType = "ApiSessionEndRequested",
-            EventVersion = 1,
-            OccurredAt = clock.GetUtcNow(),
-            CorrelationId = Clip(correlationId),
-            ProjectId = session.ProjectId,
-            IdempotencyKey = $"{session.Id}:ApiSessionEndRequested",
-            SessionId = session.Id,
-            Reason = reason == ApiEndReason.Expired ? "expired" : "closed",
-        };
-        // Not mandatory: a worker that is gone has dropped the session already (its sweeper).
-        _ = await PublishAsync(RoutingKey(session.WorkerId), "ApiSessionEndRequested", JsonSerializer.SerializeToUtf8Bytes(message), null, mandatory: false, cancellationToken).ConfigureAwait(false);
-    }
 
     public static string RoutingKey(string workerId) => $"worker-{workerId}";
 
@@ -236,7 +135,7 @@ public sealed partial class RabbitMqApiBroker(RabbitMqConnection connection, Rab
             using var document = JsonDocument.Parse(delivery.Body);
             var message = document.RootElement.Clone();
             var type = message.TryGetProperty("eventType", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
-            if (type is not ("ApiSessionStarted" or "ApiCallAnswered" or "WorksheetSessionStarted" or "WorksheetQueryAnswered") || !MessageSchemas.IsValid(type, message))
+            if (type is not ("WorksheetSessionStarted" or "WorksheetQueryAnswered") || !MessageSchemas.IsValid(type, message))
             {
                 MessagingLog.MessageRefused(logger, "schema", type ?? "-");
                 return false;
@@ -264,34 +163,8 @@ public sealed partial class RabbitMqApiBroker(RabbitMqConnection connection, Rab
     }
 }
 
-/// <summary>Ends expired API sessions every 30 s (feature 013, spec FR-004).</summary>
-public sealed class ApiSessionReaper(IServiceProvider services, TimeProvider clock, ILogger<ApiSessionReaper> logger) : BackgroundService
+/// <summary>The reaper interval that worksheet sessions (feature 018) use; the API-session reaper itself went with the Try API removal (ADR-0019).</summary>
+public static class ApiSessionReaper
 {
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
-
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await Task.Delay(Interval, clock, stoppingToken).ConfigureAwait(false);
-                var sessions = (ApiSessions)services.GetService(typeof(ApiSessions))!;
-                var ended = await sessions.ExpireDueAsync(stoppingToken).ConfigureAwait(false);
-                if (ended > 0)
-                {
-                    MessagingLog.ApiSessionsExpired(logger, ended);
-                }
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                // Redis or the broker is down: the worker's own expiry still drops the databases.
-                MessagingLog.BrokerUnavailable(logger, exception.GetType().Name);
-            }
-        }
-    }
 }

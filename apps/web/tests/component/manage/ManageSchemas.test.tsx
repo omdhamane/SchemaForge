@@ -155,7 +155,9 @@ describe("ManageSchemas", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Actions for Shop" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Delete permanently…" }));
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog).toHaveTextContent(/all its revisions, and its sandbox runs and API sessions/);
+    expect(dialog).toHaveTextContent(
+      /all its revisions, and its sandbox runs and worksheet sessions/,
+    );
     const confirm = within(dialog).getByRole("button", { name: "Delete permanently" });
     expect(confirm).toBeDisabled();
     const input = within(dialog).getByLabelText("Type Shop to confirm");
