@@ -34,6 +34,8 @@ export interface ProjectCardActions {
   duplicate(project: Project): void;
   archive(project: Project): void;
   restore(project: Project): void;
+  /** Feature 019: opens the project's full-page SQL Worksheet. */
+  worksheet?(project: Project): void;
 }
 
 export function ProjectCard({
@@ -71,6 +73,11 @@ export function ProjectCard({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-40">
             <DropdownMenuItem onSelect={() => actions.open(project)}>Open</DropdownMenuItem>
+            {!archived && actions.worksheet ? (
+              <DropdownMenuItem onSelect={() => actions.worksheet?.(project)}>
+                Open SQL Worksheet
+              </DropdownMenuItem>
+            ) : null}
             {archived ? (
               <DropdownMenuItem onSelect={() => actions.restore(project)}>
                 Restore to list

@@ -63,6 +63,8 @@ export interface DashboardActions {
   importFile(name: string, text: string): Promise<{ ok: true } | { ok: false; message: string }>;
   /** Feature 007: opens "Import SQL" (the dialog is mounted by the app). */
   importSql?(): void;
+  /** Feature 019: opens a project's full-page SQL Worksheet. */
+  openWorksheet?(projectId: string): void;
 }
 
 const focusRing =
@@ -245,6 +247,9 @@ export function Dashboard({
               : "The schema couldn't be restored.",
           });
         }),
+    ...(actions.openWorksheet
+      ? { worksheet: (project: Project) => actions.openWorksheet?.(project.id) }
+      : {}),
   };
   const tab = (view: ProjectsView, label: string) => (
     <button
