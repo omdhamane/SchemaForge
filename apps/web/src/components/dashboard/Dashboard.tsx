@@ -55,6 +55,8 @@ import { PAGE_COLUMN, PAGE_MAIN } from "@/components/shell/PageScroll";
 
 export interface DashboardActions {
   open(projectId: string): void;
+  /** Feature 018: opens the project's SQL Worksheet page. */
+  openWorksheet?(projectId: string): void;
   createNew(name: string): Promise<{ ok: true } | { ok: false; message: string }>;
   /** Picks a local file and opens it in the editor (MVP 1). */
   openLocalFile(): void;
@@ -231,6 +233,9 @@ export function Dashboard({
       });
   const cardActions: ProjectCardActions = {
     open: openProject,
+    ...(actions.openWorksheet
+      ? { worksheet: (project: Project) => actions.openWorksheet?.(project.id) }
+      : {}),
     rename: (project) => setDialog({ kind: "rename", project }),
     duplicate,
     archive: (project) => setDialog({ kind: "archive", project }),

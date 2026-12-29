@@ -7,7 +7,7 @@ import { useStore } from "zustand";
 import { commandRegistry } from "@/app/commands";
 import { createFileService } from "@/app/fileService/fileService";
 import { recordRecent } from "@/app/dashboard/recentProjects";
-import { appNavigation, routeTitle } from "@/app/navigation";
+import { appNavigation, routeTitle, worksheetPath } from "@/app/navigation";
 import {
   appAutosave,
   appProjectSession,
@@ -69,7 +69,8 @@ import { serialize } from "@/domain/serialization/serialize";
 import { NotFoundPage } from "@/components/pages/NotFoundPage";
 import { RevisionPanel } from "@/components/revisions/RevisionPanel";
 import { SandboxPanel } from "@/components/sandbox/SandboxPanel";
-import { WorksheetDialog } from "@/components/worksheet/WorksheetDialog";
+import { WorksheetPage } from "@/components/worksheet/WorksheetPage";
+import { AppHeader } from "@/components/shell/AppHeader";
 import { AppShell } from "@/components/shell/AppShell";
 import { ArchivedBanner } from "@/components/shell/ProjectStatus";
 
@@ -115,11 +116,16 @@ const sandbox = createSandboxController({
 });
 
 /**
- * The SQL Worksheet (feature 018): one read-only worksheet session for the open server project.
- * It ends when the dialog closes, when another project (or a local model) is opened, and when the
- * page goes away. The SQL text stays in memory per project (FR-055).
+ * The SQL Worksheet (feature 018): one read-only worksheet session for the open server project,
+ * on its own page (`/projects/<id>/worksheet`). It ends when the user leaves that page, when
+ * another project (or a local model) is opened, and when the site goes away. The worksheet tabs
+ * and history stay in memory per project (FR-055).
  */
 const worksheet = createWorksheetStore({ api: createAppWorksheetApi(appSession) });
+appNavigation.subscribe((state) => {
+  if (state.route.name !== "worksheet" && worksheet.getState().open)
+    void worksheet.getState().close();
+});
 appDocumentSource.subscribe((state) => {
   const projectId = worksheet.getState().projectId;
   if (!projectId) return;
@@ -193,7 +199,7 @@ registerAppCommands({
     openHistory: () => sandbox.getState().openHistory(),
     worksheet: () => {
       const source = appDocumentSource.getState().source;
-      if (source.kind === "server") void worksheet.getState().openDialog(source.projectId);
+      if (source.kind === "server") navigate(worksheetPath(source.projectId));
     },
   },
   sqlImport: { open: () => sqlImport.getState().openDialog() },
@@ -293,13 +299,44 @@ function EditorApp() {
         }}
       />
       {server ? <SandboxPanel controller={sandbox} runs={sandboxRuns} /> : null}
-      {server ? <WorksheetDialog store={worksheet} /> : null}
     </>
   );
 }
 
+/** The SQL Worksheet page of the open server project (feature 018). */
+function WorksheetRoute({ projectId }: { projectId: string }) {
+  const name = useStore(appDocumentSource, (s) =>
+    s.source.kind === "server" ? s.source.name : "",
+  );
+  const model = useEditor((s) => s.model);
+  return (
+    <WorksheetPage
+      store={worksheet}
+      projectId={projectId}
+      projectName={name}
+      model={model}
+      header={
+        <AppHeader
+          variant="worksheet"
+          session={appSession}
+          navigate={navigate}
+          onProjects={() => navigate("/")}
+          onManage={() => navigate("/schemas")}
+        />
+      }
+      onBack={() => navigate(`/projects/${projectId}`)}
+    />
+  );
+}
+
 /** A server project's link (contracts/editor-ui.md §1): opens it, or explains why it can't. */
-function ProjectRoute({ projectId }: { projectId: string }) {
+function ProjectRoute({
+  projectId,
+  page = "editor",
+}: {
+  projectId: string;
+  page?: "editor" | "worksheet";
+}) {
   const source = useStore(appDocumentSource, (s) => s.source);
   const current = source.kind === "server" && source.projectId === projectId;
   const [result, setResult] = useState<OpenResult | null>(null);
@@ -316,7 +353,8 @@ function ProjectRoute({ projectId }: { projectId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open only when the link changes
   }, [projectId]);
 
-  if (current) return <EditorApp />;
+  if (current)
+    return page === "worksheet" ? <WorksheetRoute projectId={projectId} /> : <EditorApp />;
   if (result === null) {
     return <PageLoading label="Opening the schema…" />;
   }
@@ -347,6 +385,7 @@ const nameFromFile = (fileName: string) =>
 const dashboardActions: DashboardActions = {
   importSql: () => sqlImport.getState().openDialog(),
   open: (projectId) => navigate(`/projects/${projectId}`),
+  openWorksheet: (projectId) => navigate(worksheetPath(projectId)),
   async createNew(name) {
     const result = await appProjectSession.createNew(name);
     return result.kind === "ok"
@@ -486,6 +525,11 @@ export function App() {
         return redirect(`/sign-in?next=${encodeURIComponent(`/projects/${route.projectId}`)}`);
       }
       return <ProjectRoute key={route.projectId} projectId={route.projectId} />;
+    case "worksheet":
+      if (!signedIn) {
+        return redirect(`/sign-in?next=${encodeURIComponent(worksheetPath(route.projectId))}`);
+      }
+      return <ProjectRoute key={route.projectId} projectId={route.projectId} page="worksheet" />;
     default:
       return <NotFoundPage onHome={() => navigate("/")} />;
   }

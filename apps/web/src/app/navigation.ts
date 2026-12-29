@@ -14,15 +14,21 @@ export type Route =
   | { name: "signIn"; next: string | null }
   | { name: "signUp" }
   | { name: "project"; projectId: string }
+  | { name: "worksheet"; projectId: string }
   | { name: "notFound" };
 
 const PROJECT_ID = "[A-Za-z0-9-]{1,64}";
 const PROJECT_PATH = new RegExp(`^/projects/(${PROJECT_ID})$`);
+const WORKSHEET_PATH = new RegExp(`^/projects/(${PROJECT_ID})/worksheet$`);
 
-/** `value` if it is a same-origin `/projects/<id>` path, else null. */
+/** `value` if it is a same-origin `/projects/<id>` (or its worksheet) path, else null. */
 export function safeNext(value: string | null | undefined): string | null {
-  return value && PROJECT_PATH.test(value) ? value : null;
+  return value && (PROJECT_PATH.test(value) || WORKSHEET_PATH.test(value)) ? value : null;
 }
+
+/** The path of a project's SQL Worksheet page. */
+export const worksheetPath = (projectId: string) =>
+  `/projects/${encodeURIComponent(projectId)}/worksheet`;
 
 export function matchRoute(pathname: string, search: string): Route {
   switch (pathname) {
@@ -37,6 +43,8 @@ export function matchRoute(pathname: string, search: string): Route {
     case "/sign-up":
       return { name: "signUp" };
   }
+  const worksheet = WORKSHEET_PATH.exec(pathname);
+  if (worksheet?.[1]) return { name: "worksheet", projectId: worksheet[1] };
   const project = PROJECT_PATH.exec(pathname);
   return project?.[1] ? { name: "project", projectId: project[1] } : { name: "notFound" };
 }
@@ -60,6 +68,10 @@ export function routeTitle(
       return `Create account — ${SUFFIX}`;
     case "project":
       return context.projectName ? `${context.projectName} — ${SUFFIX}` : SUFFIX;
+    case "worksheet":
+      return context.projectName
+        ? `SQL Worksheet — ${context.projectName} — ${SUFFIX}`
+        : `SQL Worksheet — ${SUFFIX}`;
     case "notFound":
       return `Page not found — ${SUFFIX}`;
   }

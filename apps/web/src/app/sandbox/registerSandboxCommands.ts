@@ -33,10 +33,10 @@ export function registerSandboxCommands(
       isEnabled: () => source.getState().source.kind === "server",
       run: () => actions.openHistory(),
     }),
-    // Feature 018: "SQL Worksheet…" starts a read-only worksheet session for the saved revision.
+    // Feature 018: "SQL Worksheet" opens the worksheet page, a read-only session on the saved revision.
     registry.register({
       id: "sandbox.worksheet",
-      title: "SQL Worksheet…",
+      title: "SQL Worksheet",
       shortcuts: [],
       scope: "global",
       isEnabled: () => actions.worksheet !== undefined && canRunInSandbox(source),

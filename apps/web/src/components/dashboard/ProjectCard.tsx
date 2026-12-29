@@ -30,6 +30,8 @@ export function relativeTime(iso: string, now: number): string {
 
 export interface ProjectCardActions {
   open(project: Project): void;
+  /** Feature 018: the project's SQL Worksheet page. */
+  worksheet?(project: Project): void;
   rename(project: Project): void;
   duplicate(project: Project): void;
   archive(project: Project): void;
@@ -71,6 +73,11 @@ export function ProjectCard({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-40">
             <DropdownMenuItem onSelect={() => actions.open(project)}>Open</DropdownMenuItem>
+            {actions.worksheet && !archived ? (
+              <DropdownMenuItem onSelect={() => actions.worksheet?.(project)}>
+                Open SQL Worksheet
+              </DropdownMenuItem>
+            ) : null}
             {archived ? (
               <DropdownMenuItem onSelect={() => actions.restore(project)}>
                 Restore to list

@@ -10,6 +10,7 @@ import type { components } from "@/lib/api/generated/sandbox";
 
 export type WorksheetSession = components["schemas"]["WorksheetSession"];
 export type WorksheetTable = components["schemas"]["WorksheetTable"];
+export type WorksheetColumn = components["schemas"]["WorksheetColumn"];
 export type WorksheetResult = components["schemas"]["WorksheetResult"];
 export type WorksheetPosition = components["schemas"]["WorksheetPosition"];
 

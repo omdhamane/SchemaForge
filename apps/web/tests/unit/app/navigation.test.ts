@@ -23,6 +23,8 @@ describe("matchRoute", () => {
       "",
       { name: "project", projectId: "0196f0a0-0000-7000-8000-000000000001" },
     ],
+    ["/projects/abc-123/worksheet", "", { name: "worksheet", projectId: "abc-123" }],
+    ["/projects/abc-123/worksheet/", "", { name: "notFound" }],
     ["/projects/", "", { name: "notFound" }],
     ["/projects/a/b", "", { name: "notFound" }],
     ["/elsewhere", "", { name: "notFound" }],
@@ -35,6 +37,7 @@ describe("matchRoute", () => {
 describe("safeNext", () => {
   it("accepts only a same-origin project path", () => {
     expect(safeNext("/projects/abc-123")).toBe("/projects/abc-123");
+    expect(safeNext("/projects/abc-123/worksheet")).toBe("/projects/abc-123/worksheet");
   });
 
   it.each([
