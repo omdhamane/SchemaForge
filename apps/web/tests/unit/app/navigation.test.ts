@@ -25,6 +25,8 @@ describe("matchRoute", () => {
     ],
     ["/projects/", "", { name: "notFound" }],
     ["/projects/a/b", "", { name: "notFound" }],
+    ["/projects/abc-123/worksheet", "", { name: "worksheet", projectId: "abc-123" }],
+    ["/projects/abc-123/worksheet/x", "", { name: "notFound" }],
     ["/elsewhere", "", { name: "notFound" }],
     ["/editor/", "", { name: "notFound" }],
   ])("%s%s → %j", (pathname, search, route) => {
@@ -35,6 +37,7 @@ describe("matchRoute", () => {
 describe("safeNext", () => {
   it("accepts only a same-origin project path", () => {
     expect(safeNext("/projects/abc-123")).toBe("/projects/abc-123");
+    expect(safeNext("/projects/abc-123/worksheet")).toBe("/projects/abc-123/worksheet");
   });
 
   it.each([

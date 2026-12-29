@@ -14,14 +14,21 @@ export type Route =
   | { name: "signIn"; next: string | null }
   | { name: "signUp" }
   | { name: "project"; projectId: string }
+  | { name: "worksheet"; projectId: string }
   | { name: "notFound" };
 
 const PROJECT_ID = "[A-Za-z0-9-]{1,64}";
 const PROJECT_PATH = new RegExp(`^/projects/(${PROJECT_ID})$`);
+/** Feature 019: the full-page SQL Worksheet of a project. */
+const WORKSHEET_PATH = new RegExp(`^/projects/(${PROJECT_ID})/worksheet$`);
 
-/** `value` if it is a same-origin `/projects/<id>` path, else null. */
+/** The SQL Worksheet's path for a project (feature 019). */
+export const worksheetPath = (projectId: string) =>
+  `/projects/${encodeURIComponent(projectId)}/worksheet`;
+
+/** `value` if it is a same-origin `/projects/<id>` (or its worksheet) path, else null. */
 export function safeNext(value: string | null | undefined): string | null {
-  return value && PROJECT_PATH.test(value) ? value : null;
+  return value && (PROJECT_PATH.test(value) || WORKSHEET_PATH.test(value)) ? value : null;
 }
 
 export function matchRoute(pathname: string, search: string): Route {
@@ -38,7 +45,9 @@ export function matchRoute(pathname: string, search: string): Route {
       return { name: "signUp" };
   }
   const project = PROJECT_PATH.exec(pathname);
-  return project?.[1] ? { name: "project", projectId: project[1] } : { name: "notFound" };
+  if (project?.[1]) return { name: "project", projectId: project[1] };
+  const worksheet = WORKSHEET_PATH.exec(pathname);
+  return worksheet?.[1] ? { name: "worksheet", projectId: worksheet[1] } : { name: "notFound" };
 }
 
 const SUFFIX = "SchemaForge";
@@ -60,6 +69,10 @@ export function routeTitle(
       return `Create account — ${SUFFIX}`;
     case "project":
       return context.projectName ? `${context.projectName} — ${SUFFIX}` : SUFFIX;
+    case "worksheet":
+      return context.projectName
+        ? `SQL Worksheet · ${context.projectName} — ${SUFFIX}`
+        : `SQL Worksheet — ${SUFFIX}`;
     case "notFound":
       return `Page not found — ${SUFFIX}`;
   }

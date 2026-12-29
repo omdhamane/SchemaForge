@@ -21,7 +21,7 @@ import {
 import { EversanaLogo } from "./EversanaLogo";
 import { UserMenu } from "./UserMenu";
 
-export type HeaderVariant = "editor" | "dashboard" | "manage" | "auth" | "notFound";
+export type HeaderVariant = "editor" | "dashboard" | "manage" | "auth" | "notFound" | "worksheet";
 
 export const onDarkButtonClass = [
   "inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium",
